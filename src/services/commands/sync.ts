@@ -1,25 +1,21 @@
 import type { Vault } from "obsidian";
-import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
-import { collectVaultNoteIndex } from "src/services/vault/vault";
-import { deckNameIndex } from "src/services/vault/paths";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
+import { fillMissingBlockIds } from "src/services/commands/sync-apply";
 import {
-  applyAnkiDeletions,
-  fillMissingBlockIds,
-} from "src/services/commands/sync-apply";
-import { syncOneDeck } from "src/services/commands/sync-deck";
-import { mediaNameAllocator } from "src/services/commands/push";
-import type { SyncScope } from "src/services/commands/sync-scan";
+  applySync,
+  planSync,
+  type SyncPlan,
+} from "src/services/commands/sync-plan";
 import {
   formatSyncReport,
-  type SyncDeckReport,
   type SyncReport,
 } from "src/services/commands/sync-report";
 
 export { fillMissingBlockIds, formatSyncReport };
-export type { SyncReport };
+export { applySync, planSync };
+export type { SyncPlan, SyncReport };
 
 export async function executeSync(
   anki: Anki,
@@ -27,38 +23,6 @@ export async function executeSync(
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<SyncReport> {
-  const snapshots = Object.values(settings.deckImportSnapshots);
-  if (snapshots.length === 0) {
-    throw new Error(t("notice.noImportYet"));
-  }
-  await fillMissingBlockIds(vault, settings, yaml);
-  const scope: SyncScope = {
-    anki,
-    deckIndex: deckNameIndex(await anki.getDeckNames()),
-    index: await collectVaultNoteIndex(vault),
-    mediaAllocator: mediaNameAllocator(),
-    settings,
-    vault,
-    yaml,
-  };
-  const liveIds = new Set<number>();
-  const decks: SyncDeckReport[] = [];
-  let enrolled = 0;
-  let purgedFromDeletions = 0;
-  for (const snapshot of snapshots) {
-    const synced = await syncOneDeck(scope, snapshot);
-    for (const noteId of synced.liveIds) {
-      liveIds.add(noteId);
-    }
-    decks.push(synced.result.deck);
-    enrolled += synced.result.enrolled;
-    purgedFromDeletions += synced.result.purged;
-  }
-  const purged = await applyAnkiDeletions(scope, liveIds);
-  return {
-    decks,
-    deleted: purged.deleted,
-    enrolled,
-    purgedRecords: purged.purgedRecords + purgedFromDeletions,
-  };
+  const plan = await planSync(anki, vault, settings, yaml);
+  return applySync(anki, vault, settings, yaml, plan);
 }

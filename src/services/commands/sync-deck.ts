@@ -1,7 +1,12 @@
-import type { Anki } from "src/services/anki/anki";
+import type { Vault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
+import type { Anki } from "src/services/anki/anki";
+import type { ExecuteImportRequest } from "src/services/commands/import-contract";
+import { executeImport } from "src/services/commands/import-deck";
+import { fetchDeckNotes } from "src/services/anki/read";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
+import { packForModel } from "src/services/notes/packs";
 import {
   pushNotesToAnki,
   recordSyncedBaselines,
@@ -12,15 +17,13 @@ import {
   noteFileAt,
   type VaultNoteIndex,
 } from "src/services/vault/vault";
-import { executeImport } from "src/services/commands/import-deck";
-import { fetchDeckNotes } from "src/services/anki/read";
-import { packForModel } from "src/services/notes/packs";
+import type { YamlEngine } from "src/services/yaml-engine";
 import {
   collectStep,
   decideMissingFile,
-  enrollLinkedNote,
-  isNoteTracked,
+  enrollmentFor,
   stepForPresentNote,
+  type PlannedEnrollment,
   type SyncContext,
   type SyncScope,
 } from "src/services/commands/sync-scan";
@@ -29,95 +32,78 @@ import {
   type SyncDeckReport,
 } from "src/services/commands/sync-report";
 
+export interface PlannedDeck {
+  importRequest: ExecuteImportRequest | null;
+  pushes: PushedNote[];
+  report: SyncDeckReport;
+  snapshot: DeckImportSnapshot;
+}
+
+interface DeckApplyScope {
+  anki: Anki;
+  settings: ISettings;
+  vault: Vault;
+  yaml: YamlEngine;
+}
+
+interface DeckPlan {
+  enrollments: PlannedEnrollment[];
+  forgets: number[];
+  liveIds: number[];
+  planned: PlannedDeck;
+  purged: number;
+}
+
 interface DeckScan {
   context: SyncContext;
   counts: SyncDeckReport;
   decisions: Record<number, boolean>;
   eligible: AnkiNoteInfo[];
-  enrolled: number;
+  enrollments: PlannedEnrollment[];
+  forgetIds: number[];
   purged: number;
 }
 
-interface DeckScanInput extends SyncScope {
-  snapshot: DeckImportSnapshot;
-}
-
-interface SyncDeckResult {
-  deck: SyncDeckReport;
-  enrolled: number;
-  purged: number;
-}
-
-export interface SyncedDeck {
-  liveIds: number[];
-  result: SyncDeckResult;
-}
-
-function createDeckScan(input: DeckScanInput): DeckScan {
+function createDeckScan(
+  scope: SyncScope,
+  snapshot: DeckImportSnapshot,
+): DeckScan {
   return {
     context: {
-      anki: input.anki,
-      deckIndex: input.deckIndex,
-      index: input.index,
-      mediaAllocator: input.mediaAllocator,
+      anki: scope.anki,
+      contentReader: scope.contentReader,
+      deckIndex: scope.deckIndex,
+      index: scope.index,
+      ledger: { ...scope.settings.noteLifecycle },
+      mediaAllocator: scope.mediaAllocator,
       pushes: [],
-      settings: input.settings,
-      vault: input.vault,
-      yaml: input.yaml,
+      settings: scope.settings,
+      vault: scope.vault,
+      yaml: scope.yaml,
     },
-    counts: emptyDeckReport(input.snapshot.deckName),
+    counts: emptyDeckReport(snapshot.deckName),
     decisions: {},
     eligible: [],
-    enrolled: 0,
+    enrollments: [],
+    forgetIds: [],
     purged: 0,
   };
 }
 
 function scanMissingFile(scan: DeckScan, note: AnkiNoteInfo): void {
-  const record = scan.context.settings.noteLifecycle[note.noteId];
-  if (decideMissingFile(scan.context.settings, note, record) === "RESURRECT") {
+  const record = scan.context.ledger[note.noteId];
+  if (decideMissingFile(note, record) === "RESURRECT") {
     scan.eligible.push(note);
     scan.decisions[note.noteId] = true;
     return;
   }
-  scan.purged += 1;
-}
-
-async function importEligibleNotes(
-  scope: SyncScope,
-  snapshot: DeckImportSnapshot,
-  scan: DeckScan,
-): Promise<number> {
-  const { anki, settings, vault, yaml } = scope;
-  const report = await executeImport(
-    anki,
-    vault,
-    {
-      ankiWinsNoteIds: scan.eligible.map((note) => note.noteId),
-      decisions: scan.decisions,
-      deckName: snapshot.deckName,
-      fieldMappings: snapshot.fieldMappings,
-      noteLifecycle: settings.noteLifecycle,
-      notes: scan.eligible,
-      targetFolder: "",
-      vaultNoteIndex: scan.context.index,
-      previewStatuses: undefined,
-    },
-    yaml,
+  scan.context.ledger = Object.fromEntries(
+    Object.entries(scan.context.ledger).filter(
+      ([id]) => Number(id) !== note.noteId,
+    ),
   );
-  for (const [id, mod] of Object.entries(report.syncedNotes)) {
-    const noteId = Number(id);
-    settings.noteLifecycle[noteId] = syncedCleanRecord(
-      mod,
-      report.syncedHashes[noteId] ?? "",
-      Date.now(),
-    );
-  }
-  settings.deckImportSnapshots[snapshot.deckName] = {
-    ...snapshot,
-    importedAt: Date.now(),
-  };
-  return scan.eligible.length;
+  scan.forgetIds.push(note.noteId);
+  scan.purged += 1;
 }
 
 async function scanDeckNote(
@@ -126,21 +112,34 @@ async function scanDeckNote(
   note: AnkiNoteInfo,
   index: VaultNoteIndex,
 ): Promise<void> {
-  const { settings, vault, yaml } = scan.context;
-  if (!isNoteTracked(settings, note.noteId)) {
-    const linked = await findVaultNoteBlock(vault, index, note.noteId, yaml);
+  const { contentReader, ledger, vault, yaml } = scan.context;
+  if (ledger[note.noteId] === undefined) {
+    const linked = await findVaultNoteBlock(
+      vault,
+      index,
+      note.noteId,
+      yaml,
+      contentReader,
+    );
     if (linked === null) {
       return;
     }
-    await enrollLinkedNote(settings, snapshot, note, linked);
-    scan.enrolled += 1;
+    const record = await enrollmentFor(snapshot, note, linked);
+    ledger[note.noteId] = record;
+    scan.enrollments.push({ noteId: note.noteId, record });
   }
   const pack = await packForModel(vault, note.modelName ?? "Unknown");
   if (pack === undefined) {
     scan.counts.skippedUnmapped += 1;
     return;
   }
-  const block = await findVaultNoteBlock(vault, index, note.noteId, yaml);
+  const block = await findVaultNoteBlock(
+    vault,
+    index,
+    note.noteId,
+    yaml,
+    contentReader,
+  );
   const file = noteFileAt(vault, index, note.noteId);
   if (file === null) {
     scanMissingFile(scan, note);
@@ -154,54 +153,93 @@ async function scanDeckNote(
   collectStep(scan.counts, scan.eligible, scan.decisions, note, step);
 }
 
-async function applyPushedNotes(
-  anki: Anki,
-  settings: ISettings,
+function importRequestFor(
+  scope: SyncScope,
   snapshot: DeckImportSnapshot,
-  pushes: PushedNote[],
-): Promise<void> {
-  settings.deckImportSnapshots[snapshot.deckName] = {
-    ...snapshot,
-    importedAt: Date.now(),
+  scan: DeckScan,
+): ExecuteImportRequest | null {
+  if (scan.eligible.length === 0) {
+    return null;
+  }
+  return {
+    ankiWinsNoteIds: scan.eligible.map((note) => note.noteId),
+    decisions: scan.decisions,
+    deckName: snapshot.deckName,
+    fieldMappings: snapshot.fieldMappings,
+    noteLifecycle: scan.context.ledger,
+    notes: scan.eligible,
+    targetFolder: "",
+    vaultNoteIndex: scope.index,
+    previewStatuses: undefined,
   };
-  await pushNotesToAnki(anki, pushes);
-  await recordSyncedBaselines(
-    anki,
-    settings,
-    pushes.map((pushed) => ({
-      hash: pushed.hash,
-      noteId: pushed.source.noteId,
-    })),
-  );
 }
 
-async function syncDeckNotes(
+async function planDeckNotes(
   scope: SyncScope,
   snapshot: DeckImportSnapshot,
   notes: AnkiNoteInfo[],
-): Promise<SyncDeckResult> {
-  const scan = createDeckScan({ ...scope, snapshot });
+): Promise<DeckPlan> {
+  const scan = createDeckScan(scope, snapshot);
   for (const note of notes) {
     await scanDeckNote(scan, snapshot, note, scope.index);
   }
   scan.counts.pushed = scan.context.pushes.length;
-  await applyPushedNotes(
-    scope.anki,
-    scope.settings,
-    snapshot,
-    scan.context.pushes,
-  );
-  if (scan.eligible.length > 0) {
-    scan.counts.refreshed = await importEligibleNotes(scope, snapshot, scan);
-  }
-  return { deck: scan.counts, enrolled: scan.enrolled, purged: scan.purged };
+  scan.counts.refreshed = scan.eligible.length;
+  return {
+    enrollments: scan.enrollments,
+    forgets: scan.forgetIds,
+    liveIds: notes.map((note) => note.noteId),
+    planned: {
+      importRequest: importRequestFor(scope, snapshot, scan),
+      pushes: scan.context.pushes,
+      report: scan.counts,
+      snapshot,
+    },
+    purged: scan.purged,
+  };
 }
 
-export async function syncOneDeck(
+export async function planDeck(
   scope: SyncScope,
   snapshot: DeckImportSnapshot,
-): Promise<SyncedDeck> {
+): Promise<DeckPlan> {
   const notes = await fetchDeckNotes(scope.anki, snapshot.deckName);
-  const result = await syncDeckNotes(scope, snapshot, notes);
-  return { liveIds: notes.map((note) => note.noteId), result };
+  return planDeckNotes(scope, snapshot, notes);
+}
+
+export async function applyDeck(
+  scope: DeckApplyScope,
+  planned: PlannedDeck,
+): Promise<void> {
+  const { anki, settings, vault, yaml } = scope;
+  const { snapshot } = planned;
+  settings.deckImportSnapshots[snapshot.deckName] = {
+    ...snapshot,
+    importedAt: Date.now(),
+  };
+  await pushNotesToAnki(anki, planned.pushes);
+  await recordSyncedBaselines(
+    anki,
+    settings,
+    planned.pushes.map((pushed) => ({
+      hash: pushed.hash,
+      noteId: pushed.source.noteId,
+    })),
+  );
+  if (planned.importRequest === null) {
+    return;
+  }
+  const report = await executeImport(anki, vault, planned.importRequest, yaml);
+  for (const [id, mod] of Object.entries(report.syncedNotes)) {
+    const noteId = Number(id);
+    settings.noteLifecycle[noteId] = syncedCleanRecord(
+      mod,
+      report.syncedHashes[noteId] ?? "",
+      Date.now(),
+    );
+  }
+  settings.deckImportSnapshots[snapshot.deckName] = {
+    ...snapshot,
+    importedAt: Date.now(),
+  };
 }

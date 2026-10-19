@@ -1,4 +1,4 @@
-import type { Vault } from "obsidian";
+import type { TFile, Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
 import type { VaultNoteIndex } from "src/services/vault/vault";
@@ -8,6 +8,7 @@ import type { MediaNameAllocator } from "src/services/commands/push";
 
 export interface SyncScope {
   anki: Anki;
+  contentReader?: ((file: TFile) => Promise<string>) | undefined;
   deckIndex: DeckNameIndex;
   index: VaultNoteIndex;
   mediaAllocator: MediaNameAllocator;

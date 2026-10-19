@@ -29,10 +29,6 @@ function forgetRecords(settings: ISettings, noteIds: readonly number[]): void {
   );
 }
 
-export function forgetRecord(settings: ISettings, noteId: number): void {
-  forgetRecords(settings, [noteId]);
-}
-
 function parseNoteSafely(content: string, yaml: YamlEngine): YamlNote | null {
   try {
     return parseNoteForm(content, yaml);
@@ -118,16 +114,30 @@ async function liveNoteIds(
   return stillLive;
 }
 
-async function deleteVaultBlockFor(
+async function fileHasNoteFence(
+  vault: Vault,
+  path: string,
+  noteId: number,
+  yaml: YamlEngine,
+): Promise<boolean> {
+  const file = vault.getAbstractFileByPath(path);
+  if (!(file instanceof TFile)) {
+    return false;
+  }
+  const content = await vault.read(file);
+  return findNoteFence(content, noteId, yaml) !== null;
+}
+
+async function planVaultRemoval(
   record: NoteLifecycleRecord,
   noteId: number,
   index: VaultNoteIndex,
   vault: Vault,
   yaml: YamlEngine,
-): Promise<boolean> {
+): Promise<string | null> {
   const path = index.get(noteId);
   if (path === undefined) {
-    return false;
+    return null;
   }
   const status = classifyNoteLifecycle({
     anki: undefined,
@@ -139,38 +149,57 @@ async function deleteVaultBlockFor(
     throw new Error(`Sync cannot handle ${status}`);
   }
   transitionNoteLifecycle(status, act);
-  return removeNoteFromFile(vault, path, noteId, yaml);
+  return (await fileHasNoteFence(vault, path, noteId, yaml)) ? path : null;
 }
 
-export async function applyAnkiDeletions(
+export interface PlannedDeletion {
+  noteId: number;
+  path: string | null;
+}
+
+export async function planAnkiDeletions(
   scope: SyncScope,
   liveIds: Set<number>,
-): Promise<{ deleted: number; purgedRecords: number }> {
+  alreadyForgotten: ReadonlySet<number>,
+): Promise<{ deletions: PlannedDeletion[]; purgedRecords: number }> {
   const { anki, index, settings, vault, yaml } = scope;
   const records = settings.noteLifecycle;
   const existingIds = await liveNoteIds(anki, liveIds, records);
-  const forgotten: number[] = [];
-  let deleted = 0;
+  const deletions: PlannedDeletion[] = [];
   for (const key of Object.keys(records)) {
     const noteId = Number(key);
     const record = records[noteId];
-    if (record === undefined || existingIds.has(noteId)) {
+    if (
+      record === undefined ||
+      existingIds.has(noteId) ||
+      alreadyForgotten.has(noteId)
+    ) {
       continue;
     }
-    forgotten.push(noteId);
-    const removed = await deleteVaultBlockFor(
-      record,
+    deletions.push({
       noteId,
-      index,
-      vault,
-      yaml,
-    );
-    if (removed) {
-      deleted += 1;
+      path: await planVaultRemoval(record, noteId, index, vault, yaml),
+    });
+  }
+  return { deletions, purgedRecords: deletions.length };
+}
+
+export async function applyAnkiDeletions(
+  vault: Vault,
+  yaml: YamlEngine,
+  deletions: readonly PlannedDeletion[],
+  forgotten: readonly number[],
+  settings: ISettings,
+): Promise<void> {
+  for (const deletion of deletions) {
+    if (deletion.path !== null) {
+      await removeNoteFromFile(vault, deletion.path, deletion.noteId, yaml);
     }
   }
-  forgetRecords(settings, forgotten);
-  return { deleted, purgedRecords: forgotten.length };
+  forgetRecords(settings, [
+    ...deletions.map((item) => item.noteId),
+    ...forgotten,
+  ]);
 }
 
 function hashCandidates(settings: ISettings): Map<string, number[]> {
@@ -227,23 +256,50 @@ async function fillBlockIdsInContent(
   return { content: segments.join(""), filled };
 }
 
+export interface BlockIdFill {
+  content: string;
+  filled: number;
+  path: string;
+}
+
+export async function planBlockIdFills(
+  vault: Vault,
+  settings: ISettings,
+  yaml: YamlEngine = obsidianYamlEngine,
+): Promise<BlockIdFill[]> {
+  const candidates = hashCandidates(settings);
+  if (candidates.size === 0) {
+    return [];
+  }
+  const fills: BlockIdFill[] = [];
+  for (const file of vault.getMarkdownFiles()) {
+    const content = await vault.read(file);
+    const result = await fillBlockIdsInContent(content, yaml, candidates);
+    if (result.filled > 0) {
+      fills.push({ ...result, path: file.path });
+    }
+  }
+  return fills;
+}
+
+export async function applyBlockIdFills(
+  vault: Vault,
+  fills: readonly BlockIdFill[],
+): Promise<void> {
+  for (const fill of fills) {
+    const file = vault.getAbstractFileByPath(fill.path);
+    if (file instanceof TFile) {
+      await vault.modify(file, fill.content);
+    }
+  }
+}
+
 export async function fillMissingBlockIds(
   vault: Vault,
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<number> {
-  const candidates = hashCandidates(settings);
-  if (candidates.size === 0) {
-    return 0;
-  }
-  let filled = 0;
-  for (const file of vault.getMarkdownFiles()) {
-    const content = await vault.read(file);
-    const result = await fillBlockIdsInContent(content, yaml, candidates);
-    if (result.filled > 0) {
-      await vault.modify(file, result.content);
-      filled += result.filled;
-    }
-  }
-  return filled;
+  const fills = await planBlockIdFills(vault, settings, yaml);
+  await applyBlockIdFills(vault, fills);
+  return fills.reduce((total, fill) => total + fill.filled, 0);
 }
