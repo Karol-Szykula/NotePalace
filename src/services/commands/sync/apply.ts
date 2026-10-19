@@ -37,9 +37,13 @@ export async function applySync(
   yaml: YamlEngine,
   plan: SyncPlan,
 ): Promise<SyncReport> {
-  await applyBlockIdFills(vault, plan.blockIdFills);
+  await applyBlockIdFills(vault, plan.blockIdFills, yaml);
   applyEnrollments(settings, plan.enrollments);
   await applyDecks({ anki, settings, vault, yaml }, plan.decks);
-  await applyAnkiDeletions(vault, yaml, plan.deletions, plan.forgets, settings);
-  return plan.report;
+  const deleted = await applyAnkiDeletions(
+    { settings, vault, yaml },
+    plan.deletions,
+    plan.forgets,
+  );
+  return { ...plan.report, deleted };
 }

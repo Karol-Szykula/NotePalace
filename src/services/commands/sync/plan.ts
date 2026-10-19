@@ -43,9 +43,9 @@ function requireSnapshots(settings: ISettings): DeckImportSnapshot[] {
 }
 
 function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
-  const filled = new Map(fills.map((fill) => [fill.path, fill.content]));
+  const filled = new Map(fills.map((fill) => [fill.path, fill.preview]));
   return async (file: TFile): Promise<string> =>
-    filled.get(file.path) ?? vault.read(file);
+    filled.get(file.path) ?? (await vault.read(file));
 }
 
 async function createScope(

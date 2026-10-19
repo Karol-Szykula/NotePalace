@@ -10,7 +10,7 @@ import {
   type NoteLifecycleRecord,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
-import { decisionActFor, isInScope } from "src/services/notes/decision-table";
+import { syncActFor } from "src/services/commands/sync/decisions";
 import {
   buildPushedNote,
   newestSide,
@@ -91,14 +91,6 @@ async function presentStatus(
       ? { hash, id: undefined as number | undefined }
       : { id: block.id, hash };
   return classifyNoteLifecycle({ anki: note, block: blockInput, record });
-}
-
-function syncActFor(status: NoteLifecycleStatus): NoteLifecycleEvent {
-  const act = decisionActFor("sync", status);
-  if (!isInScope(act)) {
-    throw new Error(`Sync cannot handle ${status}`);
-  }
-  return act;
 }
 
 function shouldPush(

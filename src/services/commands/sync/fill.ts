@@ -5,20 +5,26 @@ import { blockContentHash } from "src/services/notes/content-hash";
 import {
   createNoteFencePattern,
   serializeYamlNote,
-  type YamlNote,
 } from "src/services/notes/document";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import { parseNoteSafely } from "src/services/commands/sync/note-fence";
 
-export interface BlockIdFill {
-  content: string;
-  filled: number;
-  path: string;
+const fillAttempts = 3;
+
+interface BlockIdAssignment {
+  hash: string;
+  noteId: number;
 }
 
-interface ClaimedBlock {
-  end: number;
-  text: string;
+export interface BlockIdFill {
+  assignments: BlockIdAssignment[];
+  path: string;
+  preview: string;
+}
+
+interface FilledContent {
+  content: string;
+  filled: number;
 }
 
 function hashCandidates(settings: ISettings): Map<string, number[]> {
@@ -31,61 +37,27 @@ function hashCandidates(settings: ISettings): Map<string, number[]> {
   return candidates;
 }
 
-async function claimBlockId(
-  note: YamlNote,
-  candidates: Map<string, number[]>,
-): Promise<YamlNote | null> {
-  const hash = await blockContentHash(note);
-  const queue = candidates.get(hash);
-  if (queue === undefined || queue.length === 0) {
-    return null;
-  }
-  return { ...note, id: queue.shift() as number };
-}
-
-async function claimedBlock(
-  match: RegExpExecArray,
-  yaml: YamlEngine,
-  candidates: Map<string, number[]>,
-): Promise<ClaimedBlock | null> {
-  const note = parseNoteSafely(match[1] ?? "", yaml);
-  if (note === null || note.id !== undefined) {
-    return null;
-  }
-  const claimed = await claimBlockId(note, candidates);
-  if (claimed === null) {
-    return null;
-  }
-  return {
-    end: match.index + match[0].length,
-    text: serializeYamlNote(claimed, yaml),
-  };
-}
-
-async function fillBlockIdsInContent(
+async function assignmentsInContent(
   content: string,
   yaml: YamlEngine,
   candidates: Map<string, number[]>,
-): Promise<{ content: string; filled: number }> {
+): Promise<BlockIdAssignment[]> {
   const pattern = createNoteFencePattern();
-  const segments: string[] = [];
-  let cursor = 0;
-  let filled = 0;
+  const assignments: BlockIdAssignment[] = [];
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(content)) !== null) {
-    const claimed = await claimedBlock(match, yaml, candidates);
-    if (claimed === null) {
+    const note = parseNoteSafely(match[1] ?? "", yaml);
+    if (note === null || note.id !== undefined) {
       continue;
     }
-    segments.push(content.slice(cursor, match.index), claimed.text);
-    cursor = claimed.end;
-    filled += 1;
+    const hash = await blockContentHash(note);
+    const queue = candidates.get(hash);
+    if (queue === undefined || queue.length === 0) {
+      continue;
+    }
+    assignments.push({ hash, noteId: queue.shift() as number });
   }
-  if (filled === 0) {
-    return { content, filled };
-  }
-  segments.push(content.slice(cursor));
-  return { content: segments.join(""), filled };
+  return assignments;
 }
 
 export async function planBlockIdFills(
@@ -100,24 +72,102 @@ export async function planBlockIdFills(
   const fills: BlockIdFill[] = [];
   for (const file of vault.getMarkdownFiles()) {
     const content = await vault.read(file);
-    const result = await fillBlockIdsInContent(content, yaml, candidates);
-    if (result.filled > 0) {
-      fills.push({ ...result, path: file.path });
+    const assignments = await assignmentsInContent(content, yaml, candidates);
+    if (assignments.length > 0) {
+      const preview = await insertAssignedIds(content, yaml, assignments);
+      fills.push({
+        assignments,
+        path: file.path,
+        preview: preview.content,
+      });
     }
   }
   return fills;
 }
 
+function assignmentsByHash(
+  assignments: readonly BlockIdAssignment[],
+): Map<string, number[]> {
+  const byHash = new Map<string, number[]>();
+  for (const { hash, noteId } of assignments) {
+    const queue = byHash.get(hash) ?? [];
+    queue.push(noteId);
+    byHash.set(hash, queue);
+  }
+  return byHash;
+}
+
+async function insertAssignedIds(
+  content: string,
+  yaml: YamlEngine,
+  assignments: readonly BlockIdAssignment[],
+): Promise<FilledContent> {
+  const byHash = assignmentsByHash(assignments);
+  const pattern = createNoteFencePattern();
+  const segments: string[] = [];
+  let cursor = 0;
+  let filled = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(content)) !== null) {
+    const note = parseNoteSafely(match[1] ?? "", yaml);
+    if (note === null || note.id !== undefined) {
+      continue;
+    }
+    const hash = await blockContentHash(note);
+    const queue = byHash.get(hash);
+    if (queue === undefined || queue.length === 0) {
+      continue;
+    }
+    const noteId = queue.shift() as number;
+    segments.push(
+      content.slice(cursor, match.index),
+      serializeYamlNote({ ...note, id: noteId }, yaml),
+    );
+    cursor = match.index + match[0].length;
+    filled += 1;
+  }
+  if (filled === 0) {
+    return { content, filled };
+  }
+  segments.push(content.slice(cursor));
+  return { content: segments.join(""), filled };
+}
+
+async function applyFill(
+  vault: Vault,
+  fill: BlockIdFill,
+  yaml: YamlEngine,
+): Promise<number> {
+  const file = vault.getAbstractFileByPath(fill.path);
+  if (!(file instanceof TFile)) {
+    return 0;
+  }
+  for (let attempt = 0; attempt < fillAttempts; attempt += 1) {
+    const content = await vault.read(file);
+    const result = await insertAssignedIds(content, yaml, fill.assignments);
+    if (result.content === content) {
+      return 0;
+    }
+    const processed = await vault.process(file, (current) =>
+      current === content ? result.content : current,
+    );
+    if (processed === result.content) {
+      return result.filled;
+    }
+  }
+  return 0;
+}
+
 export async function applyBlockIdFills(
   vault: Vault,
   fills: readonly BlockIdFill[],
-): Promise<void> {
+  yaml: YamlEngine = obsidianYamlEngine,
+): Promise<number> {
+  let filled = 0;
   for (const fill of fills) {
-    const file = vault.getAbstractFileByPath(fill.path);
-    if (file instanceof TFile) {
-      await vault.modify(file, fill.content);
-    }
+    filled += await applyFill(vault, fill, yaml);
   }
+  return filled;
 }
 
 export async function fillMissingBlockIds(
@@ -126,6 +176,5 @@ export async function fillMissingBlockIds(
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<number> {
   const fills = await planBlockIdFills(vault, settings, yaml);
-  await applyBlockIdFills(vault, fills);
-  return fills.reduce((total, fill) => total + fill.filled, 0);
+  return applyBlockIdFills(vault, fills, yaml);
 }
