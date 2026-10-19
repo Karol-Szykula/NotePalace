@@ -3,7 +3,7 @@ import { mergeClasses } from "src/gui/classes";
 import { t } from "src/i18n";
 import { startAsyncLoad } from "@shared/hooks/useAsyncLoad";
 import type { Vault } from "obsidian";
-import { scanVaultBlocks } from "src/services/commands/export-deck";
+import { scanVaultBlocks } from "src/services/commands/export/deck";
 import { obsidianYamlEngine } from "src/services/yaml-engine";
 import { commonWizardClasses } from "@shared/classes";
 import { splitDeckHierarchy } from "@shared/utils/decks";

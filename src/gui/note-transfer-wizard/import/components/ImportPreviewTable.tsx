@@ -1,6 +1,6 @@
 import { type JSX } from "react";
 import { t } from "src/i18n";
-import type { ClassifiedNote } from "src/services/commands/import-deck";
+import type { ClassifiedNote } from "src/services/commands/import/deck";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";

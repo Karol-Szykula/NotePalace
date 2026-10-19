@@ -6,7 +6,7 @@ import type { ISettings } from "src/conf/settings";
 import type { VaultNoteIndex } from "src/services/vault/vault";
 import type { FieldMapping as FieldMap } from "src/entities/field-mapping";
 import { mergeFieldMappings } from "src/entities/field-mapping";
-import type { ImportExecutionReport } from "src/services/commands/import-deck";
+import type { ImportExecutionReport } from "src/services/commands/import/deck";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import {
   builtInPackFor,

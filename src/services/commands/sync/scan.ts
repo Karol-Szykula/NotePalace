@@ -25,8 +25,8 @@ import {
 } from "src/services/notes/content-hash";
 import type { NotePack } from "src/services/notes/packs";
 import type { YamlNote } from "src/services/notes/document";
-import type { SyncDeckReport } from "src/services/commands/sync-report";
-import type { SyncScope } from "src/services/commands/sync-scope";
+import type { SyncDeckReport } from "src/services/commands/sync/report";
+import type { SyncScope } from "src/services/commands/sync/scope";
 
 export type { SyncScope };
 

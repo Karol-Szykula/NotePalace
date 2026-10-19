@@ -4,8 +4,8 @@ import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type {
   ExecuteImportRequest,
   ImportExecutionReport,
-} from "src/services/commands/import-contract";
-import type { PlannedImport } from "src/services/commands/import-plan";
+} from "src/services/commands/import/contract";
+import type { PlannedImport } from "src/services/commands/import/plan";
 import { computeContentHash } from "src/services/notes/content-hash";
 import {
   serializeYamlNote,

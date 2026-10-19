@@ -17,7 +17,7 @@ import {
   type YamlNote,
 } from "src/services/notes/document";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
-import type { SyncScope } from "src/services/commands/sync-scope";
+import type { SyncScope } from "src/services/commands/sync/scope";
 
 const notesInfoChunkSize = 50;
 

@@ -4,7 +4,7 @@ import { withDeckNames } from "src/services/anki/read";
 import type {
   ExecuteImportRequest,
   ImportExecutionReport,
-} from "src/services/commands/import-contract";
+} from "src/services/commands/import/contract";
 import {
   importDecision,
   mappingAvailability,
@@ -13,8 +13,8 @@ import {
   plannedByFolder,
   plannedImports,
   workingNotesFor,
-} from "src/services/commands/import-plan";
-import { writePlannedFolders } from "src/services/commands/import-write";
+} from "src/services/commands/import/plan";
+import { writePlannedFolders } from "src/services/commands/import/write";
 import { importDeckMedia } from "src/services/vault/media";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
@@ -23,8 +23,8 @@ export type {
   ExecuteImportRequest,
   ImportExecutionReport,
   NoteSyncState,
-} from "src/services/commands/import-contract";
-export { isNoteUpdatedSince } from "src/services/commands/import-contract";
+} from "src/services/commands/import/contract";
+export { isNoteUpdatedSince } from "src/services/commands/import/contract";
 
 export async function executeImport(
   anki: Anki,

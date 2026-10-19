@@ -3,7 +3,7 @@ import { t } from "src/i18n";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { NoteFormData } from "src/entities/note-form-data";
 import type { Anki } from "src/services/anki/anki";
-import type { ClassifiedNote } from "src/services/commands/import-deck";
+import type { ClassifiedNote } from "src/services/commands/import/deck";
 import { computeContentHash } from "src/services/notes/content-hash";
 import {
   decisionActFor,

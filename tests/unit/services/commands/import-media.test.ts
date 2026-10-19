@@ -12,7 +12,7 @@ import { Anki } from "src/services/anki/anki";
 import {
   executeImport,
   type ExecuteImportRequest,
-} from "src/services/commands/import-deck";
+} from "src/services/commands/import/deck";
 import { decodeBase64 } from "src/services/vault/media";
 import { setActiveDocument } from "../../../mocks/obsidian";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";

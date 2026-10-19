@@ -2,8 +2,8 @@ import type { Vault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
 import type { Anki } from "src/services/anki/anki";
-import type { ExecuteImportRequest } from "src/services/commands/import-contract";
-import { executeImport } from "src/services/commands/import-deck";
+import type { ExecuteImportRequest } from "src/services/commands/import/contract";
+import { executeImport } from "src/services/commands/import/deck";
 import { fetchDeckNotes } from "src/services/anki/read";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { packForModel } from "src/services/notes/packs";
@@ -26,11 +26,11 @@ import {
   type PlannedEnrollment,
   type SyncContext,
   type SyncScope,
-} from "src/services/commands/sync-scan";
+} from "src/services/commands/sync/scan";
 import {
   emptyDeckReport,
   type SyncDeckReport,
-} from "src/services/commands/sync-report";
+} from "src/services/commands/sync/report";
 
 export interface PlannedDeck {
   importRequest: ExecuteImportRequest | null;

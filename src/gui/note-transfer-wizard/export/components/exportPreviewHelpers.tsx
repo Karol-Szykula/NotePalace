@@ -6,7 +6,7 @@ import { fetchNotesByIdMap } from "src/services/anki/read";
 import {
   classifyVaultBlock,
   scanVaultBlocks,
-} from "src/services/commands/export-deck";
+} from "src/services/commands/export/deck";
 import {
   decisionActFor,
   syncDecisionFor,

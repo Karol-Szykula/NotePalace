@@ -3,7 +3,7 @@ import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
-import type { ExportReport } from "src/services/commands/export-deck";
+import type { ExportReport } from "src/services/commands/export/deck";
 import { DeckSelection } from "src/gui/note-transfer-wizard/export/components/DeckSelection";
 import { NotesPreview } from "src/gui/note-transfer-wizard/export/components/NotesPreview";
 import { ExportExecution } from "src/gui/note-transfer-wizard/export/components/ExportExecution";

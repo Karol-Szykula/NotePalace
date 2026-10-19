@@ -13,17 +13,17 @@ import {
   planBlockIdFills,
   type BlockIdFill,
   type PlannedDeletion,
-} from "src/services/commands/sync-apply";
+} from "src/services/commands/sync/apply";
 import {
   applyDeck,
   planDeck,
   type PlannedDeck,
-} from "src/services/commands/sync-deck";
+} from "src/services/commands/sync/deck";
 import type {
   PlannedEnrollment,
   SyncScope,
-} from "src/services/commands/sync-scan";
-import type { SyncReport } from "src/services/commands/sync-report";
+} from "src/services/commands/sync/scan";
+import type { SyncReport } from "src/services/commands/sync/report";
 
 export interface SyncPlan {
   blockIdFills: BlockIdFill[];

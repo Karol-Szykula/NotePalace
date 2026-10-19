@@ -14,7 +14,7 @@ import {
   createdPattern,
   messagePattern,
 } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
-import type { ImportExecutionReport } from "src/services/commands/import-deck";
+import type { ImportExecutionReport } from "src/services/commands/import/deck";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import type {
   NoteLifecycleRecord,

@@ -32,15 +32,15 @@ import {
 import type {
   BlockLocation,
   BlockScan,
-} from "src/services/commands/export-scan";
+} from "src/services/commands/export/scan";
 import {
   classifyVaultBlock,
   indexedBlockIds,
-} from "src/services/commands/export-scan";
+} from "src/services/commands/export/scan";
 import type {
   ExportReport,
   ExecuteExportRequest,
-} from "src/services/commands/export-contract";
+} from "src/services/commands/export/contract";
 
 export interface IdAssignment {
   location: BlockLocation;

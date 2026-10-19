@@ -2,16 +2,16 @@ import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
-import { fillMissingBlockIds } from "src/services/commands/sync-apply";
+import { fillMissingBlockIds } from "src/services/commands/sync/apply";
 import {
   applySync,
   planSync,
   type SyncPlan,
-} from "src/services/commands/sync-plan";
+} from "src/services/commands/sync/plan";
 import {
   formatSyncReport,
   type SyncReport,
-} from "src/services/commands/sync-report";
+} from "src/services/commands/sync/report";
 
 export { fillMissingBlockIds, formatSyncReport };
 export { applySync, planSync };

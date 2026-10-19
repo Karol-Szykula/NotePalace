@@ -9,11 +9,11 @@ import "obsidian-test-mocks/jest-setup";
 import { App, TFile } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import { Anki } from "src/services/anki/anki";
-import { executeExport } from "src/services/commands/export-deck";
+import { executeExport } from "src/services/commands/export/deck";
 import {
   executeImport,
   type ImportExecutionReport,
-} from "src/services/commands/import-deck";
+} from "src/services/commands/import/deck";
 import { executeSync } from "src/services/commands/sync";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { collectVaultNoteIndex } from "src/services/vault/vault";
