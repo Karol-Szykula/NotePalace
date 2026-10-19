@@ -93,6 +93,45 @@ async function presentStatus(
   return classifyNoteLifecycle({ anki: note, block: blockInput, record });
 }
 
+function syncActFor(status: NoteLifecycleStatus): NoteLifecycleEvent {
+  const act = decisionActFor("sync", status);
+  if (!isInScope(act)) {
+    throw new Error(`Sync cannot handle ${status}`);
+  }
+  return act;
+}
+
+function shouldPush(
+  note: AnkiNoteInfo,
+  file: TFile,
+  act: NoteLifecycleEvent,
+): boolean {
+  return act === "PUSH" || isVaultNewer(note, file, act);
+}
+
+async function pushStep(
+  context: SyncContext,
+  note: AnkiNoteInfo,
+  block: YamlNote,
+  file: TFile,
+  pack: NotePack,
+): Promise<PresentStep> {
+  context.pushes.push(
+    await buildPushedNote(
+      context.vault,
+      {
+        block,
+        deckName: resolveDeckName(context.deckIndex, deckForPath(file.path)),
+        file,
+      },
+      pack,
+      note,
+      context.mediaAllocator,
+    ),
+  );
+  return "push";
+}
+
 export async function stepForPresentNote(
   context: SyncContext,
   note: AnkiNoteInfo,
@@ -105,28 +144,11 @@ export async function stepForPresentNote(
   if (status === "synced.clean") {
     return "upToDate";
   }
-  const act = decisionActFor("sync", status);
-  if (!isInScope(act)) {
-    throw new Error(`Sync cannot handle ${status}`);
-  }
+  const act = syncActFor(status);
   transitionNoteLifecycle(status, act);
-  if (act === "PUSH" || isVaultNewer(note, file, act)) {
-    context.pushes.push(
-      await buildPushedNote(
-        context.vault,
-        {
-          block,
-          deckName: resolveDeckName(context.deckIndex, deckForPath(file.path)),
-          file,
-        },
-        pack,
-        note,
-        context.mediaAllocator,
-      ),
-    );
-    return "push";
-  }
-  return "import";
+  return shouldPush(note, file, act)
+    ? pushStep(context, note, block, file, pack)
+    : "import";
 }
 
 export function collectStep(

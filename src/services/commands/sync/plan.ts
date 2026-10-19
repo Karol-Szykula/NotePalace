@@ -1,54 +1,62 @@
 import type { TFile, Vault } from "obsidian";
 import { t } from "src/i18n";
-import type { ISettings } from "src/conf/settings";
+import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
 import type { Anki } from "src/services/anki/anki";
 import { collectVaultNoteIndex } from "src/services/vault/vault";
 import { deckNameIndex } from "src/services/vault/paths";
 import { mediaNameAllocator } from "src/services/commands/push";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import {
-  applyAnkiDeletions,
-  applyBlockIdFills,
   planAnkiDeletions,
+  type PlannedDeletions,
+} from "src/services/commands/sync/deletions";
+import {
   planBlockIdFills,
   type BlockIdFill,
-  type PlannedDeletion,
-} from "src/services/commands/sync/apply";
+} from "src/services/commands/sync/fill";
 import {
-  applyDeck,
   planDeck,
+  type DeckPlan,
   type PlannedDeck,
-} from "src/services/commands/sync/deck";
+} from "src/services/commands/sync/plan-deck";
 import type {
   PlannedEnrollment,
   SyncScope,
 } from "src/services/commands/sync/scan";
+import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncReport } from "src/services/commands/sync/report";
 
-export interface SyncPlan {
-  blockIdFills: BlockIdFill[];
+interface PlannedOperations {
   decks: PlannedDeck[];
-  deletions: PlannedDeletion[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
-  report: SyncReport;
+  liveIds: Set<number>;
+  purgedFromMissing: number;
 }
 
-export async function planSync(
-  anki: Anki,
-  vault: Vault,
-  settings: ISettings,
-  yaml: YamlEngine = obsidianYamlEngine,
-): Promise<SyncPlan> {
+function requireSnapshots(settings: ISettings): DeckImportSnapshot[] {
   const snapshots = Object.values(settings.deckImportSnapshots);
   if (snapshots.length === 0) {
     throw new Error(t("notice.noImportYet"));
   }
-  const blockIdFills = await planBlockIdFills(vault, settings, yaml);
-  const filled = new Map(blockIdFills.map((fill) => [fill.path, fill.content]));
-  const contentReader = async (file: TFile): Promise<string> =>
+  return snapshots;
+}
+
+function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
+  const filled = new Map(fills.map((fill) => [fill.path, fill.content]));
+  return async (file: TFile): Promise<string> =>
     filled.get(file.path) ?? vault.read(file);
-  const scope: SyncScope = {
+}
+
+async function createScope(
+  anki: Anki,
+  vault: Vault,
+  settings: ISettings,
+  yaml: YamlEngine,
+  blockIdFills: readonly BlockIdFill[],
+): Promise<SyncScope> {
+  const contentReader = contentReaderFor(vault, blockIdFills);
+  return {
     anki,
     contentReader,
     deckIndex: deckNameIndex(await anki.getDeckNames()),
@@ -58,52 +66,72 @@ export async function planSync(
     vault,
     yaml,
   };
-  const liveIds = new Set<number>();
-  const decks: PlannedDeck[] = [];
-  const enrollments: PlannedEnrollment[] = [];
-  const forgets: number[] = [];
-  let purgedFromMissing = 0;
-  for (const snapshot of snapshots) {
-    const plan = await planDeck(scope, snapshot);
-    for (const noteId of plan.liveIds) {
-      liveIds.add(noteId);
-    }
-    decks.push(plan.planned);
-    enrollments.push(...plan.enrollments);
-    forgets.push(...plan.forgets);
-    purgedFromMissing += plan.purged;
-  }
-  const deletions = await planAnkiDeletions(scope, liveIds, new Set(forgets));
-  const report: SyncReport = {
-    decks: decks.map((deck) => deck.report),
-    deleted: deletions.deletions.filter((item) => item.path !== null).length,
-    enrolled: enrollments.length,
-    purgedRecords: deletions.purgedRecords + purgedFromMissing,
-  };
+}
+
+function emptyOperations(): PlannedOperations {
   return {
-    blockIdFills,
-    decks,
-    deletions: deletions.deletions,
-    enrollments,
-    forgets,
-    report,
+    decks: [],
+    enrollments: [],
+    forgets: [],
+    liveIds: new Set<number>(),
+    purgedFromMissing: 0,
   };
 }
 
-export async function applySync(
+function addDeckPlan(operations: PlannedOperations, plan: DeckPlan): void {
+  for (const noteId of plan.liveIds) {
+    operations.liveIds.add(noteId);
+  }
+  operations.decks.push(plan.planned);
+  operations.enrollments.push(...plan.enrollments);
+  operations.forgets.push(...plan.forgets);
+  operations.purgedFromMissing += plan.purged;
+}
+
+async function planDecks(
+  scope: SyncScope,
+  snapshots: readonly DeckImportSnapshot[],
+): Promise<PlannedOperations> {
+  const operations = emptyOperations();
+  for (const snapshot of snapshots) {
+    addDeckPlan(operations, await planDeck(scope, snapshot));
+  }
+  return operations;
+}
+
+function reportFor(
+  operations: PlannedOperations,
+  deletions: PlannedDeletions,
+): SyncReport {
+  return {
+    decks: operations.decks.map((deck) => deck.report),
+    deleted: deletions.deletions.filter((item) => item.path !== null).length,
+    enrolled: operations.enrollments.length,
+    purgedRecords: deletions.purgedRecords + operations.purgedFromMissing,
+  };
+}
+
+export async function planSync(
   anki: Anki,
   vault: Vault,
   settings: ISettings,
-  yaml: YamlEngine,
-  plan: SyncPlan,
-): Promise<SyncReport> {
-  await applyBlockIdFills(vault, plan.blockIdFills);
-  for (const enrollment of plan.enrollments) {
-    settings.noteLifecycle[enrollment.noteId] = enrollment.record;
-  }
-  for (const deck of plan.decks) {
-    await applyDeck({ anki, settings, vault, yaml }, deck);
-  }
-  await applyAnkiDeletions(vault, yaml, plan.deletions, plan.forgets, settings);
-  return plan.report;
+  yaml: YamlEngine = obsidianYamlEngine,
+): Promise<SyncPlan> {
+  const snapshots = requireSnapshots(settings);
+  const blockIdFills = await planBlockIdFills(vault, settings, yaml);
+  const scope = await createScope(anki, vault, settings, yaml, blockIdFills);
+  const operations = await planDecks(scope, snapshots);
+  const deletions = await planAnkiDeletions(
+    scope,
+    operations.liveIds,
+    new Set(operations.forgets),
+  );
+  return {
+    blockIdFills,
+    decks: operations.decks,
+    deletions: deletions.deletions,
+    enrollments: operations.enrollments,
+    forgets: operations.forgets,
+    report: reportFor(operations, deletions),
+  };
 }
