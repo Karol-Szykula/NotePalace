@@ -65,10 +65,7 @@ function formBlock(front: string, back: string, id: number | null): string {
   return lines.join("\n");
 }
 
-interface RecordedRequest {
-  action: string;
-  params: Record<string, unknown>;
-}
+type RecordedRequest = { action: string; params: Record<string, unknown> };
 
 let recordedRequests: RecordedRequest[];
 
@@ -144,33 +141,30 @@ async function snapshotSettings(
     },
     noteLifecycle,
   });
-  await Promise.all(
-    Object.entries(synced).map(async ([id, record]) => {
-      required(noteLifecycle[Number(id)], "record").lastHash =
-        await computeContentHash(record.front, record.back, "math", "Basic");
-    }),
-  );
+  for (const [id, record] of Object.entries(synced)) {
+    required(noteLifecycle[Number(id)], "record").lastHash =
+      await computeContentHash(record.front, record.back, "math", "Basic");
+  }
   return settings;
 }
 
-const mutatingActions = [
+const mutatingActions = new Set([
   "addNotes",
   "changeDeck",
   "createDeck",
   "deleteNotes",
   "storeMediaFile",
   "updateNoteFields",
-];
+]);
 
 function mutatingRequests(): string[] {
-  return recordedRequests
-    .flatMap(
-      (request) =>
-        (request.params["actions"] as RecordedRequest[] | undefined) ?? [],
-    )
-    .map((action) => action.action)
-    .concat(recordedRequests.map((request) => request.action))
-    .filter((action) => mutatingActions.includes(action));
+  const nested = recordedRequests.flatMap(
+    (request) =>
+      (request.params["actions"] as RecordedRequest[] | undefined) ?? [],
+  );
+  return [...recordedRequests, ...nested]
+    .map((request) => request.action)
+    .filter((action) => mutatingActions.has(action));
 }
 
 describe("planSync", () => {
@@ -222,26 +216,9 @@ describe("planSync", () => {
       "Languages/Q-104.md": `${formBlock("Q", "A", 104)}\n`,
       "Languages/Q-105.md": `${formBlock("Q105", "A105", null)}\n`,
     });
-    const settings = createSettings({
-      deckImportSnapshots: {
-        Languages: {
-          deckName: "Languages",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
-      noteLifecycle: {
-        104: syncedCleanRecord(
-          100,
-          await computeContentHash("Q", "A", "math", "Basic"),
-          0,
-        ),
-        105: syncedCleanRecord(
-          100,
-          await computeContentHash("Q105", "A105", "math", "Basic"),
-          0,
-        ),
-      },
+    const settings = await snapshotSettings("Languages", {
+      104: { back: "A", front: "Q", mod: 100 },
+      105: { back: "A105", front: "Q105", mod: 100 },
     });
     respondWithDecks({
       Languages: [basicAnkiNote(105, 100, "Q105", "A105", ["math"])],
