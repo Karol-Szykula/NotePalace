@@ -242,3 +242,14 @@ export async function planDeck(
   finishScan(scan);
   return deckPlanFor(scope, snapshot, scan, notes);
 }
+
+export async function planNote(
+  scope: SyncScope,
+  snapshot: DeckImportSnapshot,
+  note: AnkiNoteInfo,
+): Promise<DeckPlan> {
+  const scan = createDeckScan(scope, snapshot);
+  await scanDeckNote(scan, snapshot, note, scope.index);
+  finishScan(scan);
+  return deckPlanFor(scope, snapshot, scan, [note]);
+}

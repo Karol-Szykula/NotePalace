@@ -18,8 +18,11 @@ An Obsidian plugin that turns your vault into an Anki deck: import Anki notes as
 | Command (id) | What it does |
 |---|---|
 | Import deck from Anki (`import-deck-from-anki`) | 4-page wizard (Deck → Fields → Cards → Save) bringing Anki notes into the vault |
-| Export to Anki (`export-deck-to-anki`, ribbon) | Pushes vault notes to Anki, writes ids back |
-| Sync (`sync-with-anki`) | Two-way sync of tracked notes; only command that updates on either side |
+| Export deck to Anki (`export-deck-to-anki`, ribbon) | Pushes vault notes to Anki, writes ids back |
+| Sync all tracked decks (`sync-with-anki`) | Two-way sync of tracked notes; only command that updates on either side |
+| Import current note from Anki (`import-note-from-anki`) | Opens the import wizard scoped to the open note |
+| Export current note to Anki (`export-note-to-anki`) | Opens the export wizard scoped to the open note |
+| Sync current note with Anki (`sync-note-with-anki`) | Syncs only the open note |
 | Purge ledger (`purge-ledger`) | Forgets lifecycle records without files |
 | Insert note form (`insert-note-form`) | Inserts a validated note block at the cursor |
 | New note file (`new-note-form-file`) | Creates a new note file with a note form |

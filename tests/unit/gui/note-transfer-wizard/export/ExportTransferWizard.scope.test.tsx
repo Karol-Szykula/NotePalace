@@ -12,6 +12,7 @@ import { App } from "obsidian-test-mocks/obsidian";
 import { t } from "src/i18n";
 import { ExportTransferWizard } from "src/gui/note-transfer-wizard/export/ExportTransferWizard";
 import {
+  globalScope,
   scopedScope,
   unavailableScope,
   type WizardScope,
@@ -65,6 +66,7 @@ test("given a scoped folder when the export wizard opens then it lands on the no
   // given
   const activeScope = scopedScope(deckName, {
     deckName: "languages",
+    filePath: "Languages/Note.md",
     noteId: 101,
     query: "Fresh",
   });
@@ -97,4 +99,21 @@ test("given no usable active note when the export wizard opens then it starts at
   expect(
     await screen.findByRole("radio", { name: /Languages/ }),
   ).toBeInTheDocument();
+});
+
+test("given the global scope when the export wizard opens then it starts at the folder page without a notice", async () => {
+  // given
+  const activeScope = globalScope();
+  const files = { "Languages/Note.md": `${noteBlock("Fresh note", 101)}\n` };
+
+  // when
+  renderWizard(activeScope, files);
+
+  // then
+  expect(
+    await screen.findByRole("radio", { name: /Languages/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(t("preview.scopeUnavailable")),
+  ).not.toBeInTheDocument();
 });

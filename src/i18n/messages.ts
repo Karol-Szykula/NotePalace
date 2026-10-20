@@ -41,6 +41,12 @@ const en = {
     noImportYet: "No wizard import yet. Run Import deck from Anki first.",
     ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
     syncFailed: "Sync failed: {error}",
+    syncNoteNotLinked:
+      "Sync current note: this block has no tracked Anki note. Export or import it first.",
+    syncNoteUnavailable:
+      "Sync current note: open a note with a note-form block first.",
+    syncNoteUntracked:
+      "Sync current note: its deck is not tracked. Import or sync the deck first.",
     permissionGranted: "Anki Connect permission granted",
     permissionNotGranted: "AnkiConnect permission not granted",
     ankiWorks: "Anki works",
@@ -391,9 +397,12 @@ const en = {
     },
   },
   commandNames: {
-    sync: "Sync",
+    sync: "Sync all tracked decks",
     importDeck: "Import deck from Anki",
     exportDeck: "Export deck to Anki",
+    importNote: "Import current note from Anki",
+    exportNote: "Export current note to Anki",
+    syncNote: "Sync current note with Anki",
     purgeLedger: "Purge ledger",
     insertNoteForm: "Insert note form",
     newNoteFile: "New note file",
