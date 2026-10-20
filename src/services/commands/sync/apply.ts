@@ -1,15 +1,10 @@
-import type { Vault } from "obsidian";
-import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
-import type { YamlEngine } from "src/services/yaml-engine";
 import { applyAnkiDeletions } from "src/services/commands/sync/deletions";
 import { applyBlockIdFills } from "src/services/commands/sync/fill";
-import {
-  applyDeck,
-  type DeckApplyScope,
-} from "src/services/commands/sync/apply-deck";
+import { applyDeck } from "src/services/commands/sync/apply-deck";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { PlannedEnrollment } from "src/services/commands/sync/scan";
+import type { SyncApplyScope } from "src/services/commands/sync/scope";
 import type { SyncReport } from "src/services/commands/sync/report";
 
 function applyEnrollments(
@@ -22,7 +17,7 @@ function applyEnrollments(
 }
 
 async function applyDecks(
-  scope: DeckApplyScope,
+  scope: SyncApplyScope,
   decks: SyncPlan["decks"],
 ): Promise<void> {
   for (const deck of decks) {
@@ -31,19 +26,12 @@ async function applyDecks(
 }
 
 export async function applySync(
-  anki: Anki,
-  vault: Vault,
-  settings: ISettings,
-  yaml: YamlEngine,
+  scope: SyncApplyScope,
   plan: SyncPlan,
 ): Promise<SyncReport> {
-  await applyBlockIdFills(vault, plan.blockIdFills, yaml);
-  applyEnrollments(settings, plan.enrollments);
-  await applyDecks({ anki, settings, vault, yaml }, plan.decks);
-  const deleted = await applyAnkiDeletions(
-    { settings, vault, yaml },
-    plan.deletions,
-    plan.forgets,
-  );
+  await applyBlockIdFills(scope.vault, plan.blockIdFills, scope.yaml);
+  applyEnrollments(scope.settings, plan.enrollments);
+  await applyDecks(scope, plan.decks);
+  const deleted = await applyAnkiDeletions(scope, plan.deletions, plan.forgets);
   return { ...plan.report, deleted };
 }

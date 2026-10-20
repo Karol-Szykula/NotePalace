@@ -16,3 +16,10 @@ export interface SyncScope {
   vault: Vault;
   yaml: YamlEngine;
 }
+
+export interface SyncApplyScope {
+  anki: Anki;
+  settings: ISettings;
+  vault: Vault;
+  yaml: YamlEngine;
+}

@@ -22,5 +22,5 @@ export async function executeSync(
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<SyncReport> {
   const plan = await planSync(anki, vault, settings, yaml);
-  return applySync(anki, vault, settings, yaml, plan);
+  return applySync({ anki, settings, vault, yaml }, plan);
 }

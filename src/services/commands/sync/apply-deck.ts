@@ -1,5 +1,3 @@
-import type { Vault } from "obsidian";
-import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
 import type { ImportExecutionReport } from "src/services/commands/import/contract";
 import { executeImport } from "src/services/commands/import/deck";
@@ -10,15 +8,8 @@ import {
   type PushedNote,
   type SyncedBaseline,
 } from "src/services/commands/push";
-import type { YamlEngine } from "src/services/yaml-engine";
 import type { PlannedDeck } from "src/services/commands/sync/plan-deck";
-
-export interface DeckApplyScope {
-  anki: Anki;
-  settings: ISettings;
-  vault: Vault;
-  yaml: YamlEngine;
-}
+import type { SyncApplyScope } from "src/services/commands/sync/scope";
 
 function recordSnapshot(
   settings: ISettings,
@@ -38,7 +29,7 @@ function baselinesFor(pushes: readonly PushedNote[]): SyncedBaseline[] {
 }
 
 async function applyPushes(
-  scope: DeckApplyScope,
+  scope: SyncApplyScope,
   planned: PlannedDeck,
 ): Promise<void> {
   recordSnapshot(scope.settings, planned.snapshot);
@@ -65,7 +56,7 @@ function recordImportReport(
 }
 
 async function applyImport(
-  scope: DeckApplyScope,
+  scope: SyncApplyScope,
   planned: PlannedDeck,
 ): Promise<void> {
   if (planned.importRequest === null) {
@@ -82,7 +73,7 @@ async function applyImport(
 }
 
 export async function applyDeck(
-  scope: DeckApplyScope,
+  scope: SyncApplyScope,
   planned: PlannedDeck,
 ): Promise<void> {
   await applyPushes(scope, planned);

@@ -136,10 +136,12 @@ describe("applySync", () => {
 
     // when
     const applied: SyncReport = await applySync(
-      new Anki(),
-      plannedVault,
-      plannedSettings,
-      jsonEngine,
+      {
+        anki: new Anki(),
+        settings: plannedSettings,
+        vault: plannedVault,
+        yaml: jsonEngine,
+      },
       plan,
     );
 
@@ -180,7 +182,10 @@ describe("applySync", () => {
     await vault.modify(file, `${formBlock("Q105", "A105", null)}\nedited\n`);
 
     // when
-    await applySync(new Anki(), vault, settings, jsonEngine, plan);
+    await applySync(
+      { anki: new Anki(), settings, vault, yaml: jsonEngine },
+      plan,
+    );
 
     // then
     const content = await vault.read(file);
