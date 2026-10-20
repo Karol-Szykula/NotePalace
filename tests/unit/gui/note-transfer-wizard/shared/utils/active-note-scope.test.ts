@@ -9,6 +9,7 @@ import type { App } from "obsidian";
 import { App as ObsidianApp, TFile } from "obsidian-test-mocks/obsidian";
 import {
   activeNoteScope,
+  globalScope,
   scopedScope,
   unavailableScope,
 } from "@shared/utils/active-note-scope";
@@ -49,6 +50,7 @@ test("given an active note with a block when scoped then its folder, id and fron
   // then
   expect(scope).toEqual({
     deckName: "Languages",
+    filePath: "Languages/Note.md",
     noteId: 42,
     query: "Fresh note",
   });
@@ -110,6 +112,7 @@ test("given an ignored directory when the import side scopes without it then the
   // then
   expect(scope).toEqual({
     deckName: "Templates",
+    filePath: "Templates/Note.md",
     noteId: 7,
     query: "Template note",
   });
@@ -117,7 +120,12 @@ test("given an ignored directory when the import side scopes without it then the
 
 test("given a blob without an id when scoped then the highlight key is empty", () => {
   // given
-  const scope = { deckName: "Languages", noteId: undefined, query: "Fresh" };
+  const scope = {
+    deckName: "Languages",
+    filePath: "Languages/Note.md",
+    noteId: undefined,
+    query: "Fresh",
+  };
 
   // when
   const wizardScope = scopedScope("Languages", scope);
@@ -133,7 +141,12 @@ test("given a blob without an id when scoped then the highlight key is empty", (
 
 test("given a resolved scope when scoped then the resolved deck name wins", () => {
   // given
-  const scope = { deckName: "languages", noteId: 7, query: "Fresh" };
+  const scope = {
+    deckName: "languages",
+    filePath: "Languages/Note.md",
+    noteId: 7,
+    query: "Fresh",
+  };
 
   // when
   const wizardScope = scopedScope("Languages", scope);
@@ -153,4 +166,12 @@ test("given an unusable note when scoped then the scope is unavailable", () => {
 
   // then
   expect(scope).toEqual({ kind: "unavailable" });
+});
+
+test("given the global scope when resolved then it is not note-scoped", () => {
+  // given, when
+  const scope = globalScope();
+
+  // then
+  expect(scope).toEqual({ kind: "global" });
 });

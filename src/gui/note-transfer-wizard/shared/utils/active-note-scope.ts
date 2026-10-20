@@ -5,11 +5,13 @@ import { deckForPath, isIgnoredPath } from "src/services/vault/vault";
 
 export interface NoteScope {
   readonly deckName: string;
+  readonly filePath: string;
   readonly noteId: number | undefined;
   readonly query: string;
 }
 
 export type WizardScope =
+  | { readonly kind: "global" }
   | {
       readonly deckName: string;
       readonly highlightKey: number | null;
@@ -37,6 +39,7 @@ export async function activeNoteScope(
   }
   return {
     deckName: deckForPath(file.path),
+    filePath: file.path,
     noteId: note.id,
     query: normalizeNoteText(note.front).slice(0, scopeQueryMaxLength),
   };
@@ -49,6 +52,10 @@ export function scopedScope(deckName: string, scope: NoteScope): WizardScope {
     kind: "scoped",
     query: scope.query,
   };
+}
+
+export function globalScope(): WizardScope {
+  return { kind: "global" };
 }
 
 export function unavailableScope(): WizardScope {

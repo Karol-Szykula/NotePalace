@@ -12,7 +12,12 @@ import { App } from "obsidian-test-mocks/obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import { t } from "src/i18n";
 import { NotesImportWizard } from "src/gui/note-transfer-wizard/import/NotesImportWizard";
-import { scopedScope, unavailableScope } from "@shared/utils/active-note-scope";
+import {
+  globalScope,
+  scopedScope,
+  unavailableScope,
+  type WizardScope,
+} from "@shared/utils/active-note-scope";
 import { ankiResponder } from "../../../../helpers/anki-responder";
 import { createSettings } from "../../../../helpers/settings";
 import { AnkiConnectMock } from "../../../../mocks/anki-connect";
@@ -36,7 +41,7 @@ const freshNote: AnkiNoteInfo = {
   tags: [],
 };
 
-function renderWizard(activeScope: ReturnType<typeof scopedScope>): void {
+function renderWizard(activeScope: WizardScope): void {
   responder.respondWith({ decks: { [deckName]: [101] }, notes: [freshNote] });
   const app = App.createConfigured__({ files: {} });
   render(
@@ -54,6 +59,7 @@ test("given a scoped deck when the import wizard opens then it lands on the prev
   // given
   const activeScope = scopedScope(deckName, {
     deckName: "languages",
+    filePath: "Languages/Note.md",
     noteId: 101,
     query: "Fresh",
   });
@@ -84,4 +90,20 @@ test("given no usable active note when the import wizard opens then it starts at
   expect(
     await screen.findByRole("radio", { name: /Languages/ }),
   ).toBeInTheDocument();
+});
+
+test("given the global scope when the import wizard opens then it starts at the deck page without a notice", async () => {
+  // given
+  const activeScope = globalScope();
+
+  // when
+  renderWizard(activeScope);
+
+  // then
+  expect(
+    await screen.findByRole("radio", { name: /Languages/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(t("preview.scopeUnavailable")),
+  ).not.toBeInTheDocument();
 });
