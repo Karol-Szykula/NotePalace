@@ -25,6 +25,24 @@ An Obsidian plugin that turns your vault into an Anki deck: import Anki notes as
 | New note file (`new-note-form-file`) | Creates a new note file with a note form |
 | New cloze note file (`new-cloze-note-file`) | Creates a new cloze note file |
 
+## CLI
+
+NotePalace registers these commands with the [Obsidian CLI](https://help.obsidian.md/cli):
+
+| Command | What it does |
+|---|---|
+| `notepalace:import deck=<name>` | Imports an Anki deck, or previews it with `dry-run` |
+| `notepalace:export deck=<name>` / `path=<folder>` | Exports a deck or folder to Anki |
+| `notepalace:sync` | Syncs the tracked decks, or previews with `dry-run` |
+| `notepalace:status` | Reports ledger lifecycle counts and tracked decks |
+| `notepalace:decks` | Lists the decks Anki knows |
+
+All commands accept `format=json`. JSON uses `{ "ok": true, "data": ... }` on
+success and `{ "ok": false, "error": { "code", "message" } }` on failure.
+Obsidian CLI currently exits `0` even for command failures, so scripts should
+check `ok` in JSON or the `Error:` prefix in text mode. The complete schemas,
+error codes and exit-status note live in [docs/cli.md](./docs/cli.md).
+
 ## Network use
 
 The plugin talks only to AnkiConnect on your own machine, over HTTP at `http://127.0.0.1:8765`. It sends no data anywhere else.

@@ -3,8 +3,9 @@ import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import {
   formatFlag,
-  jsonOutput,
+  jsonSuccess,
   requestedFormat,
+  withCliErrors,
 } from "src/services/commands/cli";
 import {
   buildStatusReport,
@@ -25,9 +26,9 @@ export function statusCliFlags(): CliFlags {
 }
 
 export function createStatusCliHandler(deps: StatusCliDeps): CliHandler {
-  return (params) => {
+  return withCliErrors((params) => {
     const format = requestedFormat(params, "cli.status.invalidFormat");
     const report = buildStatusReport(deps.settings);
-    return format === "json" ? jsonOutput(report) : formatStatusReport(report);
-  };
+    return format === "json" ? jsonSuccess(report) : formatStatusReport(report);
+  });
 }

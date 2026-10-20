@@ -323,6 +323,13 @@ const en = {
       "Sync: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack",
   },
   cli: {
+    error: {
+      ankiAction: "Anki failed: {message}",
+      ankiUnreachable:
+        "Anki is not reachable. Open Anki with AnkiConnect installed.",
+      commandFailed: "Command failed: {message}",
+      text: "Error: {message} ({code})",
+    },
     decks: {
       description: "List the decks Anki knows",
       empty: "No decks.",

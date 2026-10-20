@@ -19,6 +19,7 @@ import type { ISettings } from "src/conf/settings";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { ankiResponder } from "../../../helpers/anki-responder";
 import { createSettings } from "../../../helpers/settings";
+import { parseSuccess } from "../../../helpers/cli";
 import { vaultWith } from "../../../helpers/vault-with";
 import { obsidianYamlEngine } from "src/services/yaml-engine";
 import {
@@ -132,7 +133,7 @@ describe("createExportCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const report = JSON.parse(output) as ExportReport;
+    const report = parseSuccess<ExportReport>(output);
     expect(report).toMatchObject({ created: 1, skipped: 0 });
     const file = vault.getAbstractFileByPath(`${folder}/Q.md`) as TFile;
     expect(await vault.read(file)).toMatch(/id:\s*\d+/);
@@ -156,7 +157,7 @@ describe("createExportCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const report = JSON.parse(output) as ExportReport;
+    const report = parseSuccess<ExportReport>(output);
     expect(report.created).toBe(1);
     const addNotes = responder.state.requests.find(
       (request) => request.action === "addNotes",
@@ -197,7 +198,7 @@ describe("createExportCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const plan = JSON.parse(output) as PlanOutput;
+    const plan = parseSuccess<PlanOutput>(output);
     expect(plan.scope).toEqual({ kind: "path", value: folder });
     expect(plan.creates).toEqual([
       { deckName: folder, file: `${folder}/New.md` },
@@ -236,7 +237,7 @@ describe("createExportCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const report = JSON.parse(output) as ExportReport;
+    const report = parseSuccess<ExportReport>(output);
     expect(report).toMatchObject({ forced: 1, updated: 1 });
     expect(save).toHaveBeenCalledTimes(1);
     expect(mutatingActions()).toContain("updateNoteFields");

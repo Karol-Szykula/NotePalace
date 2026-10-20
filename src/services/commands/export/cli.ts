@@ -3,13 +3,15 @@ import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
+  CliError,
   dryRunFlag,
   forceFlag,
   formatFlag,
   isDryRun,
   isForce,
-  jsonOutput,
+  jsonSuccess,
   requestedFormat,
+  withCliErrors,
   type OutputFormat,
 } from "src/services/commands/cli";
 import { applyExportPlan } from "src/services/commands/export/deck";
@@ -82,7 +84,7 @@ function scopeFromParams(params: CliData): ExportScope {
   const deckName = flagValue(params[deckFlag]);
   const path = flagValue(params[pathFlag]);
   if (deckName !== undefined && path !== undefined) {
-    throw new Error(t("cli.export.scopeConflict"));
+    throw new CliError("scope_conflict", t("cli.export.scopeConflict"));
   }
   if (deckName !== undefined) {
     return { deckName, kind: "deck" };
@@ -90,11 +92,11 @@ function scopeFromParams(params: CliData): ExportScope {
   if (path !== undefined) {
     const normalized = normalizedPath(path);
     if (normalized === "") {
-      throw new Error(t("cli.export.pathInvalid", { path }));
+      throw new CliError("path_invalid", t("cli.export.pathInvalid", { path }));
     }
     return { kind: "path", path: normalized };
   }
-  throw new Error(t("cli.export.scopeMissing"));
+  throw new CliError("scope_missing", t("cli.export.scopeMissing"));
 }
 
 function scopeValue(scope: ExportScope): string {
@@ -147,11 +149,11 @@ function renderPlan(
   scope: ExportScope,
   format: OutputFormat,
 ): string {
-  return format === "json" ? jsonOutput(plan) : formatPlanText(plan, scope);
+  return format === "json" ? jsonSuccess(plan) : formatPlanText(plan, scope);
 }
 
 function renderReport(report: ExportReport, format: OutputFormat): string {
-  return format === "json" ? jsonOutput(report) : formatExportReport(report);
+  return format === "json" ? jsonSuccess(report) : formatExportReport(report);
 }
 
 export function exportCliFlags(): CliFlags {
@@ -175,7 +177,7 @@ export function exportCliFlags(): CliFlags {
 
 export function createExportCliHandler(deps: ExportCliDeps): CliHandler {
   const yaml = deps.yaml ?? obsidianYamlEngine;
-  return async (params) => {
+  return withCliErrors(async (params) => {
     const format = requestedFormat(params, "cli.export.invalidFormat");
     const scope = scopeFromParams(params);
     const force = isForce(params);
@@ -208,5 +210,5 @@ export function createExportCliHandler(deps: ExportCliDeps): CliHandler {
     );
     await deps.save();
     return renderReport(report, format);
-  };
+  });
 }
