@@ -1,7 +1,12 @@
 import type { Vault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { FieldMapping } from "src/entities/field-mapping";
-import type { ExecuteImportRequest } from "src/services/commands/import/contract";
+import type { Anki } from "src/services/anki/anki";
+import { withDeckNames } from "src/services/anki/read";
+import type {
+  ExecuteImportRequest,
+  ImportExecutionReport,
+} from "src/services/commands/import/contract";
 import { computeContentHash } from "src/services/notes/content-hash";
 import {
   isInScope,
@@ -25,12 +30,25 @@ export interface PlannedImport {
   note: AnkiNoteInfo;
 }
 
+export interface ImportPlan {
+  byFolder: Map<string, PlannedImport[]>;
+  media: string[];
+  report: ImportExecutionReport;
+}
+
 interface ImportDecision {
   changedSincePreview: number;
+  created: number;
   forced: number;
   importable: AnkiNoteInfo[];
+  overwritten: number;
   skippedLeftToSync: number;
   skippedNewerInVault: number;
+}
+
+interface ClassifiedImport {
+  hasBlock: boolean;
+  status: NoteLifecycleStatus;
 }
 
 interface WorkingNotes {
@@ -38,7 +56,7 @@ interface WorkingNotes {
   vanished: number;
 }
 
-export function workingNotesFor(
+function workingNotesFor(
   request: ExecuteImportRequest,
   selected: AnkiNoteInfo[],
 ): WorkingNotes {
@@ -76,7 +94,7 @@ function packResolver(vault: Vault): PackResolver {
   };
 }
 
-export function mappingAvailability(
+function mappingAvailability(
   vault: Vault,
   request: ExecuteImportRequest,
 ): MappingAvailability {
@@ -91,7 +109,7 @@ export function mappingAvailability(
   };
 }
 
-export async function packableNotes(
+async function packableNotes(
   selected: AnkiNoteInfo[],
   hasMapping: MappingAvailability,
 ): Promise<{ packable: AnkiNoteInfo[]; skippedUnmapped: number }> {
@@ -112,7 +130,7 @@ async function statusForImport(
   request: ExecuteImportRequest,
   note: AnkiNoteInfo,
   yaml: YamlEngine,
-): Promise<NoteLifecycleStatus> {
+): Promise<ClassifiedImport> {
   const block = request.vaultNoteIndex
     ? await findVaultNoteBlock(vault, request.vaultNoteIndex, note.noteId, yaml)
     : null;
@@ -127,11 +145,14 @@ async function statusForImport(
   } else {
     blockInput = undefined;
   }
-  return classifyNoteLifecycle({
-    anki: note,
-    block: blockInput,
-    record: request.noteLifecycle[note.noteId],
-  });
+  return {
+    hasBlock: block !== null,
+    status: classifyNoteLifecycle({
+      anki: note,
+      block: blockInput,
+      record: request.noteLifecycle[note.noteId],
+    }),
+  };
 }
 
 function countAsLeftToSync(
@@ -147,7 +168,7 @@ function countAsLeftToSync(
   }
 }
 
-export async function importDecision(
+async function importDecision(
   packable: AnkiNoteInfo[],
   request: ExecuteImportRequest,
   vault: Vault,
@@ -156,13 +177,20 @@ export async function importDecision(
   const forcedNoteIds = request.ankiWinsNoteIds ?? [];
   const decision: ImportDecision = {
     changedSincePreview: 0,
+    created: 0,
     forced: 0,
     importable: [],
+    overwritten: 0,
     skippedLeftToSync: 0,
     skippedNewerInVault: 0,
   };
   for (const note of packable) {
-    const status = await statusForImport(vault, request, note, yaml);
+    const { hasBlock, status } = await statusForImport(
+      vault,
+      request,
+      note,
+      yaml,
+    );
     const previewStatus = request.previewStatuses?.[note.noteId];
     if (previewStatus !== undefined && previewStatus !== status) {
       decision.changedSincePreview += 1;
@@ -181,12 +209,17 @@ export async function importDecision(
     if (resolved.forcedFromOutOfScope) {
       decision.forced += 1;
     }
+    if (hasBlock) {
+      decision.overwritten += 1;
+    } else {
+      decision.created += 1;
+    }
     decision.importable.push(note);
   }
   return decision;
 }
 
-export function plannedImports(
+function plannedImports(
   importable: AnkiNoteInfo[],
   request: ExecuteImportRequest,
 ): PlannedImport[] {
@@ -204,7 +237,7 @@ function folderFor(request: ExecuteImportRequest, item: PlannedImport): string {
   );
 }
 
-export function plannedByFolder(
+function plannedByFolder(
   request: ExecuteImportRequest,
   planned: PlannedImport[],
 ): Map<string, PlannedImport[]> {
@@ -216,6 +249,50 @@ export function plannedByFolder(
   return byFolder;
 }
 
-export function mediaNames(planned: PlannedImport[]): string[] {
+function mediaNames(planned: PlannedImport[]): string[] {
   return [...new Set(planned.flatMap((item) => item.media))];
+}
+
+export async function planImport(
+  anki: Anki,
+  vault: Vault,
+  request: ExecuteImportRequest,
+  yaml: YamlEngine,
+): Promise<ImportPlan> {
+  const selected = request.notes.filter(
+    (note) => request.decisions[note.noteId] ?? false,
+  );
+  const selectedForRun = workingNotesFor(request, selected);
+  const working = {
+    ...selectedForRun,
+    notes: await withDeckNames(anki, selectedForRun.notes),
+  };
+  const { packable, skippedUnmapped } = await packableNotes(
+    working.notes,
+    mappingAvailability(vault, request),
+  );
+  const decision = await importDecision(packable, request, vault, yaml);
+  const planned = plannedImports(decision.importable, request);
+  const byFolder = plannedByFolder(request, planned);
+  return {
+    byFolder,
+    media: mediaNames(planned),
+    report: {
+      cancelled: false,
+      changedSincePreview: decision.changedSincePreview,
+      created: decision.created,
+      folders: byFolder.size,
+      forced: decision.forced,
+      mediaFiles: 0,
+      mediaNotImported: 0,
+      overwritten: decision.overwritten,
+      skipped: request.notes.length - selected.length,
+      skippedLeftToSync: decision.skippedLeftToSync,
+      skippedNewerInVault: decision.skippedNewerInVault,
+      skippedUnmapped,
+      syncedHashes: {},
+      syncedNotes: {},
+      vanishedFromDeck: working.vanished,
+    },
+  };
 }
