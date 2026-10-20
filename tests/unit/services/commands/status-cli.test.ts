@@ -81,6 +81,33 @@ describe("createStatusCliHandler", () => {
     );
   });
 
+  test("given an unknown persisted status when run then ignores it instead of counting NaN", async () => {
+    // given
+    const legacy = {
+      ...syncedCleanRecord(100, "hash", 1),
+      status: "legacy.status" as NoteLifecycleStatus,
+    };
+    const settings = createSettings({
+      noteLifecycle: { 101: record("synced.clean"), 102: legacy },
+    });
+    const handler = createStatusCliHandler({ settings });
+    const params: CliData = { format: "json" };
+
+    // when
+    const output = await handler(params);
+    const text = await handler({});
+
+    // then
+    const report = JSON.parse(output) as StatusReport;
+    expect(report.counts["synced.clean"]).toBe(1);
+    expect(report.counts).not.toHaveProperty("legacy.status");
+    expect(
+      Object.values(report.counts).reduce((total, count) => total + count, 0),
+    ).toBe(1);
+    expect(text).toContain(t("cli.status.trackedNotes", { count: 1 }));
+    expect(text).not.toContain("NaN");
+  });
+
   test("given ledger records when run without format then returns the text report", async () => {
     // given
     const handler = createStatusCliHandler({ settings: settingsWithRecords() });

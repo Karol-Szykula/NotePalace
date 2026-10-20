@@ -52,34 +52,35 @@ function commandDeps(host: CliCommandHost): CommandDeps {
 }
 
 export function registerCliCommands(host: CliCommandHost): void {
+  const deps = commandDeps(host);
   host.registerCliHandler(
     "notepalace:import",
     t("cli.import.description"),
     importCliFlags(),
-    createImportCliHandler(commandDeps(host)),
+    createImportCliHandler(deps),
   );
   host.registerCliHandler(
     "notepalace:export",
     t("cli.export.description"),
     exportCliFlags(),
-    createExportCliHandler(commandDeps(host)),
+    createExportCliHandler(deps),
   );
   host.registerCliHandler(
     "notepalace:sync",
     t("cli.sync.description"),
     syncCliFlags(),
-    createSyncCliHandler(commandDeps(host)),
+    createSyncCliHandler(deps),
   );
   host.registerCliHandler(
     "notepalace:status",
     t("cli.status.description"),
     statusCliFlags(),
-    createStatusCliHandler({ settings: host.settings }),
+    createStatusCliHandler({ settings: deps.settings }),
   );
   host.registerCliHandler(
     "notepalace:decks",
     t("cli.decks.description"),
     decksCliFlags(),
-    createDecksCliHandler({ anki: new Anki() }),
+    createDecksCliHandler({ anki: deps.anki }),
   );
 }

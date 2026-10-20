@@ -21,6 +21,9 @@ function emptyCounts(): Record<NoteLifecycleStatus, number> {
 export function buildStatusReport(settings: ISettings): StatusReport {
   const counts = emptyCounts();
   for (const record of Object.values(settings.noteLifecycle)) {
+    if (!(record.status in counts)) {
+      continue;
+    }
     counts[record.status] += 1;
   }
   return {
