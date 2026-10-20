@@ -1,19 +1,10 @@
 import { t } from "src/i18n";
 import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
-import { logger } from "src/services/logger";
 import type { ISettings } from "src/conf/settings";
 import type { VaultNoteIndex } from "src/services/vault/vault";
 import type { FieldMapping as FieldMap } from "src/entities/field-mapping";
-import { mergeFieldMappings } from "src/entities/field-mapping";
 import type { ImportExecutionReport } from "src/services/commands/import/deck";
-import { syncedCleanRecord } from "src/services/notes/lifecycle";
-import {
-  builtInPackFor,
-  notePackVersion,
-  savePack,
-} from "src/services/notes/packs";
-import { noteShapeFor } from "src/entities/note-shapes";
 import type { useDeckPreview } from "src/gui/note-transfer-wizard/import/use-deck-preview";
 import { DeckSelection } from "src/gui/note-transfer-wizard/import/components/DeckSelection";
 import { FieldMapping } from "src/gui/note-transfer-wizard/import/components/FieldMapping";
@@ -63,37 +54,6 @@ export interface ImportWizardPageDeps {
   };
   readonly vault: Vault;
   readonly vaultNoteIndex: VaultNoteIndex;
-}
-
-interface CompleteImportParams {
-  readonly fieldMappings: Record<string, FieldMap>;
-  readonly report: ImportExecutionReport;
-  readonly saveSettings: () => Promise<void>;
-  readonly selectedDeckName: string;
-  readonly settings: ISettings;
-  readonly vault: Vault;
-}
-
-function saveModelPacksFor(
-  vault: Vault,
-  fieldMappings: Record<string, FieldMap>,
-): Promise<void> {
-  const saves = Object.entries(fieldMappings)
-    .filter(([modelName]) => builtInPackFor(modelName) === undefined)
-    .map(([modelName, mapping]) =>
-      savePack(vault, {
-        formTemplate: noteShapeFor(modelName),
-        mapping,
-        modelName,
-        packVersion: notePackVersion,
-      }),
-    );
-  return Promise.all(saves).then(
-    () => undefined,
-    (error: unknown) => {
-      logger.error("saving settings failed", error);
-    },
-  );
 }
 
 function buildDeckSelectionPage(
@@ -203,36 +163,4 @@ export function buildImportWizardPages(
     buildNotesPreviewPage(deps),
     buildImportExecutionPage(deps),
   ];
-}
-
-export function completeImport({
-  fieldMappings,
-  report,
-  saveSettings,
-  selectedDeckName,
-  settings,
-  vault,
-}: CompleteImportParams): void {
-  for (const [id, mod] of Object.entries(report.syncedNotes)) {
-    const noteId = Number(id);
-    settings.noteLifecycle[noteId] = syncedCleanRecord(
-      mod,
-      report.syncedHashes[noteId] ?? "",
-      Date.now(),
-    );
-  }
-  settings.deckImportSnapshots = {
-    ...settings.deckImportSnapshots,
-    [selectedDeckName]: {
-      deckName: selectedDeckName,
-      fieldMappings,
-      importedAt: Date.now(),
-    },
-  };
-  settings.fieldMappings = mergeFieldMappings(
-    settings.fieldMappings,
-    fieldMappings,
-  );
-  void saveSettings();
-  void saveModelPacksFor(vault, fieldMappings);
 }

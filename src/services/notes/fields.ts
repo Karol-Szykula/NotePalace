@@ -1,8 +1,12 @@
 import { ankiFieldNames } from "src/conf/constants";
 import { deckSearchQuery } from "src/services/anki/read";
 import { mappedFieldValue } from "src/services/notes/text";
+import { builtInPackFor } from "src/services/notes/packs";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import type { FieldMapping } from "src/entities/field-mapping";
+import {
+  resolveFieldMapping,
+  type FieldMapping,
+} from "src/entities/field-mapping";
 import type { Anki } from "src/services/anki/anki";
 
 /**
@@ -64,7 +68,7 @@ function mergeNoteFields(model: DeckModel, note: AnkiNoteInfo) {
   }
 }
 
-function groupNotesByModel(notes: AnkiNoteInfo[]): DeckModel[] {
+export function deckModelsFor(notes: AnkiNoteInfo[]): DeckModel[] {
   const models = new Map<string, DeckModel>();
   for (const note of notes) {
     const modelName = note.modelName ?? "Unknown";
@@ -79,10 +83,27 @@ function groupNotesByModel(notes: AnkiNoteInfo[]): DeckModel[] {
   return [...models.values()];
 }
 
+export function initialFieldMappingsFor(
+  models: DeckModel[],
+  savedMappings: Record<string, Record<string, string>>,
+): Record<string, FieldMapping> {
+  const initial: Record<string, FieldMapping> = {};
+  for (const model of models) {
+    const saved = savedMappings[model.modelName];
+    const pack =
+      saved === undefined ? builtInPackFor(model.modelName) : undefined;
+    initial[model.modelName] = resolveFieldMapping(
+      model.fields,
+      pack?.mapping ?? saved,
+    );
+  }
+  return initial;
+}
+
 export async function discoverDeckModels(
   anki: Anki,
   deckName: string,
 ): Promise<DeckModel[]> {
   const notes = await fetchDiscoverySample(anki, deckName);
-  return groupNotesByModel(notes);
+  return deckModelsFor(notes);
 }

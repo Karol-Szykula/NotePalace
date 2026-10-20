@@ -28,6 +28,10 @@ import {
   createSyncCliHandler,
   syncCliFlags,
 } from "src/services/commands/sync/cli";
+import {
+  createImportCliHandler,
+  importCliFlags,
+} from "src/services/commands/import/cli";
 import { createNoteFormFile, noteFormBlock } from "src/gui/note-form/commands";
 import {
   forgetRecordsWithoutFiles,
@@ -44,19 +48,18 @@ export default class NotePalace extends Plugin {
     const anki = new Anki();
     this.settings = normalizeSettings(await this.loadData());
 
-    const statusBar = this.addStatusBarItem();
-
     this.addSettingTab(new SettingsTab(this.app, this));
 
     this.registerNoteFormRendering();
     this.registerDeletionTracking();
     this.registerImportCommand();
+    this.registerImportCli();
     this.registerExportCommand();
     this.registerSyncCommand();
     this.registerSyncCli();
     this.registerPurgeLedgerCommand();
     this.registerNoteFormCommands();
-    this.startAnkiStatusPolling(anki, statusBar);
+    this.startAnkiStatusPolling(anki, this.addStatusBarItem());
   }
 
   private registerNoteFormRendering(): void {
@@ -102,6 +105,20 @@ export default class NotePalace extends Plugin {
         void this.openImportWizard();
       },
     });
+  }
+
+  private registerImportCli(): void {
+    this.registerCliHandler(
+      "notepalace:import",
+      t("cli.import.description"),
+      importCliFlags(),
+      createImportCliHandler({
+        anki: new Anki(),
+        save: () => this.saveData(this.settings),
+        settings: this.settings,
+        vault: this.app.vault,
+      }),
+    );
   }
 
   private async openImportWizard(): Promise<void> {

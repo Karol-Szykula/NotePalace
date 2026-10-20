@@ -7,10 +7,11 @@ import { collectVaultNoteIndex } from "src/services/vault/vault";
 import type { FieldMapping as FieldMap } from "src/entities/field-mapping";
 import {
   buildImportWizardPages,
-  completeImport,
   type ImportWizardContext,
   type ImportWizardPageDeps,
 } from "src/gui/note-transfer-wizard/import/import-wizard-pages";
+import { completeImport } from "src/services/commands/import/complete";
+import { logger } from "src/services/logger";
 import type { WizardPage } from "@shared/components";
 import type { WizardScope } from "@shared/utils/active-note-scope";
 import type { ImportExecutionReport } from "src/services/commands/import/deck";
@@ -75,13 +76,15 @@ export function useImportCompletion(
 
   const finishImport = (report: ImportExecutionReport): void => {
     setExecutionFinished(true);
-    completeImport({
+    void completeImport({
       fieldMappings: deps.fieldMappings,
       report,
       saveSettings: deps.saveSettings,
       selectedDeckName: deps.selectedDeckName,
       settings: deps.settings,
       vault: deps.vault,
+    }).catch((error: unknown) => {
+      logger.error("saving the import failed", error);
     });
   };
 

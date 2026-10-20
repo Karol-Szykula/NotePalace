@@ -17,12 +17,13 @@ import type {
 import {
   assignFieldTarget,
   fieldTargets,
-  resolveFieldMapping,
   skippedTarget,
 } from "src/entities/field-mapping";
 import { isKnownModel } from "src/services/anki/anki-models";
-import { discoverDeckModels } from "src/services/notes/fields";
-import { builtInPackFor } from "src/services/notes/packs";
+import {
+  discoverDeckModels,
+  initialFieldMappingsFor,
+} from "src/services/notes/fields";
 import { commonWizardClasses } from "@shared/classes";
 import { transferFieldMappingClasses } from "../classes";
 import { List, ListRow } from "@shared/components";
@@ -50,23 +51,6 @@ interface FieldMappingState {
   readonly updateMappings: (mappings: Record<string, FieldMap>) => void;
 }
 
-function buildInitialMappings(
-  models: DeckModel[],
-  savedMappings: Record<string, Record<string, string>>,
-): Record<string, FieldMap> {
-  const initial: Record<string, FieldMap> = {};
-  for (const model of models) {
-    const saved = savedMappings[model.modelName];
-    const pack =
-      saved === undefined ? builtInPackFor(model.modelName) : undefined;
-    initial[model.modelName] = resolveFieldMapping(
-      model.fields,
-      pack?.mapping ?? saved,
-    );
-  }
-  return initial;
-}
-
 function useFieldMappings(
   anki: Anki,
   deckName: string,
@@ -89,7 +73,7 @@ function useFieldMappings(
         if (!isLive()) {
           return;
         }
-        const initial = buildInitialMappings(discovered, savedMappings);
+        const initial = initialFieldMappingsFor(discovered, savedMappings);
         setModels(discovered);
         setMappings(initial);
         onMappingsChange(initial);

@@ -323,6 +323,26 @@ const en = {
       "Sync: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack",
   },
   cli: {
+    import: {
+      deck: "Deck name",
+      deckMissing: "Missing deck: pass deck=<name>.",
+      deckNotFound: "Deck not found: {deck}.",
+      description: "Import a deck from Anki",
+      dryRun: "Preview the import plan without writing",
+      force: "Force Anki's version over notes skipped as out of scope",
+      format: "Output format: text (default) or json",
+      invalidFormat: "Unknown format: {format}. Use text or json.",
+      planFolders: {
+        one: "1 folder",
+        other: "{count} folders",
+      },
+      planNotes: {
+        one: "1 note",
+        other: "{count} notes",
+      },
+      planSummary: "Would import {notes} into {folders}",
+      planTitle: "Import plan (dry run)",
+    },
     sync: {
       description: "Sync the tracked decks with Anki",
       dryRun: "Preview the sync plan without writing",
