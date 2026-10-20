@@ -323,6 +323,12 @@ const en = {
       "Sync: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack",
   },
   cli: {
+    decks: {
+      description: "List the decks Anki knows",
+      empty: "No decks.",
+      format: "Output format: text (default) or json",
+      invalidFormat: "Unknown format: {format}. Use text or json.",
+    },
     export: {
       deck: "Vault deck name",
       description: "Export a vault folder or deck to Anki",
@@ -359,6 +365,15 @@ const en = {
       },
       planSummary: "Would import {notes} into {folders}",
       planTitle: "Import plan (dry run)",
+    },
+    status: {
+      count: "{status}: {count}",
+      description: "Report tracked lifecycle counts and decks",
+      format: "Output format: text (default) or json",
+      invalidFormat: "Unknown format: {format}. Use text or json.",
+      noDecks: "Tracked decks: none",
+      trackedDecks: "Tracked decks: {decks}",
+      trackedNotes: "Tracked notes: {count}",
     },
     sync: {
       description: "Sync the tracked decks with Anki",
