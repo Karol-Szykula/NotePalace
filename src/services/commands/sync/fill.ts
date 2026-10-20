@@ -5,6 +5,7 @@ import { blockContentHash } from "src/services/notes/content-hash";
 import {
   createNoteFencePattern,
   serializeYamlNote,
+  type YamlNote,
 } from "src/services/notes/document";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import { parseNoteSafely } from "src/services/commands/sync/note-fence";
@@ -37,6 +38,29 @@ function hashCandidates(settings: ISettings): Map<string, number[]> {
   return candidates;
 }
 
+interface ClaimedAssignment {
+  hash: string;
+  note: YamlNote;
+  noteId: number;
+}
+
+async function claimAssignment(
+  match: RegExpExecArray,
+  yaml: YamlEngine,
+  queues: Map<string, number[]>,
+): Promise<ClaimedAssignment | null> {
+  const note = parseNoteSafely(match[1] ?? "", yaml);
+  if (note === null || note.id !== undefined) {
+    return null;
+  }
+  const hash = await blockContentHash(note);
+  const noteId = queues.get(hash)?.shift();
+  if (noteId === undefined) {
+    return null;
+  }
+  return { hash, note, noteId };
+}
+
 async function assignmentsInContent(
   content: string,
   yaml: YamlEngine,
@@ -46,16 +70,11 @@ async function assignmentsInContent(
   const assignments: BlockIdAssignment[] = [];
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(content)) !== null) {
-    const note = parseNoteSafely(match[1] ?? "", yaml);
-    if (note === null || note.id !== undefined) {
+    const claim = await claimAssignment(match, yaml, candidates);
+    if (claim === null) {
       continue;
     }
-    const hash = await blockContentHash(note);
-    const queue = candidates.get(hash);
-    if (queue === undefined || queue.length === 0) {
-      continue;
-    }
-    assignments.push({ hash, noteId: queue.shift() as number });
+    assignments.push({ hash: claim.hash, noteId: claim.noteId });
   }
   return assignments;
 }
@@ -109,19 +128,13 @@ async function insertAssignedIds(
   let filled = 0;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(content)) !== null) {
-    const note = parseNoteSafely(match[1] ?? "", yaml);
-    if (note === null || note.id !== undefined) {
+    const claim = await claimAssignment(match, yaml, byHash);
+    if (claim === null) {
       continue;
     }
-    const hash = await blockContentHash(note);
-    const queue = byHash.get(hash);
-    if (queue === undefined || queue.length === 0) {
-      continue;
-    }
-    const noteId = queue.shift() as number;
     segments.push(
       content.slice(cursor, match.index),
-      serializeYamlNote({ ...note, id: noteId }, yaml),
+      serializeYamlNote({ ...claim.note, id: claim.noteId }, yaml),
     );
     cursor = match.index + match[0].length;
     filled += 1;
