@@ -49,14 +49,15 @@ async function ensureAnkiReachable(
   }
 }
 
-async function withScopeFallback(
-  resolve: () => Promise<WizardScope>,
-): Promise<WizardScope> {
+async function withScopeFallback<T>(
+  resolve: () => Promise<T>,
+  fallback: T,
+): Promise<T> {
   try {
     return await resolve();
   } catch (error) {
     logger.error("resolving the active note scope failed", error);
-    return unavailableScope();
+    return fallback;
   }
 }
 
@@ -73,7 +74,7 @@ async function importScope(host: TransferCommandHost): Promise<WizardScope> {
     return deckName === null
       ? unavailableScope()
       : scopedScope(deckName, scope);
-  });
+  }, unavailableScope());
 }
 
 async function exportScope(host: TransferCommandHost): Promise<WizardScope> {
@@ -85,7 +86,7 @@ async function exportScope(host: TransferCommandHost): Promise<WizardScope> {
     return scope === null
       ? unavailableScope()
       : scopedScope(scope.deckName, scope);
-  });
+  }, unavailableScope());
 }
 
 async function openImportWizard(
@@ -164,10 +165,10 @@ function noticeForNoteSync(result: Awaited<ReturnType<typeof syncNote>>): void {
   }
 }
 
-async function resolveNoteSyncTarget(
+function resolveNoteSyncTarget(
   host: TransferCommandHost,
 ): Promise<NoteSyncTarget | null> {
-  try {
+  return withScopeFallback(async () => {
     const scope = await activeNoteScope(
       host.app,
       host.settings.ignoredDirectories,
@@ -177,10 +178,7 @@ async function resolveNoteSyncTarget(
     }
     const file = host.app.vault.getAbstractFileByPath(scope.filePath);
     return file instanceof TFile ? { file, noteId: scope.noteId } : null;
-  } catch (error) {
-    logger.error("resolving the active note scope failed", error);
-    return null;
-  }
+  }, null);
 }
 
 async function applyNoteSync(
