@@ -24,6 +24,10 @@ import {
 import { createNoteFormHandler } from "src/gui/note-form/processor";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { executeSync, formatSyncReport } from "src/services/commands/sync";
+import {
+  createSyncCliHandler,
+  syncCliFlags,
+} from "src/services/commands/sync/cli";
 import { createNoteFormFile, noteFormBlock } from "src/gui/note-form/commands";
 import {
   forgetRecordsWithoutFiles,
@@ -49,6 +53,7 @@ export default class NotePalace extends Plugin {
     this.registerImportCommand();
     this.registerExportCommand();
     this.registerSyncCommand();
+    this.registerSyncCli();
     this.registerPurgeLedgerCommand();
     this.registerNoteFormCommands();
     this.startAnkiStatusPolling(anki, statusBar);
@@ -181,6 +186,20 @@ export default class NotePalace extends Plugin {
         void this.runSync();
       },
     });
+  }
+
+  private registerSyncCli(): void {
+    this.registerCliHandler(
+      "notepalace:sync",
+      t("cli.sync.description"),
+      syncCliFlags(),
+      createSyncCliHandler({
+        anki: new Anki(),
+        save: () => this.saveData(this.settings),
+        settings: this.settings,
+        vault: this.app.vault,
+      }),
+    );
   }
 
   private async ensureAnkiReachable(): Promise<boolean> {

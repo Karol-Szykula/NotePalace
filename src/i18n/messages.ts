@@ -314,8 +314,21 @@ const en = {
   sync: {
     deckLine:
       "{deck}: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {skippedUnmapped} skipped without pack",
+    planFills: {
+      one: "1 block id would be filled",
+      other: "{count} block ids would be filled",
+    },
+    planTitle: "Sync plan (dry run)",
     summary:
       "Sync: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack",
+  },
+  cli: {
+    sync: {
+      description: "Sync the tracked decks with Anki",
+      dryRun: "Preview the sync plan without writing",
+      format: "Output format: text (default) or json",
+      invalidFormat: "Unknown format: {format}. Use text or json.",
+    },
   },
   commandNames: {
     sync: "Sync",
