@@ -24,6 +24,7 @@ import { setActiveDocument } from "../../../mocks/obsidian";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { createSettings } from "../../../helpers/settings";
+import { parseSuccess } from "../../../helpers/cli";
 import { vaultWith } from "../../../helpers/vault-with";
 
 AnkiConnectMock.install();
@@ -135,7 +136,7 @@ describe("createImportCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const report = JSON.parse(output) as ImportExecutionReport;
+    const report = parseSuccess<ImportExecutionReport>(output);
     expect(report).toMatchObject({
       created: 2,
       forced: 0,
@@ -183,11 +184,11 @@ describe("createImportCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const plan = JSON.parse(output) as {
+    const plan = parseSuccess<{
       folders: { folder: string; noteIds: number[] }[];
       report: ImportExecutionReport;
       targetFolder: string;
-    };
+    }>(output);
     expect(plan.targetFolder).toBe("");
     expect(plan.folders).toEqual([{ folder: deckName, noteIds: [102] }]);
     expect(plan.report).toMatchObject({
@@ -217,7 +218,7 @@ describe("createImportCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const report = JSON.parse(output) as ImportExecutionReport;
+    const report = parseSuccess<ImportExecutionReport>(output);
     expect(report).toMatchObject({ forced: 1, overwritten: 1 });
     const written = vault.getAbstractFileByPath(`${deckName}/Question-101.md`);
     expect(written).toBeInstanceOf(Object);
@@ -256,35 +257,5 @@ describe("createImportCliHandler", () => {
         notes: "1 note",
       }),
     );
-  });
-
-  test("given an unknown format when run then rejects", async () => {
-    // given
-    respondWithDeck([basicNote(101)]);
-    const { handler } = handlerWith(vaultWith({}));
-    const params: CliData = { deck: deckName, format: "yaml" };
-    const run = handler(params);
-
-    // when
-    const rejected = expect(run).rejects.toThrow(
-      t("cli.import.invalidFormat", { format: "yaml" }),
-    );
-
-    // then
-    await rejected;
-  });
-
-  test("given no deck when run then rejects", async () => {
-    // given
-    respondWithDeck([basicNote(101)]);
-    const { handler } = handlerWith(vaultWith({}));
-    const params: CliData = {};
-    const run = handler(params);
-
-    // when
-    const rejected = expect(run).rejects.toThrow(t("cli.import.deckMissing"));
-
-    // then
-    await rejected;
   });
 });

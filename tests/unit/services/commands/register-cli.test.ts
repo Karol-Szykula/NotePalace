@@ -55,3 +55,28 @@ test("given a plugin host when CLI commands register then exposes the five comma
   expect(registrations.map((entry) => entry.command)).toEqual(expectedCommands);
   expect(registrations.every((entry) => entry.description !== "")).toBe(true);
 });
+
+test("given registered CLI commands when their flags are read then every flag reaches help", () => {
+  // given
+  const { host, registrations } = fakeHost();
+  const expectedFlags = [
+    ["deck", "dry-run", "force", "format"],
+    ["deck", "dry-run", "force", "format", "path"],
+    ["dry-run", "format"],
+    ["format"],
+    ["format"],
+  ];
+  // when
+  registerCliCommands(host);
+
+  // then
+  const descriptions = registrations.flatMap((entry) =>
+    Object.values(entry.flags).map((flag) => flag.description),
+  );
+  expect(registrations.map((entry) => Object.keys(entry.flags).sort())).toEqual(
+    expectedFlags,
+  );
+  expect(descriptions.every((description) => description.length > 0)).toBe(
+    true,
+  );
+});

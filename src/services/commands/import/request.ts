@@ -2,6 +2,7 @@ import type { Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import { t } from "src/i18n";
+import { CliError } from "src/services/commands/cli";
 import type { Anki } from "src/services/anki/anki";
 import { fetchDeckNotes } from "src/services/anki/read";
 import type { ExecuteImportRequest } from "src/services/commands/import/contract";
@@ -31,7 +32,10 @@ async function resolvedDeckName(
 ): Promise<string> {
   const deckName = existingDeckName(await anki.getDeckNames(), requested);
   if (deckName === null) {
-    throw new Error(t("cli.import.deckNotFound", { deck: requested }));
+    throw new CliError(
+      "deck_not_found",
+      t("cli.import.deckNotFound", { deck: requested }),
+    );
   }
   return deckName;
 }

@@ -1,5 +1,6 @@
 import type { TFile, Vault } from "obsidian";
 import { t } from "src/i18n";
+import { CliError } from "src/services/commands/cli";
 import type { ExecuteExportRequest } from "src/services/commands/export/contract";
 import {
   indexedBlockIds,
@@ -45,7 +46,10 @@ export async function scanExportScope(
     isFileInScope(scope, file),
   );
   if (scan.locations.length === 0) {
-    throw new Error(t("cli.export.noBlocks", { scope: scopeLabel(scope) }));
+    throw new CliError(
+      "no_blocks",
+      t("cli.export.noBlocks", { scope: scopeLabel(scope) }),
+    );
   }
   return scan;
 }

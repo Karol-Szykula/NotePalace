@@ -3,13 +3,15 @@ import type { ISettings } from "src/conf/settings";
 import { plural, t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
+  CliError,
   dryRunFlag,
   forceFlag,
   formatFlag,
   isDryRun,
   isForce,
-  jsonOutput,
+  jsonSuccess,
   requestedFormat,
+  withCliErrors,
   type OutputFormat,
 } from "src/services/commands/cli";
 import { completeImport } from "src/services/commands/import/complete";
@@ -50,7 +52,7 @@ interface ImportPlanOutput {
 function requiredDeckName(params: CliData): string {
   const value = params[deckFlag];
   if (value === undefined || value === "" || value === "true") {
-    throw new Error(t("cli.import.deckMissing"));
+    throw new CliError("deck_missing", t("cli.import.deckMissing"));
   }
   return value;
 }
@@ -123,14 +125,14 @@ function formatPlanText(plan: ImportPlanOutput): string {
 }
 
 function renderPlan(plan: ImportPlanOutput, format: OutputFormat): string {
-  return format === "json" ? jsonOutput(plan) : formatPlanText(plan);
+  return format === "json" ? jsonSuccess(plan) : formatPlanText(plan);
 }
 
 function renderReport(
   report: ImportExecutionReport,
   format: OutputFormat,
 ): string {
-  return format === "json" ? jsonOutput(report) : formatImportReport(report);
+  return format === "json" ? jsonSuccess(report) : formatImportReport(report);
 }
 
 export function importCliFlags(): CliFlags {
@@ -195,7 +197,7 @@ function requestOptions(params: CliData): {
 
 export function createImportCliHandler(deps: ImportCliDeps): CliHandler {
   const yaml = deps.yaml ?? obsidianYamlEngine;
-  return async (params) => {
+  return withCliErrors(async (params) => {
     const format = requestedFormat(params, "cli.import.invalidFormat");
     const options = requestOptions(params);
     const request = await buildImportRequest(
@@ -207,5 +209,5 @@ export function createImportCliHandler(deps: ImportCliDeps): CliHandler {
     return isDryRun(params)
       ? previewImport(deps, request, options.force, format, yaml)
       : runImport(deps, request, format, yaml);
-  };
+  });
 }

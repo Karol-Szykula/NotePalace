@@ -17,6 +17,7 @@ import {
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { createSettings } from "../../../helpers/settings";
+import { errorText, parseFailure, parseSuccess } from "../../../helpers/cli";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
 import {
@@ -78,7 +79,7 @@ describe("createSyncCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const report: SyncReport = JSON.parse(output);
+    const report = parseSuccess<SyncReport>(output);
     expect(report).toMatchObject({ deleted: 0, enrolled: 1, purgedRecords: 0 });
     expect(report.decks).toHaveLength(1);
     expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 1 });
@@ -166,7 +167,7 @@ describe("createSyncCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const plan: SyncPlan = JSON.parse(output);
+    const plan = parseSuccess<SyncPlan>(output);
     expect(plan.blockIdFills.map((fill) => fill.path)).toEqual([
       "Languages/Q-105.md",
     ]);
@@ -221,25 +222,47 @@ describe("createSyncCliHandler", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  test("given an unknown format when run then rejects", async () => {
+  test("given no tracked decks when run with json then returns no-imports", async () => {
     // given
-    const vault = vaultWith({});
-    const settings = createSettings();
-    const params: CliData = { format: "yaml" };
+    const params: CliData = { format: "json" };
     const handler = createSyncCliHandler({
       anki: new Anki(),
       save: jest.fn(async () => {}),
-      settings,
-      vault,
+      settings: createSettings(),
+      vault: vaultWith({}),
       yaml: jsonEngine,
     });
 
     // when
-    const run = handler(params);
+    const output = await handler(params);
 
     // then
-    await expect(run).rejects.toThrow(
-      t("cli.sync.invalidFormat", { format: "yaml" }),
+    expect(parseFailure(output).error).toEqual({
+      code: "no_imports",
+      message: t("cli.sync.noImports"),
+    });
+  });
+
+  test("given an unknown format when run then returns invalid-format", async () => {
+    // given
+    const params: CliData = { format: "yaml" };
+    const handler = createSyncCliHandler({
+      anki: new Anki(),
+      save: jest.fn(async () => {}),
+      settings: createSettings(),
+      vault: vaultWith({}),
+      yaml: jsonEngine,
+    });
+
+    // when
+    const output = await handler(params);
+
+    // then
+    expect(output).toBe(
+      errorText(
+        t("cli.sync.invalidFormat", { format: "yaml" }),
+        "invalid_format",
+      ),
     );
   });
 });

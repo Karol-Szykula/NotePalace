@@ -20,6 +20,7 @@ import {
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
 import { createSettings } from "../../../helpers/settings";
+import { errorText, parseSuccess } from "../../../helpers/cli";
 
 function record(status: NoteLifecycleStatus): NoteLifecycleRecord {
   return { ...syncedCleanRecord(100, "hash", 1), status };
@@ -70,7 +71,7 @@ describe("createStatusCliHandler", () => {
     const output = await handler(params);
 
     // then
-    const report = JSON.parse(output) as StatusReport;
+    const report = parseSuccess<StatusReport>(output);
     expect(Object.keys(report.counts)).toEqual([...NOTE_LIFECYCLE_STATUSES]);
     expect(report.counts["synced.clean"]).toBe(2);
     expect(report.counts["synced.ankiNewer"]).toBe(1);
@@ -98,7 +99,7 @@ describe("createStatusCliHandler", () => {
     const text = await handler({});
 
     // then
-    const report = JSON.parse(output) as StatusReport;
+    const report = parseSuccess<StatusReport>(output);
     expect(report.counts["synced.clean"]).toBe(1);
     expect(report.counts).not.toHaveProperty("legacy.status");
     expect(
@@ -145,15 +146,20 @@ describe("createStatusCliHandler", () => {
     expect(output).toContain(t("cli.status.noDecks"));
   });
 
-  test("given an unknown format when run then rejects", () => {
+  test("given an unknown format when run then returns an invalid-format error", async () => {
     // given
     const handler = createStatusCliHandler({ settings: createSettings() });
     const params: CliData = { format: "yaml" };
 
     // when
-    const run = () => handler(params);
+    const output = await handler(params);
 
     // then
-    expect(run).toThrow(t("cli.status.invalidFormat", { format: "yaml" }));
+    expect(output).toBe(
+      errorText(
+        t("cli.status.invalidFormat", { format: "yaml" }),
+        "invalid_format",
+      ),
+    );
   });
 });

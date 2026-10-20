@@ -2,6 +2,18 @@ import type { AnkiNotePayload } from "src/entities/anki-note";
 import { ankiFieldNames } from "src/conf/constants";
 import { logger } from "src/services/logger";
 
+export type AnkiErrorKind = "action" | "unreachable";
+
+export class AnkiError extends Error {
+  readonly kind: AnkiErrorKind;
+
+  constructor(kind: AnkiErrorKind, message: string) {
+    super(message);
+    this.name = "AnkiError";
+    this.kind = kind;
+  }
+}
+
 interface ResultEnvelope {
   error: unknown;
   result: unknown;
@@ -26,7 +38,8 @@ export function unwrapMultiResult(result: unknown, index: number): unknown {
     return result;
   }
   if (result.error !== null && result.error !== undefined) {
-    throw new Error(
+    throw new AnkiError(
+      "action",
       `Anki action ${index} failed: ${describeUnknown(result.error)}`,
     );
   }
@@ -41,19 +54,25 @@ export function invokeAnkiAction<T>(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.addEventListener("error", () =>
-      reject(new Error("failed to issue request")),
+      reject(new AnkiError("unreachable", "failed to issue request")),
     );
     xhr.addEventListener("load", () => {
       try {
         const parsed: unknown = JSON.parse(xhr.responseText);
         if (!isResultEnvelope(parsed)) {
-          throw new Error("response is not an AnkiConnect envelope");
+          throw new AnkiError(
+            "action",
+            "response is not an AnkiConnect envelope",
+          );
         }
         if (Object.getOwnPropertyNames(parsed).length != 2) {
-          throw new Error("response has an unexpected number of fields");
+          throw new AnkiError(
+            "action",
+            "response has an unexpected number of fields",
+          );
         }
         if (parsed.error) {
-          throw new Error(describeUnknown(parsed.error));
+          throw new AnkiError("action", describeUnknown(parsed.error));
         }
         resolve(parsed.result as T);
       } catch (error) {
@@ -74,7 +93,7 @@ export function invokeAnkiActionAllowPartial(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.addEventListener("error", () =>
-      reject(new Error("failed to issue request")),
+      reject(new AnkiError("unreachable", "failed to issue request")),
     );
     xhr.addEventListener("load", () => {
       try {
@@ -107,7 +126,7 @@ function settleLoadedResponse(
     resolve(response.result as number[]);
     return;
   }
-  throw new Error(describeUnknown(response.error));
+  throw new AnkiError("action", describeUnknown(response.error));
 }
 
 function logResponseErrors(

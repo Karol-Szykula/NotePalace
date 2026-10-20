@@ -3,11 +3,13 @@ import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
+  CliError,
   dryRunFlag,
   formatFlag,
   isDryRun,
-  jsonOutput,
+  jsonSuccess,
   requestedFormat,
+  withCliErrors,
   type OutputFormat,
 } from "src/services/commands/cli";
 import { applySync } from "src/services/commands/sync/apply";
@@ -35,12 +37,18 @@ function filledBlockIds(fills: SyncPlan["blockIdFills"]): number {
 
 function renderPlan(plan: SyncPlan, format: OutputFormat): string {
   return format === "json"
-    ? jsonOutput(plan)
+    ? jsonSuccess(plan)
     : formatSyncPlan(plan.report, filledBlockIds(plan.blockIdFills));
 }
 
 function renderReport(report: SyncReport, format: OutputFormat): string {
-  return format === "json" ? jsonOutput(report) : formatSyncReport(report);
+  return format === "json" ? jsonSuccess(report) : formatSyncReport(report);
+}
+
+function requireTrackedDecks(settings: ISettings): void {
+  if (Object.keys(settings.deckImportSnapshots).length === 0) {
+    throw new CliError("no_imports", t("cli.sync.noImports"));
+  }
 }
 
 export function syncCliFlags(): CliFlags {
@@ -55,8 +63,9 @@ export function syncCliFlags(): CliFlags {
 
 export function createSyncCliHandler(deps: SyncCliDeps): CliHandler {
   const yaml = deps.yaml ?? obsidianYamlEngine;
-  return async (params) => {
+  return withCliErrors(async (params) => {
     const format = requestedFormat(params, "cli.sync.invalidFormat");
+    requireTrackedDecks(deps.settings);
     const plan = await planSync(deps.anki, deps.vault, deps.settings, yaml);
     if (isDryRun(params)) {
       return renderPlan(plan, format);
@@ -70,5 +79,5 @@ export function createSyncCliHandler(deps: SyncCliDeps): CliHandler {
     const report = await applySync(scope, plan);
     await deps.save();
     return renderReport(report, format);
-  };
+  });
 }

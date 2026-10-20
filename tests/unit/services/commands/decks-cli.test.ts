@@ -14,6 +14,7 @@ import {
 } from "src/services/commands/decks/cli";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { ankiResponder } from "../../../helpers/anki-responder";
+import { errorText, parseFailure, parseSuccess } from "../../../helpers/cli";
 
 AnkiConnectMock.install();
 
@@ -58,7 +59,7 @@ describe("createDecksCliHandler", () => {
     const output = await handlerWith()(params);
 
     // then
-    expect(JSON.parse(output)).toEqual({
+    expect(parseSuccess<{ decks: string[] }>(output)).toEqual({
       decks: ["Languages", "Medicine::Anatomy"],
     });
     expect(requestedActions()).toEqual(["deckNames"]);
@@ -91,18 +92,36 @@ describe("createDecksCliHandler", () => {
     expect(output).toBe(t("cli.decks.empty"));
   });
 
-  test("given an unknown format when run then rejects without asking Anki", async () => {
+  test("given an unknown format when run then returns an invalid-format error without asking Anki", async () => {
     // given
     responder.respondWith({ decks: { Languages: [] } });
     const params: CliData = { format: "yaml" };
 
     // when
-    const run = handlerWith()(params);
+    const output = await handlerWith()(params);
 
     // then
-    await expect(run).rejects.toThrow(
-      t("cli.decks.invalidFormat", { format: "yaml" }),
+    expect(output).toBe(
+      errorText(
+        t("cli.decks.invalidFormat", { format: "yaml" }),
+        "invalid_format",
+      ),
     );
     expect(requestedActions()).toEqual([]);
+  });
+
+  test("given unreachable Anki when run with json then returns the anki-unreachable code", async () => {
+    // given
+    AnkiConnectMock.setConnectionDown(true);
+    const params: CliData = { format: "json" };
+
+    // when
+    const output = await handlerWith()(params);
+
+    // then
+    expect(parseFailure(output).error).toEqual({
+      code: "anki_unreachable",
+      message: t("cli.error.ankiUnreachable"),
+    });
   });
 });

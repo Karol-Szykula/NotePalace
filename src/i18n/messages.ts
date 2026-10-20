@@ -323,6 +323,13 @@ const en = {
       "Sync: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack",
   },
   cli: {
+    error: {
+      ankiAction: "Anki failed: {message}",
+      ankiUnreachable:
+        "Anki is not reachable. Open Anki with AnkiConnect installed.",
+      commandFailed: "Command failed: {message}",
+      text: "Error: {message} ({code})",
+    },
     decks: {
       description: "List the decks Anki knows",
       empty: "No decks.",
@@ -380,6 +387,7 @@ const en = {
       dryRun: "Preview the sync plan without writing",
       format: "Output format: text (default) or json",
       invalidFormat: "Unknown format: {format}. Use text or json.",
+      noImports: "No tracked decks. Run an import first.",
     },
   },
   commandNames: {

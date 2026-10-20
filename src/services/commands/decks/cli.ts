@@ -3,8 +3,9 @@ import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
   formatFlag,
-  jsonOutput,
+  jsonSuccess,
   requestedFormat,
+  withCliErrors,
 } from "src/services/commands/cli";
 
 export interface DecksCliDeps {
@@ -29,12 +30,12 @@ export function decksCliFlags(): CliFlags {
 }
 
 export function createDecksCliHandler(deps: DecksCliDeps): CliHandler {
-  return async (params) => {
+  return withCliErrors(async (params) => {
     const format = requestedFormat(params, "cli.decks.invalidFormat");
     const decks = [...(await deps.anki.getDeckNames())].sort((first, second) =>
       first.localeCompare(second),
     );
     const report: DecksReport = { decks };
-    return format === "json" ? jsonOutput(report) : formatDecks(decks);
-  };
+    return format === "json" ? jsonSuccess(report) : formatDecks(decks);
+  });
 }
