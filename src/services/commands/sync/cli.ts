@@ -3,6 +3,8 @@ import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
+  dryRunFlag,
+  formatFlag,
   isDryRun,
   jsonOutput,
   requestedFormat,
@@ -18,9 +20,6 @@ import {
 } from "src/services/commands/sync/report";
 import type { SyncApplyScope } from "src/services/commands/sync/scope";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
-
-const dryRunFlag = "dry-run";
-const formatFlag = "format";
 
 export interface SyncCliDeps {
   anki: Anki;

@@ -45,6 +45,11 @@ const invalidRuns: Array<[string, CliData, string]> = [
     { deck: folder, path: folder },
     t("cli.export.scopeConflict"),
   ],
+  [
+    "a slash-only path",
+    { path: "/" },
+    t("cli.export.pathInvalid", { path: "/" }),
+  ],
 ];
 
 describe("createExportCliHandler errors", () => {

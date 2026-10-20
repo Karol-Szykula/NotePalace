@@ -3,6 +3,9 @@ import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
+  dryRunFlag,
+  forceFlag,
+  formatFlag,
   isDryRun,
   isForce,
   jsonOutput,
@@ -22,9 +25,6 @@ import {
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 const deckFlag = "deck";
-const dryRunFlag = "dry-run";
-const forceFlag = "force";
-const formatFlag = "format";
 const pathFlag = "path";
 
 export interface ExportCliDeps {
@@ -89,9 +89,10 @@ function scopeFromParams(params: CliData): ExportScope {
   }
   if (path !== undefined) {
     const normalized = normalizedPath(path);
-    if (normalized !== "") {
-      return { kind: "path", path: normalized };
+    if (normalized === "") {
+      throw new Error(t("cli.export.pathInvalid", { path }));
     }
+    return { kind: "path", path: normalized };
   }
   throw new Error(t("cli.export.scopeMissing"));
 }

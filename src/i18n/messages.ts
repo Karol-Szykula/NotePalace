@@ -332,6 +332,7 @@ const en = {
       invalidFormat: "Unknown format: {format}. Use text or json.",
       noBlocks: "No note-form blocks found for {scope}.",
       path: "Vault folder path",
+      pathInvalid: "Path must name a vault folder: {path}.",
       planScope: "Scope: {scope}",
       planTitle: "Export plan (dry run)",
       scopeConflict: "Pass either deck=<name> or path=<folder>, not both.",

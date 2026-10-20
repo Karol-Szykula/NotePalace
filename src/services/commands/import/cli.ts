@@ -3,6 +3,9 @@ import type { ISettings } from "src/conf/settings";
 import { plural, t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
+  dryRunFlag,
+  forceFlag,
+  formatFlag,
   isDryRun,
   isForce,
   jsonOutput,
@@ -21,9 +24,6 @@ import { buildImportRequest } from "src/services/commands/import/request";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 const deckFlag = "deck";
-const dryRunFlag = "dry-run";
-const forceFlag = "force";
-const formatFlag = "format";
 
 export interface ImportCliDeps {
   anki: Anki;

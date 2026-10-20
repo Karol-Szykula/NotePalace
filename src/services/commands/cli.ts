@@ -2,9 +2,9 @@ import type { CliData } from "obsidian";
 import { t, type MessageKey } from "src/i18n";
 
 const defaultFormat = "text";
-const dryRunFlag = "dry-run";
-const forceFlag = "force";
-const formatFlag = "format";
+export const dryRunFlag = "dry-run";
+export const forceFlag = "force";
+export const formatFlag = "format";
 const jsonIndent = 2;
 
 export type OutputFormat = "json" | "text";

@@ -33,6 +33,16 @@ function syncedBaselines(plan: ExportPlan): SyncedBaseline[] {
   ];
 }
 
+function appliedPlanFor(plan: ExportPlan): ExportPlan {
+  return {
+    ...plan,
+    creates: [...plan.creates],
+    idWrites: [...plan.idWrites],
+    report: { ...plan.report, created: 0, updated: 0 },
+    synced: [...plan.synced],
+  };
+}
+
 export async function applyExportPlan(
   anki: Anki,
   vault: Vault,
@@ -40,15 +50,14 @@ export async function applyExportPlan(
   plan: ExportPlan,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<ExportReport> {
-  plan.report.created = 0;
-  plan.report.updated = 0;
-  await assurePlannedModels(anki, plan);
-  await uploadPlannedMedia(anki, plan);
-  await createPlannedNotes(anki, plan);
-  await pushPlannedNotes(anki, plan);
-  await recordSyncedBaselines(anki, settings, syncedBaselines(plan));
-  await writeBackIds(vault, plan.idWrites, yaml);
-  return plan.report;
+  const appliedPlan = appliedPlanFor(plan);
+  await assurePlannedModels(anki, appliedPlan);
+  await uploadPlannedMedia(anki, appliedPlan);
+  await createPlannedNotes(anki, appliedPlan);
+  await pushPlannedNotes(anki, appliedPlan);
+  await recordSyncedBaselines(anki, settings, syncedBaselines(appliedPlan));
+  await writeBackIds(vault, appliedPlan.idWrites, yaml);
+  return appliedPlan.report;
 }
 
 export async function executeExport(
