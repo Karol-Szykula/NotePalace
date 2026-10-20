@@ -3,7 +3,8 @@ import { Notice, TFile } from "obsidian";
 import { noticeTimeout } from "src/conf/constants";
 import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
-import { Anki, describeUnknown } from "src/services/anki/anki";
+import { describeUnknown } from "src/services/anki/anki";
+import type { Anki } from "src/services/anki/anki";
 import { logger } from "src/services/logger";
 import { executeSync, formatSyncReport } from "src/services/commands/sync";
 import { syncNote } from "src/services/commands/sync/note";
@@ -20,9 +21,15 @@ import {
 
 interface TransferCommandHost {
   addCommand(command: Command): Command;
+  anki: Anki;
   app: App;
   saveData(settings: ISettings): Promise<void>;
   settings: ISettings;
+}
+
+interface NoteSyncTarget {
+  file: TFile;
+  noteId: number | undefined;
 }
 
 function activeMarkdownFile(host: TransferCommandHost): TFile | null {
@@ -30,9 +37,11 @@ function activeMarkdownFile(host: TransferCommandHost): TFile | null {
   return file instanceof TFile && file.extension === "md" ? file : null;
 }
 
-async function ensureAnkiReachable(): Promise<boolean> {
+async function ensureAnkiReachable(
+  host: TransferCommandHost,
+): Promise<boolean> {
   try {
-    await new Anki().ping();
+    await host.anki.ping();
     return true;
   } catch {
     new Notice(t("errors.ankiNotConnected"), noticeTimeout);
@@ -40,27 +49,35 @@ async function ensureAnkiReachable(): Promise<boolean> {
   }
 }
 
-async function importScope(host: TransferCommandHost): Promise<WizardScope> {
+async function withScopeFallback(
+  resolve: () => Promise<WizardScope>,
+): Promise<WizardScope> {
   try {
-    const scope = await activeNoteScope(host.app);
-    if (scope === null) {
-      return unavailableScope();
-    }
-    const deckName = existingDeckName(
-      await new Anki().getDeckNames(),
-      scope.deckName,
-    );
-    return deckName === null
-      ? unavailableScope()
-      : scopedScope(deckName, scope);
+    return await resolve();
   } catch (error) {
     logger.error("resolving the active note scope failed", error);
     return unavailableScope();
   }
 }
 
+async function importScope(host: TransferCommandHost): Promise<WizardScope> {
+  return withScopeFallback(async () => {
+    const scope = await activeNoteScope(host.app);
+    if (scope === null) {
+      return unavailableScope();
+    }
+    const deckName = existingDeckName(
+      await host.anki.getDeckNames(),
+      scope.deckName,
+    );
+    return deckName === null
+      ? unavailableScope()
+      : scopedScope(deckName, scope);
+  });
+}
+
 async function exportScope(host: TransferCommandHost): Promise<WizardScope> {
-  try {
+  return withScopeFallback(async () => {
     const scope = await activeNoteScope(
       host.app,
       host.settings.ignoredDirectories,
@@ -68,17 +85,14 @@ async function exportScope(host: TransferCommandHost): Promise<WizardScope> {
     return scope === null
       ? unavailableScope()
       : scopedScope(scope.deckName, scope);
-  } catch (error) {
-    logger.error("resolving the active note scope failed", error);
-    return unavailableScope();
-  }
+  });
 }
 
 async function openImportWizard(
   host: TransferCommandHost,
   scope: WizardScope,
 ): Promise<void> {
-  if (!(await ensureAnkiReachable())) {
+  if (!(await ensureAnkiReachable(host))) {
     return;
   }
   new NotesImportModal(
@@ -95,7 +109,7 @@ async function openExportWizard(
   host: TransferCommandHost,
   scope: WizardScope,
 ): Promise<void> {
-  if (!(await ensureAnkiReachable())) {
+  if (!(await ensureAnkiReachable(host))) {
     return;
   }
   new NotesExportModal(
@@ -121,11 +135,11 @@ async function runSync(host: TransferCommandHost): Promise<void> {
     new Notice(t("notice.noImportYet"), noticeTimeout);
     return;
   }
-  if (!(await ensureAnkiReachable())) {
+  if (!(await ensureAnkiReachable(host))) {
     return;
   }
   try {
-    const report = await executeSync(new Anki(), host.app.vault, host.settings);
+    const report = await executeSync(host.anki, host.app.vault, host.settings);
     await host.saveData(host.settings);
     new Notice(formatSyncReport(report), noticeTimeout);
   } catch (error) {
@@ -150,32 +164,53 @@ function noticeForNoteSync(result: Awaited<ReturnType<typeof syncNote>>): void {
   }
 }
 
+async function resolveNoteSyncTarget(
+  host: TransferCommandHost,
+): Promise<NoteSyncTarget | null> {
+  try {
+    const scope = await activeNoteScope(
+      host.app,
+      host.settings.ignoredDirectories,
+    );
+    if (scope === null) {
+      return null;
+    }
+    const file = host.app.vault.getAbstractFileByPath(scope.filePath);
+    return file instanceof TFile ? { file, noteId: scope.noteId } : null;
+  } catch (error) {
+    logger.error("resolving the active note scope failed", error);
+    return null;
+  }
+}
+
+async function applyNoteSync(
+  host: TransferCommandHost,
+  target: NoteSyncTarget,
+): Promise<void> {
+  const result = await syncNote({
+    anki: host.anki,
+    file: target.file,
+    noteId: target.noteId,
+    settings: host.settings,
+    vault: host.app.vault,
+  });
+  if (result.kind === "synced" || result.kind === "deleted") {
+    await host.saveData(host.settings);
+  }
+  noticeForNoteSync(result);
+}
+
 async function runNoteSync(host: TransferCommandHost): Promise<void> {
-  const scope = await activeNoteScope(
-    host.app,
-    host.settings.ignoredDirectories,
-  );
-  if (scope === null) {
+  const target = await resolveNoteSyncTarget(host);
+  if (target === null) {
     new Notice(t("notice.syncNoteUnavailable"), noticeTimeout);
     return;
   }
-  if (!(await ensureAnkiReachable())) {
-    return;
-  }
-  const file = host.app.vault.getAbstractFileByPath(scope.filePath);
-  if (!(file instanceof TFile)) {
-    new Notice(t("notice.syncNoteUnavailable"), noticeTimeout);
+  if (!(await ensureAnkiReachable(host))) {
     return;
   }
   try {
-    const result = await syncNote(new Anki(), host.app.vault, host.settings, {
-      file,
-      noteId: scope.noteId,
-    });
-    if (result.kind === "synced" || result.kind === "deleted") {
-      await host.saveData(host.settings);
-    }
-    noticeForNoteSync(result);
+    await applyNoteSync(host, target);
   } catch (error) {
     new Notice(
       t("notice.syncFailed", { error: describeUnknown(error) }),
@@ -198,7 +233,9 @@ function noteCommand(
         return false;
       }
       if (!checking) {
-        void run();
+        void run().catch((error: unknown) => {
+          logger.error("running a current-note command failed", error);
+        });
       }
       return true;
     },

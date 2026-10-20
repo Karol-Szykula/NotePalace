@@ -8,6 +8,7 @@ import "obsidian-test-mocks/jest-setup";
 import type { App, Command } from "obsidian";
 import { App as ObsidianApp } from "obsidian-test-mocks/obsidian";
 import { t } from "src/i18n";
+import { Anki } from "src/services/anki/anki";
 import { registerTransferCommands } from "src/gui/note-transfer-wizard/commands";
 import { createSettings } from "../../../helpers/settings";
 
@@ -21,6 +22,7 @@ function fakeHost() {
         commands.push(command);
         return command;
       },
+      anki: new Anki(),
       app: app as unknown as App,
       saveData: jest.fn(async (): Promise<void> => undefined),
       settings: createSettings(),

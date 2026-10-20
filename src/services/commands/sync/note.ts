@@ -14,9 +14,13 @@ import { deckNameIndex, sanitizeDeckName } from "src/services/vault/paths";
 import { collectVaultNoteIndex, deckForPath } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
-export interface NoteSyncTarget {
+export interface NoteSyncRequest {
+  anki: Anki;
   file: TFile;
   noteId: number | undefined;
+  settings: ISettings;
+  vault: Vault;
+  yaml?: YamlEngine;
 }
 
 interface NoteSyncContext {
@@ -101,10 +105,10 @@ async function presentNoteResult(
   context: NoteSyncContext,
   note: AnkiNoteInfo,
 ): Promise<NoteSyncResult> {
-  const fileDeck = deckForPath(context.file.path);
-  const snapshot =
-    snapshotForDeck(context.settings, note.deckName ?? fileDeck) ??
-    snapshotForDeck(context.settings, fileDeck);
+  const snapshot = snapshotForDeck(
+    context.settings,
+    note.deckName ?? deckForPath(context.file.path),
+  );
   if (snapshot === undefined) {
     return { kind: "untracked" };
   }
@@ -128,24 +132,20 @@ async function presentNoteResult(
 }
 
 export async function syncNote(
-  anki: Anki,
-  vault: Vault,
-  settings: ISettings,
-  target: NoteSyncTarget,
-  yaml: YamlEngine = obsidianYamlEngine,
+  request: NoteSyncRequest,
 ): Promise<NoteSyncResult> {
-  if (target.noteId === undefined) {
+  if (request.noteId === undefined) {
     return { kind: "not-linked" };
   }
   const context: NoteSyncContext = {
-    anki,
-    file: target.file,
-    settings,
-    vault,
-    yaml,
+    anki: request.anki,
+    file: request.file,
+    settings: request.settings,
+    vault: request.vault,
+    yaml: request.yaml ?? obsidianYamlEngine,
   };
-  const note = await noteWithDeck(anki, target.noteId);
+  const note = await noteWithDeck(context.anki, request.noteId);
   return note === undefined
-    ? await deletedNoteResult(context, target.noteId)
+    ? await deletedNoteResult(context, request.noteId)
     : await presentNoteResult(context, note);
 }
