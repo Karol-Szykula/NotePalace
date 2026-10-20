@@ -16,14 +16,14 @@ import {
 } from "src/services/commands/sync";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { jsonEngine } from "../../../helpers/json-engine";
+import { vaultWith } from "../../../helpers/vault-with";
 import {
   basicAnkiNote,
   formBlock,
   mutatingRequests,
   respondWithDecks,
   snapshotSettings,
-  vaultWith,
-} from "../../../helpers/sync-fixtures";
+} from "./sync-fixtures";
 
 AnkiConnectMock.install();
 

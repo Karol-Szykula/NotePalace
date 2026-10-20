@@ -1,19 +1,21 @@
-import { App } from "obsidian-test-mocks/obsidian";
-import type { Vault as ObsidianVault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { ISettings } from "src/conf/settings";
 import { computeContentHash } from "src/services/notes/content-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
-import { AnkiConnectMock } from "../mocks/anki-connect";
-import { createSettings } from "./settings";
-import { required } from "./required";
+import { AnkiConnectMock } from "../../../mocks/anki-connect";
+import { createSettings } from "../../../helpers/settings";
+import { required } from "../../../helpers/required";
 
-interface RecordedRequest {
+export interface RecordedRequest {
   action: string;
   params: Record<string, unknown>;
 }
 
-let recordedRequests: RecordedRequest[] = [];
+let requests: RecordedRequest[] = [];
+
+export function recordedRequests(): readonly RecordedRequest[] {
+  return requests;
+}
 
 export function basicAnkiNote(
   noteId: number,
@@ -59,9 +61,9 @@ export function respondWithDecks(decks: Record<string, AnkiNoteInfo[]>): void {
     Object.entries(decks).find(([, notes]) =>
       notes.some((note) => note.cards?.includes(cardId)),
     )?.[0];
-  recordedRequests = [];
+  requests = [];
   AnkiConnectMock.setResponder((request) => {
-    recordedRequests.push({
+    requests.push({
       action: request.action,
       params: request.params as Record<string, unknown>,
     });
@@ -102,11 +104,6 @@ export function respondWithDecks(decks: Record<string, AnkiNoteInfo[]>): void {
   });
 }
 
-export function vaultWith(files: Record<string, string>): ObsidianVault {
-  const app = App.createConfigured__({ files });
-  return app.vault as unknown as ObsidianVault;
-}
-
 export async function snapshotSettings(
   deckName: string,
   synced: Record<number, { back: string; front: string; mod: number }>,
@@ -143,11 +140,11 @@ const mutatingActions = new Set([
 ]);
 
 export function mutatingRequests(): string[] {
-  const nested = recordedRequests.flatMap(
+  const nested = requests.flatMap(
     (request) =>
       (request.params["actions"] as RecordedRequest[] | undefined) ?? [],
   );
-  return [...recordedRequests, ...nested]
+  return [...requests, ...nested]
     .map((request) => request.action)
     .filter((action) => mutatingActions.has(action));
 }

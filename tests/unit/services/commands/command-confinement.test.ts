@@ -10,7 +10,7 @@
  * vacuously.
  */
 import "obsidian-test-mocks/jest-setup";
-import { App, TFile } from "obsidian-test-mocks/obsidian";
+import { TFile } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import { Anki } from "src/services/anki/anki";
@@ -21,6 +21,7 @@ import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { ankiResponder } from "../../../helpers/anki-responder";
 import { createSettings } from "../../../helpers/settings";
 import { jsonEngine } from "../../../helpers/json-engine";
+import { vaultWith } from "../../../helpers/vault-with";
 
 AnkiConnectMock.install();
 
@@ -51,11 +52,6 @@ function ankiNote(noteId: number): AnkiNoteInfo {
     },
     tags: [],
   };
-}
-
-function vaultWith(files: Record<string, string>): ObsidianVault {
-  const app = App.createConfigured__({ files });
-  return app.vault as unknown as ObsidianVault;
 }
 
 function actions(): string[] {

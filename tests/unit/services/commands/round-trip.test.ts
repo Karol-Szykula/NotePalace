@@ -6,7 +6,7 @@
  * commands can never become a second file or a second Anki note.
  */
 import "obsidian-test-mocks/jest-setup";
-import { App, TFile } from "obsidian-test-mocks/obsidian";
+import { TFile } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import { Anki } from "src/services/anki/anki";
 import { executeExport } from "src/services/commands/export/deck";
@@ -23,6 +23,7 @@ import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { ankiResponder } from "../../../helpers/anki-responder";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { required } from "../../../helpers/required";
+import { vaultWith } from "../../../helpers/vault-with";
 
 AnkiConnectMock.install();
 
@@ -47,11 +48,6 @@ function formBlock(front: string, back: string, id: number | null): string {
   }
   lines.push("}", "```");
   return lines.join("\n");
-}
-
-function vaultWith(files: Record<string, string>): ObsidianVault {
-  const app = App.createConfigured__({ files });
-  return app.vault as unknown as ObsidianVault;
 }
 
 async function readPath(vault: ObsidianVault, path: string): Promise<string> {
