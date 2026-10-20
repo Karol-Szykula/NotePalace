@@ -23,18 +23,7 @@ import {
 import { createNoteFormHandler } from "src/gui/note-form/processor";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { executeSync, formatSyncReport } from "src/services/commands/sync";
-import {
-  createSyncCliHandler,
-  syncCliFlags,
-} from "src/services/commands/sync/cli";
-import {
-  createImportCliHandler,
-  importCliFlags,
-} from "src/services/commands/import/cli";
-import {
-  createExportCliHandler,
-  exportCliFlags,
-} from "src/services/commands/export/cli";
+import { registerCliCommands } from "src/services/commands/register";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import {
   forgetRecordsWithoutFiles,
@@ -56,12 +45,10 @@ export default class NotePalace extends Plugin {
     this.registerNoteFormRendering();
     this.registerDeletionTracking();
     this.registerImportCommand();
-    this.registerImportCli();
     this.registerExportCommand();
-    this.registerExportCli();
     this.registerSyncCommand();
-    this.registerSyncCli();
     this.registerPurgeLedgerCommand();
+    registerCliCommands(this);
     registerNoteFormCommands(this);
     this.startAnkiStatusPolling(anki, this.addStatusBarItem());
   }
@@ -111,20 +98,6 @@ export default class NotePalace extends Plugin {
     });
   }
 
-  private registerImportCli(): void {
-    this.registerCliHandler(
-      "notepalace:import",
-      t("cli.import.description"),
-      importCliFlags(),
-      createImportCliHandler({
-        anki: new Anki(),
-        save: () => this.saveData(this.settings),
-        settings: this.settings,
-        vault: this.app.vault,
-      }),
-    );
-  }
-
   private async openImportWizard(): Promise<void> {
     if (!(await this.ensureAnkiReachable())) {
       return;
@@ -169,20 +142,6 @@ export default class NotePalace extends Plugin {
     });
   }
 
-  private registerExportCli(): void {
-    this.registerCliHandler(
-      "notepalace:export",
-      t("cli.export.description"),
-      exportCliFlags(),
-      createExportCliHandler({
-        anki: new Anki(),
-        save: () => this.saveData(this.settings),
-        settings: this.settings,
-        vault: this.app.vault,
-      }),
-    );
-  }
-
   private async openExportWizard(): Promise<void> {
     if (!(await this.ensureAnkiReachable())) {
       return;
@@ -221,20 +180,6 @@ export default class NotePalace extends Plugin {
         void this.runSync();
       },
     });
-  }
-
-  private registerSyncCli(): void {
-    this.registerCliHandler(
-      "notepalace:sync",
-      t("cli.sync.description"),
-      syncCliFlags(),
-      createSyncCliHandler({
-        anki: new Anki(),
-        save: () => this.saveData(this.settings),
-        settings: this.settings,
-        vault: this.app.vault,
-      }),
-    );
   }
 
   private async ensureAnkiReachable(): Promise<boolean> {
