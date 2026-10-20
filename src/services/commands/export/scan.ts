@@ -31,11 +31,12 @@ export async function scanVaultBlocks(
   vault: Vault,
   ignoredDirectories: string,
   yaml: YamlEngine,
+  isFileIncluded: (file: TFile) => boolean = () => true,
 ): Promise<BlockScan> {
   const locations: BlockLocation[] = [];
   let unreadable = 0;
   for (const file of vault.getMarkdownFiles()) {
-    if (isIgnoredPath(file.path, ignoredDirectories)) {
+    if (!isFileIncluded(file) || isIgnoredPath(file.path, ignoredDirectories)) {
       continue;
     }
     const scanned = await scanFileBlocks(vault, file, yaml);

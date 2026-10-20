@@ -176,6 +176,40 @@ describe("the export command stays inside its confinement", () => {
     const content = await vault.read(file);
     expect(content).toMatch(/"id":\s*\d+/);
   });
+
+  test("given a linked block without a record when exported then enrolls it without writing a note", async () => {
+    // given
+    const noteId = 1_600_001;
+    const linkedBlock = `\`\`\`note-form\n${JSON.stringify({
+      back: "4",
+      front: "What is 2+2?",
+      id: noteId,
+      tags: "",
+    })}\n\`\`\``;
+    responder.respondWith({ notes: [ankiNote(noteId)] });
+    const settings = createSettings();
+    const vault = vaultWith({
+      "Languages/What-is-2-2.md": linkedBlock,
+    });
+
+    // when
+    const report = await executeExport(
+      new Anki(),
+      vault,
+      settings,
+      { ignoredDirectories: "", previewStatuses: undefined },
+      jsonEngine,
+    );
+
+    // then
+    expect(report.enrolled).toBe(1);
+    expect(settings.noteLifecycle[noteId]).toMatchObject({
+      lastMod: 500,
+      status: "synced.clean",
+    });
+    expect(actions()).not.toContain("addNotes");
+    expect(actions()).not.toContain("updateNoteFields");
+  });
 });
 
 describe("export media naming", () => {

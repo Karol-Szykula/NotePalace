@@ -323,6 +323,22 @@ const en = {
       "Sync: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack",
   },
   cli: {
+    export: {
+      deck: "Vault deck name",
+      description: "Export a vault folder or deck to Anki",
+      dryRun: "Preview the export plan without writing to Anki or the vault",
+      force: "Force Obsidian's version over notes skipped as out of scope",
+      format: "Output format: text (default) or json",
+      invalidFormat: "Unknown format: {format}. Use text or json.",
+      noBlocks: "No note-form blocks found for {scope}.",
+      path: "Vault folder path",
+      planScope: "Scope: {scope}",
+      planTitle: "Export plan (dry run)",
+      scopeConflict: "Pass either deck=<name> or path=<folder>, not both.",
+      scopeDeck: "deck={deck}",
+      scopeMissing: "Missing scope: pass deck=<name> or path=<folder>.",
+      scopePath: "path={path}",
+    },
     import: {
       deck: "Deck name",
       deckMissing: "Missing deck: pass deck=<name>.",

@@ -1,7 +1,13 @@
-import type { CliData, CliFlags, CliHandler, Vault } from "obsidian";
+import type { CliFlags, CliHandler, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
+import {
+  isDryRun,
+  jsonOutput,
+  requestedFormat,
+  type OutputFormat,
+} from "src/services/commands/cli";
 import { applySync } from "src/services/commands/sync/apply";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { planSync } from "src/services/commands/sync/plan";
@@ -13,12 +19,8 @@ import {
 import type { SyncApplyScope } from "src/services/commands/sync/scope";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
-const defaultFormat = "text";
 const dryRunFlag = "dry-run";
 const formatFlag = "format";
-const jsonIndent = 2;
-
-type OutputFormat = "json" | "text";
 
 export interface SyncCliDeps {
   anki: Anki;
@@ -26,29 +28,6 @@ export interface SyncCliDeps {
   settings: ISettings;
   vault: Vault;
   yaml?: YamlEngine;
-}
-
-function outputFormat(params: CliData): OutputFormat {
-  const format = params[formatFlag] ?? defaultFormat;
-  if (format !== "text" && format !== "json") {
-    throw new Error(t("cli.sync.invalidFormat", { format }));
-  }
-  return format;
-}
-
-function isDryRun(params: CliData): boolean {
-  return params[dryRunFlag] === "true";
-}
-
-function jsonOutput(value: unknown): string {
-  return JSON.stringify(
-    value,
-    (_key, item: unknown) =>
-      item instanceof Map
-        ? Object.fromEntries(item as Map<string, unknown>)
-        : item,
-    jsonIndent,
-  );
 }
 
 function filledBlockIds(fills: SyncPlan["blockIdFills"]): number {
@@ -78,7 +57,7 @@ export function syncCliFlags(): CliFlags {
 export function createSyncCliHandler(deps: SyncCliDeps): CliHandler {
   const yaml = deps.yaml ?? obsidianYamlEngine;
   return async (params) => {
-    const format = outputFormat(params);
+    const format = requestedFormat(params, "cli.sync.invalidFormat");
     const plan = await planSync(deps.anki, deps.vault, deps.settings, yaml);
     if (isDryRun(params)) {
       return renderPlan(plan, format);
