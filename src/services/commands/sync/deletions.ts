@@ -5,6 +5,7 @@ import {
   classifyNoteLifecycle,
   transitionNoteLifecycle,
   type NoteLifecycleRecord,
+  type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
 import { syncActFor } from "src/services/commands/sync/decisions";
 import type { YamlEngine } from "src/services/yaml-engine";
@@ -43,25 +44,63 @@ function pendingNoteIds(
     .filter((noteId) => !liveIds.has(noteId));
 }
 
+async function notesLiveInAnki(
+  anki: Anki,
+  noteIds: readonly number[],
+): Promise<number[]> {
+  const live: number[] = [];
+  for (let index = 0; index < noteIds.length; index += notesInfoChunkSize) {
+    const chunk = await anki.getNotes(
+      noteIds.slice(index, index + notesInfoChunkSize),
+    );
+    live.push(...chunk.map((note) => note.noteId));
+  }
+  return live;
+}
+
 async function liveNoteIds(
   anki: Anki,
-  liveIds: Set<number>,
+  liveIds: ReadonlySet<number>,
   records: ISettings["noteLifecycle"],
 ): Promise<Set<number>> {
   const candidates = pendingNoteIds(liveIds, records);
   if (candidates.length === 0) {
-    return liveIds;
+    return new Set(liveIds);
   }
   const stillLive = new Set(liveIds);
-  for (let index = 0; index < candidates.length; index += notesInfoChunkSize) {
-    const chunk = await anki.getNotes(
-      candidates.slice(index, index + notesInfoChunkSize),
-    );
-    for (const note of chunk) {
-      stillLive.add(note.noteId);
-    }
+  for (const noteId of await notesLiveInAnki(anki, candidates)) {
+    stillLive.add(noteId);
   }
   return stillLive;
+}
+
+function syncStatusFor(
+  noteId: number,
+  record: NoteLifecycleRecord,
+): NoteLifecycleStatus {
+  return classifyNoteLifecycle({
+    anki: undefined,
+    block: { id: noteId },
+    record,
+  });
+}
+
+function requireSyncTransition(status: NoteLifecycleStatus): void {
+  transitionNoteLifecycle(status, syncActFor(status));
+}
+
+async function pathWithFence(
+  scope: SyncScope,
+  path: string,
+  noteId: number,
+): Promise<string | null> {
+  const hasFence = await fileHasNoteFence(
+    scope.vault,
+    path,
+    noteId,
+    scope.yaml,
+  );
+  return hasFence ? path : null;
 }
 
 async function planVaultRemoval(
@@ -69,19 +108,23 @@ async function planVaultRemoval(
   record: NoteLifecycleRecord,
   noteId: number,
 ): Promise<string | null> {
-  const { index, vault, yaml } = scope;
-  const path = index.get(noteId);
+  const path = scope.index.get(noteId);
   if (path === undefined) {
     return null;
   }
-  const status = classifyNoteLifecycle({
-    anki: undefined,
-    block: { id: noteId },
-    record,
-  });
-  const act = syncActFor(status);
-  transitionNoteLifecycle(status, act);
-  return (await fileHasNoteFence(vault, path, noteId, yaml)) ? path : null;
+  requireSyncTransition(syncStatusFor(noteId, record));
+  return pathWithFence(scope, path, noteId);
+}
+
+function isMissingFromAnki(
+  noteId: number,
+  existingIds: ReadonlySet<number>,
+): boolean {
+  return !existingIds.has(noteId);
+}
+
+function isNotForgotten(noteId: number, skipped: ReadonlySet<number>): boolean {
+  return !skipped.has(noteId);
 }
 
 function isUnforgottenMissingRecord(
@@ -91,8 +134,18 @@ function isUnforgottenMissingRecord(
   skipped: ReadonlySet<number>,
 ): record is NoteLifecycleRecord {
   return (
-    record !== undefined && !existingIds.has(noteId) && !skipped.has(noteId)
+    record !== undefined &&
+    isMissingFromAnki(noteId, existingIds) &&
+    isNotForgotten(noteId, skipped)
   );
+}
+
+async function planDeletion(
+  scope: SyncScope,
+  record: NoteLifecycleRecord,
+  noteId: number,
+): Promise<PlannedDeletion> {
+  return { noteId, path: await planVaultRemoval(scope, record, noteId) };
 }
 
 export async function planAnkiDeletions(
@@ -111,10 +164,7 @@ export async function planAnkiDeletions(
     ) {
       continue;
     }
-    deletions.push({
-      noteId,
-      path: await planVaultRemoval(scope, record, noteId),
-    });
+    deletions.push(await planDeletion(scope, record, noteId));
   }
   return { deletions, purgedRecords: deletions.length };
 }
@@ -125,26 +175,36 @@ export interface DeletionApplyScope {
   yaml: YamlEngine;
 }
 
+async function removePlannedFile(
+  scope: DeletionApplyScope,
+  deletion: PlannedDeletion,
+): Promise<boolean> {
+  if (deletion.path === null) {
+    return false;
+  }
+  return removeNoteFromFile(
+    scope.vault,
+    deletion.path,
+    deletion.noteId,
+    scope.yaml,
+  );
+}
+
 async function removePlannedFiles(
   scope: DeletionApplyScope,
   deletions: readonly PlannedDeletion[],
 ): Promise<number> {
   let deleted = 0;
   for (const deletion of deletions) {
-    if (deletion.path === null) {
-      continue;
-    }
-    const removed = await removeNoteFromFile(
-      scope.vault,
-      deletion.path,
-      deletion.noteId,
-      scope.yaml,
-    );
-    if (removed) {
+    if (await removePlannedFile(scope, deletion)) {
       deleted += 1;
     }
   }
   return deleted;
+}
+
+function plannedNoteIds(deletions: readonly PlannedDeletion[]): number[] {
+  return deletions.map((item) => item.noteId);
 }
 
 function forgetPlannedRecords(
@@ -152,10 +212,7 @@ function forgetPlannedRecords(
   deletions: readonly PlannedDeletion[],
   forgotten: readonly number[],
 ): void {
-  forgetRecords(settings, [
-    ...deletions.map((item) => item.noteId),
-    ...forgotten,
-  ]);
+  forgetRecords(settings, [...plannedNoteIds(deletions), ...forgotten]);
 }
 
 export async function applyAnkiDeletions(

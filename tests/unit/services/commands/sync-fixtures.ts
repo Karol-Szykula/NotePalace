@@ -1,8 +1,11 @@
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import type { ISettings } from "src/conf/settings";
+import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
 import { computeContentHash } from "src/services/notes/content-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
-import { AnkiConnectMock } from "../../../mocks/anki-connect";
+import {
+  AnkiConnectMock,
+  type AnkiConnectRequest,
+} from "../../../mocks/anki-connect";
 import { createSettings } from "../../../helpers/settings";
 import { required } from "../../../helpers/required";
 
@@ -10,6 +13,14 @@ export interface RecordedRequest {
   action: string;
   params: Record<string, unknown>;
 }
+
+interface SyncedNote {
+  back: string;
+  front: string;
+  mod: number;
+}
+
+type SyncedNotes = Record<number, SyncedNote>;
 
 let requests: RecordedRequest[] = [];
 
@@ -56,77 +67,128 @@ export function formBlock(
   return lines.join("\n");
 }
 
+function deckOfCard(
+  decks: Record<string, AnkiNoteInfo[]>,
+  cardId: number,
+): string | undefined {
+  return Object.entries(decks).find(([, notes]) =>
+    notes.some((note) => note.cards?.includes(cardId)),
+  )?.[0];
+}
+
+function notesInDeck(
+  decks: Record<string, AnkiNoteInfo[]>,
+  query: string,
+): AnkiNoteInfo[] {
+  const deckName = Object.keys(decks).find((name) =>
+    query.includes(`"${name}"`),
+  );
+  return (deckName === undefined ? undefined : decks[deckName]) ?? [];
+}
+
+function findNotesResponse(
+  decks: Record<string, AnkiNoteInfo[]>,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const query = params["query"] as string;
+  const notes = notesInDeck(decks, query);
+  return { result: notes.map((note) => note.noteId), error: null };
+}
+
+function notesInfoResponse(
+  decks: Record<string, AnkiNoteInfo[]>,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const ids = params["notes"] as number[];
+  const all = Object.values(decks).flat();
+  return {
+    result: all.filter((note) => ids.includes(note.noteId)),
+    error: null,
+  };
+}
+
+function cardsInfoResponse(
+  decks: Record<string, AnkiNoteInfo[]>,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const ids = params["cards"] as number[];
+  return {
+    result: ids.map((cardId) => ({
+      cardId,
+      deckName: deckOfCard(decks, cardId) ?? "",
+    })),
+    error: null,
+  };
+}
+
+function deckNamesResponse(
+  decks: Record<string, AnkiNoteInfo[]>,
+): Record<string, unknown> {
+  return { result: Object.keys(decks), error: null };
+}
+
+function respondToRequest(
+  decks: Record<string, AnkiNoteInfo[]>,
+  request: AnkiConnectRequest,
+): Record<string, unknown> {
+  switch (request.action) {
+    case "findNotes":
+      return findNotesResponse(decks, request.params);
+    case "notesInfo":
+      return notesInfoResponse(decks, request.params);
+    case "cardsInfo":
+      return cardsInfoResponse(decks, request.params);
+    case "deckNames":
+      return deckNamesResponse(decks);
+    default:
+      return { result: null, error: null };
+  }
+}
+
 export function respondWithDecks(decks: Record<string, AnkiNoteInfo[]>): void {
-  const deckOfCard = (cardId: number): string | undefined =>
-    Object.entries(decks).find(([, notes]) =>
-      notes.some((note) => note.cards?.includes(cardId)),
-    )?.[0];
   requests = [];
   AnkiConnectMock.setResponder((request) => {
-    requests.push({
-      action: request.action,
-      params: request.params as Record<string, unknown>,
-    });
-    if (request.action === "findNotes") {
-      const params = request.params as Record<string, unknown>;
-      const query = params["query"] as string;
-      const deckName = Object.keys(decks).find((name) =>
-        query.includes(`"${name}"`),
-      );
-      const notes =
-        (deckName === undefined ? undefined : decks[deckName]) ?? [];
-      return { result: notes.map((note) => note.noteId), error: null };
-    }
-    if (request.action === "notesInfo") {
-      const params = request.params as Record<string, unknown>;
-      const ids = params["notes"] as number[];
-      const all = Object.values(decks).flat();
-      return {
-        result: all.filter((note) => ids.includes(note.noteId)),
-        error: null,
-      };
-    }
-    if (request.action === "cardsInfo") {
-      const params = request.params as Record<string, unknown>;
-      const ids = params["cards"] as number[];
-      return {
-        result: ids.map((cardId) => ({
-          cardId,
-          deckName: deckOfCard(cardId) ?? "",
-        })),
-        error: null,
-      };
-    }
-    if (request.action === "deckNames") {
-      return { result: Object.keys(decks), error: null };
-    }
-    return { result: null, error: null };
+    requests.push({ action: request.action, params: request.params });
+    return respondToRequest(decks, request);
   });
 }
 
-export async function snapshotSettings(
-  deckName: string,
-  synced: Record<number, { back: string; front: string; mod: number }>,
-): Promise<ISettings> {
+function lifecycleRecords(synced: SyncedNotes): ISettings["noteLifecycle"] {
   const noteLifecycle: ISettings["noteLifecycle"] = {};
   for (const [id, record] of Object.entries(synced)) {
-    const noteId = Number(id);
-    noteLifecycle[noteId] = syncedCleanRecord(record.mod, "pending", 0);
+    noteLifecycle[Number(id)] = syncedCleanRecord(record.mod, "pending", 0);
   }
-  const settings = createSettings({
-    deckImportSnapshots: {
-      [deckName]: {
-        deckName,
-        fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-        importedAt: 0,
-      },
-    },
-    noteLifecycle,
-  });
+  return noteLifecycle;
+}
+
+function deckSnapshot(deckName: string): DeckImportSnapshot {
+  return {
+    deckName,
+    fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
+    importedAt: 0,
+  };
+}
+
+async function hashSyncedNotes(
+  noteLifecycle: ISettings["noteLifecycle"],
+  synced: SyncedNotes,
+): Promise<void> {
   for (const [id, record] of Object.entries(synced)) {
     required(noteLifecycle[Number(id)], "record").lastHash =
       await computeContentHash(record.front, record.back, "math", "Basic");
   }
+}
+
+export async function snapshotSettings(
+  deckName: string,
+  synced: SyncedNotes,
+): Promise<ISettings> {
+  const noteLifecycle = lifecycleRecords(synced);
+  const settings = createSettings({
+    deckImportSnapshots: { [deckName]: deckSnapshot(deckName) },
+    noteLifecycle,
+  });
+  await hashSyncedNotes(noteLifecycle, synced);
   return settings;
 }
 
