@@ -1,4 +1,4 @@
-import { t } from "src/i18n";
+import { plural, t } from "src/i18n";
 
 export interface SyncDeckReport {
   deckName: string;
@@ -72,4 +72,12 @@ export function formatSyncReport(report: SyncReport): string {
     purgedRecords: report.purgedRecords,
   });
   return [summary, ...report.decks.map(deckLine)].join("\n");
+}
+
+export function formatSyncPlan(report: SyncReport, fills: number): string {
+  const lines = [t("sync.planTitle"), formatSyncReport(report)];
+  if (fills > 0) {
+    lines.push(plural("sync.planFills", fills));
+  }
+  return lines.join("\n");
 }
