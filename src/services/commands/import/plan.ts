@@ -20,6 +20,10 @@ import {
 } from "src/services/notes/lifecycle";
 import { packForModel, type NotePack } from "src/services/notes/packs";
 import { noteMediaFilenames } from "src/services/notes/text";
+import {
+  predictedImportReport,
+  type PlanCounts,
+} from "src/services/commands/import/report";
 import { deckFolder } from "src/services/vault/paths";
 import { findVaultNoteBlock } from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
@@ -36,14 +40,8 @@ export interface ImportPlan {
   report: ImportExecutionReport;
 }
 
-interface ImportDecision {
-  changedSincePreview: number;
-  created: number;
-  forced: number;
+interface ImportDecision extends PlanCounts {
   importable: AnkiNoteInfo[];
-  overwritten: number;
-  skippedLeftToSync: number;
-  skippedNewerInVault: number;
 }
 
 interface ClassifiedImport {
@@ -253,20 +251,32 @@ function mediaNames(planned: PlannedImport[]): string[] {
   return [...new Set(planned.flatMap((item) => item.media))];
 }
 
+function selectedNotes(request: ExecuteImportRequest): AnkiNoteInfo[] {
+  return request.notes.filter(
+    (note) => request.decisions[note.noteId] ?? false,
+  );
+}
+
+async function enrichedWorkingNotes(
+  anki: Anki,
+  request: ExecuteImportRequest,
+  selected: AnkiNoteInfo[],
+): Promise<WorkingNotes> {
+  const selectedForRun = workingNotesFor(request, selected);
+  return {
+    notes: await withDeckNames(anki, selectedForRun.notes),
+    vanished: selectedForRun.vanished,
+  };
+}
+
 export async function planImport(
   anki: Anki,
   vault: Vault,
   request: ExecuteImportRequest,
   yaml: YamlEngine,
 ): Promise<ImportPlan> {
-  const selected = request.notes.filter(
-    (note) => request.decisions[note.noteId] ?? false,
-  );
-  const selectedForRun = workingNotesFor(request, selected);
-  const working = {
-    ...selectedForRun,
-    notes: await withDeckNames(anki, selectedForRun.notes),
-  };
+  const selected = selectedNotes(request);
+  const working = await enrichedWorkingNotes(anki, request, selected);
   const { packable, skippedUnmapped } = await packableNotes(
     working.notes,
     mappingAvailability(vault, request),
@@ -277,22 +287,13 @@ export async function planImport(
   return {
     byFolder,
     media: mediaNames(planned),
-    report: {
-      cancelled: false,
-      changedSincePreview: decision.changedSincePreview,
-      created: decision.created,
-      folders: byFolder.size,
-      forced: decision.forced,
-      mediaFiles: 0,
-      mediaNotImported: 0,
-      overwritten: decision.overwritten,
-      skipped: request.notes.length - selected.length,
-      skippedLeftToSync: decision.skippedLeftToSync,
-      skippedNewerInVault: decision.skippedNewerInVault,
+    report: predictedImportReport({
+      counts: decision,
+      folderCount: byFolder.size,
+      request,
+      selectedCount: selected.length,
       skippedUnmapped,
-      syncedHashes: {},
-      syncedNotes: {},
-      vanishedFromDeck: working.vanished,
-    },
+      vanished: working.vanished,
+    }),
   };
 }

@@ -48,19 +48,18 @@ export default class NotePalace extends Plugin {
     const anki = new Anki();
     this.settings = normalizeSettings(await this.loadData());
 
-    const statusBar = this.addStatusBarItem();
-
     this.addSettingTab(new SettingsTab(this.app, this));
 
     this.registerNoteFormRendering();
     this.registerDeletionTracking();
-    this.registerImport();
+    this.registerImportCommand();
+    this.registerImportCli();
     this.registerExportCommand();
     this.registerSyncCommand();
     this.registerSyncCli();
     this.registerPurgeLedgerCommand();
     this.registerNoteFormCommands();
-    this.startAnkiStatusPolling(anki, statusBar);
+    this.startAnkiStatusPolling(anki, this.addStatusBarItem());
   }
 
   private registerNoteFormRendering(): void {
@@ -98,7 +97,7 @@ export default class NotePalace extends Plugin {
     void watch.prime();
   }
 
-  private registerImport(): void {
+  private registerImportCommand(): void {
     this.addCommand({
       id: "import-deck-from-anki",
       name: t("commandNames.importDeck"),
@@ -106,6 +105,9 @@ export default class NotePalace extends Plugin {
         void this.openImportWizard();
       },
     });
+  }
+
+  private registerImportCli(): void {
     this.registerCliHandler(
       "notepalace:import",
       t("cli.import.description"),

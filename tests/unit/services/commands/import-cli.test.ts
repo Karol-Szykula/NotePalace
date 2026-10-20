@@ -102,10 +102,14 @@ function handlerWith(
 
 describe("importCliFlags", () => {
   test("given the import command when its flags are described then mirrors the wizard without a folder flag", () => {
+    // given
+    const expectedFlags = ["deck", "dry-run", "force", "format"];
+
     // when
     const flags = importCliFlags();
 
     // then
+    expect(Object.keys(flags)).toEqual(expectedFlags);
     expect(flags["deck"]).toEqual({
       description: t("cli.import.deck"),
       required: true,

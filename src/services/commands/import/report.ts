@@ -1,5 +1,53 @@
 import { t, type MessageKey } from "src/i18n";
-import type { ImportExecutionReport } from "src/services/commands/import/contract";
+import type {
+  ExecuteImportRequest,
+  ImportExecutionReport,
+} from "src/services/commands/import/contract";
+
+export interface PlanCounts {
+  changedSincePreview: number;
+  created: number;
+  forced: number;
+  overwritten: number;
+  skippedLeftToSync: number;
+  skippedNewerInVault: number;
+}
+
+interface PlanReportParams {
+  counts: PlanCounts;
+  folderCount: number;
+  request: ExecuteImportRequest;
+  selectedCount: number;
+  skippedUnmapped: number;
+  vanished: number;
+}
+
+export function predictedImportReport({
+  counts,
+  folderCount,
+  request,
+  selectedCount,
+  skippedUnmapped,
+  vanished,
+}: PlanReportParams): ImportExecutionReport {
+  return {
+    cancelled: false,
+    changedSincePreview: counts.changedSincePreview,
+    created: counts.created,
+    folders: folderCount,
+    forced: counts.forced,
+    mediaFiles: 0,
+    mediaNotImported: 0,
+    overwritten: counts.overwritten,
+    skipped: request.notes.length - selectedCount,
+    skippedLeftToSync: counts.skippedLeftToSync,
+    skippedNewerInVault: counts.skippedNewerInVault,
+    skippedUnmapped,
+    syncedHashes: {},
+    syncedNotes: {},
+    vanishedFromDeck: vanished,
+  };
+}
 
 function baseReportParts(report: ImportExecutionReport): string[] {
   return [
