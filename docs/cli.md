@@ -190,6 +190,6 @@ plugin ledger without contacting Anki or scanning the vault.
 | `no_imports` | Sync has no tracked decks from a previous import. |
 | `anki_unreachable` | AnkiConnect could not be reached. |
 | `anki_error` | AnkiConnect reported an action failure. |
-| `command_failed` | Any other unclassified failure. |
+| `command_failed` | Any other unclassified failure; also written to the plugin log. |
 
 The matching human message is localized; the code never is.

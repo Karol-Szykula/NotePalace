@@ -1,6 +1,7 @@
 import type { CliData, CliHandler } from "obsidian";
 import { t, type MessageKey } from "src/i18n";
 import { AnkiError, describeUnknown } from "src/services/anki/transport";
+import { logger } from "src/services/logger";
 
 const defaultFormat = "text";
 export const dryRunFlag = "dry-run";
@@ -82,20 +83,25 @@ export function jsonSuccess(data: unknown): string {
   return jsonOutput(success);
 }
 
+function ankiErrorBody(error: AnkiError): CliErrorBody {
+  if (error.kind === "unreachable") {
+    return {
+      code: "anki_unreachable",
+      message: t("cli.error.ankiUnreachable"),
+    };
+  }
+  return {
+    code: "anki_error",
+    message: t("cli.error.ankiAction", { message: error.message }),
+  };
+}
+
 function errorBody(error: unknown): CliErrorBody {
   if (error instanceof CliError) {
     return { code: error.code, message: error.message };
   }
   if (error instanceof AnkiError) {
-    return error.kind === "unreachable"
-      ? {
-          code: "anki_unreachable",
-          message: t("cli.error.ankiUnreachable"),
-        }
-      : {
-          code: "anki_error",
-          message: t("cli.error.ankiAction", { message: error.message }),
-        };
+    return ankiErrorBody(error);
   }
   return {
     code: "command_failed",
@@ -114,13 +120,23 @@ export function formatCliError(format: OutputFormat, error: unknown): string {
   return t("cli.error.text", { code: body.code, message: body.message });
 }
 
+function failureFormat(params: CliData): OutputFormat {
+  return params[formatFlag] === "json" ? "json" : "text";
+}
+
+function isExpectedFailure(error: unknown): boolean {
+  return error instanceof CliError || error instanceof AnkiError;
+}
+
 export function withCliErrors(handler: CliHandler): CliHandler {
   return async (params) => {
-    const format: OutputFormat =
-      params[formatFlag] === "json" ? "json" : "text";
+    const format = failureFormat(params);
     try {
       return await handler(params);
     } catch (error) {
+      if (!isExpectedFailure(error)) {
+        logger.error("CLI command failed", error);
+      }
       return formatCliError(format, error);
     }
   };

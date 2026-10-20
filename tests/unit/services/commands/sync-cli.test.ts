@@ -239,7 +239,7 @@ describe("createSyncCliHandler", () => {
     // then
     expect(parseFailure(output).error).toEqual({
       code: "no_imports",
-      message: t("notice.noImportYet"),
+      message: t("cli.sync.noImports"),
     });
   });
 

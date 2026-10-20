@@ -387,6 +387,7 @@ const en = {
       dryRun: "Preview the sync plan without writing",
       format: "Output format: text (default) or json",
       invalidFormat: "Unknown format: {format}. Use text or json.",
+      noImports: "No tracked decks. Run an import first.",
     },
   },
   commandNames: {

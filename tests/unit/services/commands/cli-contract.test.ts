@@ -15,6 +15,11 @@ import {
   withCliErrors,
 } from "src/services/commands/cli";
 import { errorText, parseFailure, parseSuccess } from "../../../helpers/cli";
+import { logger } from "src/services/logger";
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 test("given command data when rendered for json then wraps it in ok-data", () => {
   // given
@@ -112,4 +117,37 @@ test("given a throwing handler when wrapped then it returns the error envelope",
     message: "No imports.",
   });
   expect(text).toBe(errorText("No imports.", "no_imports"));
+});
+
+test("given an unexpected wrapped failure when run then logs it", async () => {
+  // given
+  const log = jest.spyOn(logger, "error").mockImplementation(() => {});
+  const error = new Error("boom");
+  const handler = withCliErrors(async () => {
+    throw error;
+  });
+
+  // when
+  await handler({});
+
+  // then
+  expect(log).toHaveBeenCalledWith("CLI command failed", error);
+});
+
+test("given a typed wrapped failure when run then keeps it out of the log", async () => {
+  // given
+  const log = jest.spyOn(logger, "error").mockImplementation(() => {});
+  const cliHandler = withCliErrors(async () => {
+    throw new CliError("no_blocks", "No blocks.");
+  });
+  const ankiHandler = withCliErrors(async () => {
+    throw new AnkiError("action", "boom");
+  });
+
+  // when
+  await cliHandler({});
+  await ankiHandler({});
+
+  // then
+  expect(log).not.toHaveBeenCalled();
 });

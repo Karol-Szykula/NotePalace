@@ -47,7 +47,7 @@ function renderReport(report: SyncReport, format: OutputFormat): string {
 
 function requireTrackedDecks(settings: ISettings): void {
   if (Object.keys(settings.deckImportSnapshots).length === 0) {
-    throw new CliError("no_imports", t("notice.noImportYet"));
+    throw new CliError("no_imports", t("cli.sync.noImports"));
   }
 }
 
