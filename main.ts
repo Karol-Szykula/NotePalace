@@ -23,12 +23,12 @@ import {
 import { watchNoteDeletions } from "src/services/vault/deletions";
 
 export default class NotePalace extends Plugin {
+  readonly anki = new Anki();
   override settings!: ISettings;
 
   override async onload() {
     addIcon("notepalace", notepalaceIcon);
 
-    const anki = new Anki();
     this.settings = normalizeSettings(await this.loadData());
 
     this.addSettingTab(new SettingsTab(this.app, this));
@@ -39,7 +39,7 @@ export default class NotePalace extends Plugin {
     this.registerPurgeLedgerCommand();
     registerCliCommands(this);
     registerNoteFormCommands(this);
-    this.startAnkiStatusPolling(anki, this.addStatusBarItem());
+    this.startAnkiStatusPolling(this.anki, this.addStatusBarItem());
   }
 
   private registerNoteFormRendering(): void {

@@ -41,13 +41,14 @@ async function syncAt(
   settings: ISettings,
   noteId: number | undefined,
 ) {
-  return await syncNote(
-    new Anki(),
-    vault,
+  return await syncNote({
+    anki: new Anki(),
+    file: fileAt(vault, "Languages/Q-101.md"),
+    noteId,
     settings,
-    { file: fileAt(vault, "Languages/Q-101.md"), noteId },
-    jsonEngine,
-  );
+    vault,
+    yaml: jsonEngine,
+  });
 }
 
 test("given a clean note when synced then it is up to date and Anki is not written", async () => {
@@ -193,6 +194,24 @@ test("given an untracked deck when synced then it is left alone", async () => {
   });
   const settings = createSettings();
   respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
+
+  // when
+  const result = await syncAt(vault, settings, 101);
+
+  // then
+  expect(result).toEqual({ kind: "untracked" });
+  expect(mutatingRequests()).toEqual([]);
+});
+
+test("given a note in another known untracked deck when synced then it is untracked", async () => {
+  // given
+  const vault = vaultWith({
+    "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
+  });
+  const settings = await snapshotSettings("Languages", {
+    101: { back: "A", front: "Q", mod: 100 },
+  });
+  respondWithDecks({ Untracked: [basicAnkiNote(101, 100)] });
 
   // when
   const result = await syncAt(vault, settings, 101);
