@@ -111,8 +111,10 @@ export async function readYamlNotes(
   vault: Vault,
   file: TFile,
   yaml: YamlEngine = obsidianYamlEngine,
+  readContent: (file: TFile) => Promise<string> = (target) =>
+    vault.read(target),
 ): Promise<YamlNote[]> {
-  const content = await vault.read(file);
+  const content = await readContent(file);
   return parseYamlNotes(content, yaml);
 }
 

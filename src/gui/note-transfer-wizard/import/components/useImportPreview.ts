@@ -9,7 +9,7 @@ import {
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { Anki } from "src/services/anki/anki";
 import { fetchDeckNotes } from "src/services/anki/read";
-import type { ClassifiedNote } from "src/services/commands/import-deck";
+import type { ClassifiedNote } from "src/services/commands/import/deck";
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 import type { VaultNoteIndex } from "src/services/vault/vault";

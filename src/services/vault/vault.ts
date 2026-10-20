@@ -77,11 +77,13 @@ export function extractFileNoteIndex(
 
 export async function collectVaultNoteIndex(
   vault: Vault,
+  readContent: (file: TFile) => Promise<string> = (file) =>
+    vault.cachedRead(file),
 ): Promise<VaultNoteIndex> {
   const vaultNoteIndex: VaultNoteIndex = new Map<number, string>();
   const files: TFile[] = vault.getMarkdownFiles();
   for (const file of files) {
-    const content = await vault.cachedRead(file);
+    const content = await readContent(file);
     extractFileNoteIndex(content, file.path, vaultNoteIndex);
   }
   return vaultNoteIndex;
@@ -92,6 +94,8 @@ export async function findVaultNoteBlock(
   index: VaultNoteIndex,
   noteId: number,
   yaml: YamlEngine = obsidianYamlEngine,
+  readContent: (file: TFile) => Promise<string> = (target) =>
+    vault.read(target),
 ): Promise<YamlNote | null> {
   const path = index.get(noteId);
   if (!path) {
@@ -101,7 +105,7 @@ export async function findVaultNoteBlock(
   if (!(file instanceof TFile)) {
     return null;
   }
-  const notes = await readYamlNotes(vault, file, yaml);
+  const notes = await readYamlNotes(vault, file, yaml, readContent);
   return notes.find((note) => note.id === noteId) ?? null;
 }
 

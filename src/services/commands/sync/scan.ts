@@ -1,6 +1,6 @@
 import type { TFile } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
+import type { DeckImportSnapshot } from "src/conf/settings";
 import {
   classifyNoteLifecycle,
   resolveDeletedFile,
@@ -10,7 +10,7 @@ import {
   type NoteLifecycleRecord,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
-import { decisionActFor, isInScope } from "src/services/notes/decision-table";
+import { syncActFor } from "src/services/commands/sync/decisions";
 import {
   buildPushedNote,
   newestSide,
@@ -25,20 +25,21 @@ import {
 } from "src/services/notes/content-hash";
 import type { NotePack } from "src/services/notes/packs";
 import type { YamlNote } from "src/services/notes/document";
-import { forgetRecord } from "src/services/commands/sync-apply";
-import type { SyncDeckReport } from "src/services/commands/sync-report";
-import type { SyncScope } from "src/services/commands/sync-scope";
+import type { SyncDeckReport } from "src/services/commands/sync/report";
+import type { SyncScope } from "src/services/commands/sync/scope";
 
 export type { SyncScope };
 
 export interface SyncContext extends SyncScope {
+  ledger: Record<number, NoteLifecycleRecord>;
   pushes: PushedNote[];
 }
 
 export type PresentStep = "import" | "push" | "upToDate";
 
-export function isNoteTracked(settings: ISettings, noteId: number): boolean {
-  return settings.noteLifecycle[noteId] !== undefined;
+export interface PlannedEnrollment {
+  noteId: number;
+  record: NoteLifecycleRecord;
 }
 
 function isVaultNewer(
@@ -58,15 +59,14 @@ async function ankiSideHash(
   return ankiContentHash(note, mapping);
 }
 
-export async function enrollLinkedNote(
-  settings: ISettings,
+export async function enrollmentFor(
   snapshot: DeckImportSnapshot,
   note: AnkiNoteInfo,
   block: YamlNote,
-): Promise<void> {
+): Promise<NoteLifecycleRecord> {
   const fromAnki = await ankiSideHash(snapshot, note);
   const fromVault = await blockContentHash(block);
-  settings.noteLifecycle[note.noteId] = syncedCleanRecord(
+  return syncedCleanRecord(
     note.mod ?? 0,
     fromAnki === fromVault ? fromVault : fromAnki,
     Date.now(),
@@ -74,15 +74,10 @@ export async function enrollLinkedNote(
 }
 
 export function decideMissingFile(
-  settings: ISettings,
   note: AnkiNoteInfo,
   record: NoteLifecycleRecord | undefined,
 ): "RESURRECT" | "PURGE" {
-  const outcome = resolveDeletedFile(note.mod, record?.deletedAt);
-  if (outcome === "PURGE") {
-    forgetRecord(settings, note.noteId);
-  }
-  return outcome;
+  return resolveDeletedFile(note.mod, record?.deletedAt);
 }
 
 async function presentStatus(
@@ -98,6 +93,37 @@ async function presentStatus(
   return classifyNoteLifecycle({ anki: note, block: blockInput, record });
 }
 
+function shouldPush(
+  note: AnkiNoteInfo,
+  file: TFile,
+  act: NoteLifecycleEvent,
+): boolean {
+  return act === "PUSH" || isVaultNewer(note, file, act);
+}
+
+async function pushStep(
+  context: SyncContext,
+  note: AnkiNoteInfo,
+  block: YamlNote,
+  file: TFile,
+  pack: NotePack,
+): Promise<PresentStep> {
+  context.pushes.push(
+    await buildPushedNote(
+      context.vault,
+      {
+        block,
+        deckName: resolveDeckName(context.deckIndex, deckForPath(file.path)),
+        file,
+      },
+      pack,
+      note,
+      context.mediaAllocator,
+    ),
+  );
+  return "push";
+}
+
 export async function stepForPresentNote(
   context: SyncContext,
   note: AnkiNoteInfo,
@@ -105,33 +131,16 @@ export async function stepForPresentNote(
   file: TFile,
   pack: NotePack,
 ): Promise<PresentStep> {
-  const record = context.settings.noteLifecycle[note.noteId];
+  const record = context.ledger[note.noteId];
   const status = await presentStatus(note, block, record);
   if (status === "synced.clean") {
     return "upToDate";
   }
-  const act = decisionActFor("sync", status);
-  if (!isInScope(act)) {
-    throw new Error(`Sync cannot handle ${status}`);
-  }
+  const act = syncActFor(status);
   transitionNoteLifecycle(status, act);
-  if (act === "PUSH" || isVaultNewer(note, file, act)) {
-    context.pushes.push(
-      await buildPushedNote(
-        context.vault,
-        {
-          block,
-          deckName: resolveDeckName(context.deckIndex, deckForPath(file.path)),
-          file,
-        },
-        pack,
-        note,
-        context.mediaAllocator,
-      ),
-    );
-    return "push";
-  }
-  return "import";
+  return shouldPush(note, file, act)
+    ? pushStep(context, note, block, file, pack)
+    : "import";
 }
 
 export function collectStep(

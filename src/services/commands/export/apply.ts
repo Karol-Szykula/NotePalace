@@ -8,8 +8,8 @@ import type { YamlEngine } from "src/services/yaml-engine";
 import type {
   ExportPlan,
   IdAssignment,
-} from "src/services/commands/export-plan";
-import { plannedNotes } from "src/services/commands/export-plan";
+} from "src/services/commands/export/plan";
+import { plannedNotes } from "src/services/commands/export/plan";
 
 async function ensurePlannedDecks(anki: Anki, plan: ExportPlan): Promise<void> {
   const knownNames = await anki.getDeckNames();

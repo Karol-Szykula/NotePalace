@@ -13,7 +13,7 @@ import {
 } from "src/gui/note-transfer-wizard/import/import-wizard-pages";
 import type { WizardPage } from "@shared/components";
 import type { WizardScope } from "@shared/utils/active-note-scope";
-import type { ImportExecutionReport } from "src/services/commands/import-deck";
+import type { ImportExecutionReport } from "src/services/commands/import/deck";
 
 interface ImportFieldMappings {
   readonly fieldMappings: Record<string, FieldMap>;

@@ -5,19 +5,19 @@ import { recordSyncedBaselines } from "src/services/commands/push";
 import {
   classifyVaultBlock,
   scanVaultBlocks,
-} from "src/services/commands/export-scan";
-import { planExport } from "src/services/commands/export-plan";
+} from "src/services/commands/export/scan";
+import { planExport } from "src/services/commands/export/plan";
 import {
   assurePlannedModels,
   createPlannedNotes,
   pushPlannedNotes,
   uploadPlannedMedia,
   writeBackIds,
-} from "src/services/commands/export-apply";
+} from "src/services/commands/export/apply";
 import type {
   ExportReport,
   ExecuteExportRequest,
-} from "src/services/commands/export-contract";
+} from "src/services/commands/export/contract";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 export { classifyVaultBlock, scanVaultBlocks };

@@ -1,7 +1,7 @@
 import type { Vault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { FieldMapping } from "src/entities/field-mapping";
-import type { ExecuteImportRequest } from "src/services/commands/import-contract";
+import type { ExecuteImportRequest } from "src/services/commands/import/contract";
 import { computeContentHash } from "src/services/notes/content-hash";
 import {
   isInScope,

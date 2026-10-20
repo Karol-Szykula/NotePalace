@@ -14,12 +14,13 @@ import { App, TFile } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import { Anki } from "src/services/anki/anki";
-import { executeExport } from "src/services/commands/export-deck";
-import { executeImport } from "src/services/commands/import-deck";
+import { executeExport } from "src/services/commands/export/deck";
+import { executeImport } from "src/services/commands/import/deck";
 import { collectVaultNoteIndex } from "src/services/vault/vault";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { ankiResponder } from "../../../helpers/anki-responder";
 import { createSettings } from "../../../helpers/settings";
+import { vaultWith } from "../../../helpers/vault-with";
 import { jsonEngine } from "../../../helpers/json-engine";
 
 AnkiConnectMock.install();
@@ -51,11 +52,6 @@ function ankiNote(noteId: number): AnkiNoteInfo {
     },
     tags: [],
   };
-}
-
-function vaultWith(files: Record<string, string>): ObsidianVault {
-  const app = App.createConfigured__({ files });
-  return app.vault as unknown as ObsidianVault;
 }
 
 function actions(): string[] {

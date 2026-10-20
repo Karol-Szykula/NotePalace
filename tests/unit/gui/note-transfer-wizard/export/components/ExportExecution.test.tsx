@@ -14,7 +14,7 @@ import {
   createdPattern,
   messagePattern,
 } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
-import type { ExportReport } from "src/services/commands/export-deck";
+import type { ExportReport } from "src/services/commands/export/deck";
 import { createSettings } from "../../../../../helpers/settings";
 import { ankiResponder } from "../../../../../helpers/anki-responder";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";

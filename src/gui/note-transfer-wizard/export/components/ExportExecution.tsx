@@ -8,7 +8,7 @@ import type { ISettings } from "src/conf/settings";
 import {
   executeExport,
   type ExportReport,
-} from "src/services/commands/export-deck";
+} from "src/services/commands/export/deck";
 import { commonWizardClasses } from "@shared/classes";
 
 export interface ExportExecutionProps {

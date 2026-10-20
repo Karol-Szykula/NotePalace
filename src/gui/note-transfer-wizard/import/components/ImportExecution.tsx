@@ -13,7 +13,7 @@ import type { VaultNoteIndex } from "src/services/vault/vault";
 import {
   executeImport,
   type ImportExecutionReport,
-} from "src/services/commands/import-deck";
+} from "src/services/commands/import/deck";
 import { fetchNotesByIds } from "src/services/anki/read";
 import { commonWizardClasses } from "../../shared/classes";
 
