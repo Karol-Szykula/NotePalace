@@ -14,7 +14,12 @@ import { App, TFile } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import { Anki } from "src/services/anki/anki";
-import { executeExport } from "src/services/commands/export/deck";
+import {
+  applyExportPlan,
+  executeExport,
+  scanVaultBlocks,
+} from "src/services/commands/export/deck";
+import { planExport } from "src/services/commands/export/plan";
 import { executeImport } from "src/services/commands/import/deck";
 import { collectVaultNoteIndex } from "src/services/vault/vault";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
@@ -175,6 +180,67 @@ describe("the export command stays inside its confinement", () => {
     }
     const content = await vault.read(file);
     expect(content).toMatch(/"id":\s*\d+/);
+  });
+
+  test("given a linked block without a record when exported then enrolls it without writing a note", async () => {
+    // given
+    const noteId = 1_600_001;
+    const linkedBlock = `\`\`\`note-form\n${JSON.stringify({
+      back: "4",
+      front: "What is 2+2?",
+      id: noteId,
+      tags: "",
+    })}\n\`\`\``;
+    responder.respondWith({ notes: [ankiNote(noteId)] });
+    const settings = createSettings();
+    const vault = vaultWith({
+      "Languages/What-is-2-2.md": linkedBlock,
+    });
+
+    // when
+    const report = await executeExport(
+      new Anki(),
+      vault,
+      settings,
+      { ignoredDirectories: "", previewStatuses: undefined },
+      jsonEngine,
+    );
+
+    // then
+    expect(report.enrolled).toBe(1);
+    expect(settings.noteLifecycle[noteId]).toMatchObject({
+      lastMod: 500,
+      status: "synced.clean",
+    });
+    expect(actions()).not.toContain("addNotes");
+    expect(actions()).not.toContain("updateNoteFields");
+  });
+
+  test("given a previewed plan when applied then the preview report stays untouched", async () => {
+    // given
+    responder.respondWith();
+    const vault = vaultWith({ "Languages/What-is-2-2.md": vaultOnlyBlock });
+    const settings = createSettings();
+    const scan = await scanVaultBlocks(vault, "", jsonEngine);
+    const plan = await planExport(new Anki(), vault, settings, scan, {
+      ignoredDirectories: "",
+      previewStatuses: undefined,
+    });
+    const plannedCreated = plan.report.created;
+
+    // when
+    const report = await applyExportPlan(
+      new Anki(),
+      vault,
+      settings,
+      plan,
+      jsonEngine,
+    );
+
+    // then
+    expect(report).not.toBe(plan.report);
+    expect(plan.report.created).toBe(plannedCreated);
+    expect(report.created).toBe(1);
   });
 });
 

@@ -1,7 +1,11 @@
-import type { App, Vault } from "obsidian";
-import { basicModelName } from "src/conf/constants";
-import { noteFormLanguage } from "src/conf/constants";
+import type { App, Command, Vault } from "obsidian";
+import {
+  basicModelName,
+  clozeModelName,
+  noteFormLanguage,
+} from "src/conf/constants";
 import { noteShapeFor } from "src/entities/note-shapes";
+import { t } from "src/i18n";
 
 const newFileBaseName = "Untitled";
 
@@ -44,4 +48,33 @@ export async function createNoteFormFile(
   const path = uniqueNoteFormPath(app.vault);
   const file = await app.vault.create(path, noteFormBlock(model));
   await app.workspace.getLeaf().openFile(file);
+}
+
+interface NoteFormCommandHost {
+  addCommand(command: Command): Command;
+  app: App;
+}
+
+export function registerNoteFormCommands(plugin: NoteFormCommandHost): void {
+  plugin.addCommand({
+    id: "insert-note-form",
+    name: t("commandNames.insertNoteForm"),
+    editorCallback: (editor) => {
+      editor.replaceSelection(noteFormBlock());
+    },
+  });
+  plugin.addCommand({
+    id: "new-note-form-file",
+    name: t("commandNames.newNoteFile"),
+    callback: () => {
+      void createNoteFormFile(plugin.app);
+    },
+  });
+  plugin.addCommand({
+    id: "new-cloze-note-file",
+    name: t("commandNames.newClozeNoteFile"),
+    callback: () => {
+      void createNoteFormFile(plugin.app, clozeModelName);
+    },
+  });
 }

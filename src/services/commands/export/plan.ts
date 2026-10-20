@@ -17,7 +17,6 @@ import {
   type SyncedBaseline,
 } from "src/services/commands/push";
 import {
-  syncedCleanRecord,
   transitionNoteLifecycle,
   type NoteLifecycleEvent,
   type NoteLifecycleStatus,
@@ -53,8 +52,15 @@ interface CreateCandidate {
   note: AnkiNote;
 }
 
+interface EnrollmentCandidate {
+  hash: string;
+  location: BlockLocation;
+  noteId: number;
+}
+
 export interface ExportPlan {
   creates: CreateCandidate[];
+  enrollments: EnrollmentCandidate[];
   idWrites: IdAssignment[];
   pushes: PushedNote[];
   report: ExportReport;
@@ -116,21 +122,18 @@ function countSkip(report: ExportReport, status: NoteLifecycleStatus): void {
   }
 }
 
-async function enrollLinkedBlock(
-  settings: ISettings,
+async function enrollmentFor(
   location: BlockLocation,
   anki: AnkiNoteInfo,
   pack: NotePack,
-  report: ExportReport,
-): Promise<void> {
+): Promise<EnrollmentCandidate> {
   const fromAnki = await ankiContentHash(anki, pack.mapping);
   const fromVault = await blockContentHash(location.block);
-  settings.noteLifecycle[anki.noteId] = syncedCleanRecord(
-    anki.mod ?? 0,
-    fromAnki === fromVault ? fromVault : fromAnki,
-    Date.now(),
-  );
-  report.enrolled += 1;
+  return {
+    hash: fromAnki === fromVault ? fromVault : fromAnki,
+    location,
+    noteId: anki.noteId,
+  };
 }
 
 function isBlockDeselected(
@@ -219,13 +222,8 @@ async function applyBlockDecision(
 ): Promise<void> {
   const { act, anki, pack } = action;
   if (act === "ENROLL" && anki !== undefined) {
-    await enrollLinkedBlock(
-      context.settings,
-      location,
-      anki,
-      pack,
-      plan.report,
-    );
+    plan.enrollments.push(await enrollmentFor(location, anki, pack));
+    plan.report.enrolled += 1;
     return;
   }
   if (act === "CHECK") {
@@ -268,6 +266,7 @@ export async function planExport(
 ): Promise<ExportPlan> {
   const plan: ExportPlan = {
     creates: [],
+    enrollments: [],
     idWrites: [],
     pushes: [],
     report: emptyExportReport(),
@@ -284,8 +283,10 @@ export async function planExport(
     await planBlock(context, location, plan, request);
     request.onProgress?.(index + 1, scan.locations.length);
   }
+  plan.report.created = plan.creates.length;
   plan.report.mediaFiles = mediaFileCount(plannedNotes(plan));
   plan.report.skippedUnreadable = scan.unreadable;
+  plan.report.updated = plan.pushes.length;
   return plan;
 }
 

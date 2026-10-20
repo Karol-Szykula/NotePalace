@@ -16,7 +16,6 @@ import {
 } from "src/gui/note-transfer-wizard/shared/utils/active-note-scope";
 import { existingDeckName } from "src/services/vault/paths";
 import {
-  clozeModelName,
   notepalaceIcon,
   noteFormLanguage,
   noticeTimeout,
@@ -32,7 +31,11 @@ import {
   createImportCliHandler,
   importCliFlags,
 } from "src/services/commands/import/cli";
-import { createNoteFormFile, noteFormBlock } from "src/gui/note-form/commands";
+import {
+  createExportCliHandler,
+  exportCliFlags,
+} from "src/services/commands/export/cli";
+import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import {
   forgetRecordsWithoutFiles,
   formatPurgeLedgerReport,
@@ -55,10 +58,11 @@ export default class NotePalace extends Plugin {
     this.registerImportCommand();
     this.registerImportCli();
     this.registerExportCommand();
+    this.registerExportCli();
     this.registerSyncCommand();
     this.registerSyncCli();
     this.registerPurgeLedgerCommand();
-    this.registerNoteFormCommands();
+    registerNoteFormCommands(this);
     this.startAnkiStatusPolling(anki, this.addStatusBarItem());
   }
 
@@ -163,6 +167,20 @@ export default class NotePalace extends Plugin {
         void this.openExportWizard();
       },
     });
+  }
+
+  private registerExportCli(): void {
+    this.registerCliHandler(
+      "notepalace:export",
+      t("cli.export.description"),
+      exportCliFlags(),
+      createExportCliHandler({
+        anki: new Anki(),
+        save: () => this.saveData(this.settings),
+        settings: this.settings,
+        vault: this.app.vault,
+      }),
+    );
   }
 
   private async openExportWizard(): Promise<void> {
@@ -278,30 +296,6 @@ export default class NotePalace extends Plugin {
         noticeTimeout,
       );
     }
-  }
-
-  private registerNoteFormCommands(): void {
-    this.addCommand({
-      id: "insert-note-form",
-      name: t("commandNames.insertNoteForm"),
-      editorCallback: (editor) => {
-        editor.replaceSelection(noteFormBlock());
-      },
-    });
-    this.addCommand({
-      id: "new-note-form-file",
-      name: t("commandNames.newNoteFile"),
-      callback: () => {
-        void createNoteFormFile(this.app);
-      },
-    });
-    this.addCommand({
-      id: "new-cloze-note-file",
-      name: t("commandNames.newClozeNoteFile"),
-      callback: () => {
-        void createNoteFormFile(this.app, clozeModelName);
-      },
-    });
   }
 
   private startAnkiStatusPolling(anki: Anki, statusBar: HTMLElement): void {

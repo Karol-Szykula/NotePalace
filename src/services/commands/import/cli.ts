@@ -2,6 +2,16 @@ import type { CliData, CliFlags, CliHandler, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import { plural, t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
+import {
+  dryRunFlag,
+  forceFlag,
+  formatFlag,
+  isDryRun,
+  isForce,
+  jsonOutput,
+  requestedFormat,
+  type OutputFormat,
+} from "src/services/commands/cli";
 import { completeImport } from "src/services/commands/import/complete";
 import type {
   ExecuteImportRequest,
@@ -13,14 +23,7 @@ import { formatImportReport } from "src/services/commands/import/report";
 import { buildImportRequest } from "src/services/commands/import/request";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
-const defaultFormat = "text";
 const deckFlag = "deck";
-const dryRunFlag = "dry-run";
-const forceFlag = "force";
-const formatFlag = "format";
-const jsonIndent = 2;
-
-type OutputFormat = "json" | "text";
 
 export interface ImportCliDeps {
   anki: Anki;
@@ -44,38 +47,12 @@ interface ImportPlanOutput {
   targetFolder: string;
 }
 
-function requestedFormat(params: CliData): OutputFormat {
-  const format = params[formatFlag] ?? defaultFormat;
-  if (format !== "text" && format !== "json") {
-    throw new Error(t("cli.import.invalidFormat", { format }));
-  }
-  return format;
-}
-
-function isDryRun(params: CliData): boolean {
-  return params[dryRunFlag] === "true";
-}
-
-function isForce(params: CliData): boolean {
-  return params[forceFlag] === "true";
-}
-
 function requiredDeckName(params: CliData): string {
   const value = params[deckFlag];
   if (value === undefined || value === "" || value === "true") {
     throw new Error(t("cli.import.deckMissing"));
   }
   return value;
-}
-
-function mapAwareReplacer(_key: string, item: unknown): unknown {
-  return item instanceof Map
-    ? Object.fromEntries(item as Map<string, unknown>)
-    : item;
-}
-
-function jsonOutput(value: unknown): string {
-  return JSON.stringify(value, mapAwareReplacer, jsonIndent);
 }
 
 function folderSummaries(plan: ImportPlan): ImportPlanFolder[] {
@@ -219,7 +196,7 @@ function requestOptions(params: CliData): {
 export function createImportCliHandler(deps: ImportCliDeps): CliHandler {
   const yaml = deps.yaml ?? obsidianYamlEngine;
   return async (params) => {
-    const format = requestedFormat(params);
+    const format = requestedFormat(params, "cli.import.invalidFormat");
     const options = requestOptions(params);
     const request = await buildImportRequest(
       deps.anki,
