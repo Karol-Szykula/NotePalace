@@ -3,17 +3,17 @@ import { t } from "src/i18n";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { Anki } from "src/services/anki/anki";
 import { fetchNotesByIdMap } from "src/services/anki/read";
-import {
-  classifyVaultBlock,
-  scanVaultBlocks,
-} from "src/services/commands/export/deck";
+import { scanVaultBlocks } from "src/services/commands/export/deck";
 import {
   decisionActFor,
   syncDecisionFor,
 } from "src/services/notes/decision-table";
 import type { SyncDecisionRow } from "src/services/notes/decision-table";
 import type { YamlNote } from "src/services/notes/document";
-import { notePreviewStatusFor } from "src/services/notes/lifecycle";
+import {
+  classifyVaultBlock,
+  notePreviewStatusFor,
+} from "src/services/notes/lifecycle";
 import type {
   NoteLifecycleEvent,
   NoteLifecycleRecord,

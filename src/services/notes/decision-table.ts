@@ -381,6 +381,14 @@ export function decisionActFor(
   return row.act;
 }
 
+export function syncActFor(status: NoteLifecycleStatus): NoteLifecycleEvent {
+  const act = decisionActFor("sync", status);
+  if (!isInScope(act)) {
+    throw new Error(`Sync cannot handle ${status}`);
+  }
+  return act;
+}
+
 interface ResolvedCommandDecision {
   readonly act: SyncDecisionAct;
   readonly forcedFromOutOfScope: boolean;

@@ -5,7 +5,10 @@ import { t } from "src/i18n";
 import { CliError } from "src/services/commands/cli";
 import type { Anki } from "src/services/anki/anki";
 import { fetchDeckNotes } from "src/services/anki/read";
-import type { ExecuteImportRequest } from "src/services/commands/import/contract";
+import {
+  buildImportExecutionRequest,
+  type ExecuteImportRequest,
+} from "src/services/commands/import/contract";
 import {
   deckModelsFor,
   initialFieldMappingsFor,
@@ -51,7 +54,7 @@ export async function buildImportRequest(
     fetchDeckNotes(anki, deckName),
     collectVaultNoteIndex(vault),
   ]);
-  return {
+  return buildImportExecutionRequest({
     ankiWinsNoteIds: options.force ? notes.map((note) => note.noteId) : [],
     decisions: decisionsFor(notes),
     deckName,
@@ -61,8 +64,7 @@ export async function buildImportRequest(
     ),
     noteLifecycle: settings.noteLifecycle,
     notes,
-    previewStatuses: undefined,
     targetFolder: "",
     vaultNoteIndex,
-  };
+  });
 }

@@ -11,6 +11,7 @@ export {
   type NotePreviewStatus,
 } from "./lifecycle-preview";
 export {
+  recordImportedHashes,
   syncedCleanRecord,
   type NoteLifecycleRecord,
 } from "./lifecycle-records";

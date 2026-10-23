@@ -1,21 +1,20 @@
 import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
+import { fetchNotesByIds } from "src/services/anki/read";
 import {
   classifyNoteLifecycle,
   transitionNoteLifecycle,
   type NoteLifecycleRecord,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
-import { syncActFor } from "src/services/commands/sync/decisions";
+import { syncActFor } from "src/services/notes/decision-table";
 import type { YamlEngine } from "src/services/yaml-engine";
 import type { SyncScope } from "src/services/commands/sync/scope";
 import {
   fileHasNoteFence,
   removeNoteFromFile,
 } from "src/services/commands/sync/note-fence";
-
-const notesInfoChunkSize = 50;
 
 export interface PlannedDeletion {
   noteId: number;
@@ -48,14 +47,8 @@ async function notesLiveInAnki(
   anki: Anki,
   noteIds: readonly number[],
 ): Promise<number[]> {
-  const live: number[] = [];
-  for (let index = 0; index < noteIds.length; index += notesInfoChunkSize) {
-    const chunk = await anki.getNotes(
-      noteIds.slice(index, index + notesInfoChunkSize),
-    );
-    live.push(...chunk.map((note) => note.noteId));
-  }
-  return live;
+  const notes = await fetchNotesByIds(anki, [...noteIds]);
+  return notes.map((note) => note.noteId);
 }
 
 async function liveNoteIds(

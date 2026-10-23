@@ -45,6 +45,23 @@ export interface ExecuteImportRequest {
   vaultNoteIndex?: VaultNoteIndex | undefined;
 }
 
+export interface ImportRequestFields {
+  ankiWinsNoteIds: number[];
+  decisions: Record<number, boolean>;
+  deckName: string;
+  fieldMappings: Record<string, FieldMapping>;
+  noteLifecycle: Record<number, NoteLifecycleRecord>;
+  notes: AnkiNoteInfo[];
+  targetFolder: string;
+  vaultNoteIndex: VaultNoteIndex;
+}
+
+export function buildImportExecutionRequest(
+  fields: ImportRequestFields,
+): ExecuteImportRequest {
+  return { ...fields, previewStatuses: undefined };
+}
+
 export interface ImportExecutionReport {
   cancelled: boolean;
   changedSincePreview: number;

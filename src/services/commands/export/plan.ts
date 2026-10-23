@@ -3,10 +3,7 @@ import type { ISettings } from "src/conf/settings";
 import type { AnkiNote, AnkiNoteInfo } from "src/entities/anki-note";
 import type { Anki } from "src/services/anki/anki";
 import { fetchNotesByIdMap } from "src/services/anki/read";
-import {
-  ankiContentHash,
-  blockContentHash,
-} from "src/services/notes/content-hash";
+import { syncedContentHash } from "src/services/notes/content-hash";
 import {
   buildCreatedNote,
   buildPushedNote,
@@ -32,10 +29,8 @@ import type {
   BlockLocation,
   BlockScan,
 } from "src/services/commands/export/scan";
-import {
-  classifyVaultBlock,
-  indexedBlockIds,
-} from "src/services/commands/export/scan";
+import { indexedBlockIds } from "src/services/commands/export/scan";
+import { classifyVaultBlock } from "src/services/notes/lifecycle-classify";
 import type {
   ExportReport,
   ExecuteExportRequest,
@@ -118,10 +113,8 @@ async function enrollmentFor(
   anki: AnkiNoteInfo,
   pack: NotePack,
 ): Promise<EnrollmentCandidate> {
-  const fromAnki = await ankiContentHash(anki, pack.mapping);
-  const fromVault = await blockContentHash(location.block);
   return {
-    hash: fromAnki === fromVault ? fromVault : fromAnki,
+    hash: await syncedContentHash(anki, pack.mapping, location.block),
     location,
     noteId: anki.noteId,
   };
