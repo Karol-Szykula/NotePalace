@@ -7,6 +7,16 @@ import type { YamlNote } from "src/services/notes/document";
 
 export type VaultNoteIndex = Map<number, string>;
 
+interface VaultNoteFiles {
+  ignored: TFile[];
+  tracked: TFile[];
+}
+
+export interface VaultNoteIndexes {
+  ignored: VaultNoteIndex;
+  tracked: VaultNoteIndex;
+}
+
 export const defaultDeckName = "Default";
 
 export function isIgnoredPath(
@@ -75,18 +85,55 @@ export function extractFileNoteIndex(
   }
 }
 
+export function noteFilesInVault(
+  vault: Vault,
+  ignoredDirectories: string,
+): VaultNoteFiles {
+  const files: VaultNoteFiles = { ignored: [], tracked: [] };
+  for (const file of vault.getMarkdownFiles()) {
+    if (isIgnoredPath(file.path, ignoredDirectories)) {
+      files.ignored.push(file);
+    } else {
+      files.tracked.push(file);
+    }
+  }
+  return files;
+}
+
+async function collectNoteIndex(
+  files: readonly TFile[],
+  readContent: (file: TFile) => Promise<string>,
+): Promise<VaultNoteIndex> {
+  const vaultNoteIndex: VaultNoteIndex = new Map<number, string>();
+  for (const file of files) {
+    extractFileNoteIndex(await readContent(file), file.path, vaultNoteIndex);
+  }
+  return vaultNoteIndex;
+}
+
 export async function collectVaultNoteIndex(
   vault: Vault,
+  ignoredDirectories: string,
   readContent: (file: TFile) => Promise<string> = (file) =>
     vault.cachedRead(file),
 ): Promise<VaultNoteIndex> {
-  const vaultNoteIndex: VaultNoteIndex = new Map<number, string>();
-  const files: TFile[] = vault.getMarkdownFiles();
-  for (const file of files) {
-    const content = await readContent(file);
-    extractFileNoteIndex(content, file.path, vaultNoteIndex);
-  }
-  return vaultNoteIndex;
+  return collectNoteIndex(
+    noteFilesInVault(vault, ignoredDirectories).tracked,
+    readContent,
+  );
+}
+
+export async function collectVaultNoteIndexes(
+  vault: Vault,
+  ignoredDirectories: string,
+  readContent: (file: TFile) => Promise<string> = (file) =>
+    vault.cachedRead(file),
+): Promise<VaultNoteIndexes> {
+  const files = noteFilesInVault(vault, ignoredDirectories);
+  return {
+    ignored: await collectNoteIndex(files.ignored, readContent),
+    tracked: await collectNoteIndex(files.tracked, readContent),
+  };
 }
 
 export async function findVaultNoteBlock(

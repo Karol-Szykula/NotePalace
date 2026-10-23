@@ -174,7 +174,10 @@ export function useVaultNoteIndexLoader(
 
   const loadVaultNoteIndex = (): (() => void) =>
     startAsyncLoad(async (isLive) => {
-      const known = await collectVaultNoteIndex(vault);
+      const known = await collectVaultNoteIndex(
+        vault,
+        settings.ignoredDirectories,
+      );
       if (isLive()) {
         setVaultNoteIndex(known);
       }

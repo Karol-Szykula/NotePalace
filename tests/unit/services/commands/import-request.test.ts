@@ -107,6 +107,25 @@ describe("buildImportRequest", () => {
     expect(modify).not.toHaveBeenCalled();
   });
 
+  test("given a block in an ignored directory when built then the vault index omits it", async () => {
+    // given
+    const ignoredId = 101;
+    const vault = vaultWith({
+      "Archive/Question-101.md": noteBlock(ignoredId),
+    });
+    const settings = createSettings({ ignoredDirectories: "Archive" });
+    respondWithDeck([basicNote(ignoredId)]);
+
+    // when
+    const request = await buildImportRequest(new Anki(), vault, settings, {
+      deckName,
+      force: false,
+    });
+
+    // then
+    expect(request.vaultNoteIndex?.has(ignoredId)).toBe(false);
+  });
+
   test("given force when built then marks every note as an Anki win", async () => {
     // given
     respondWithDeck([basicNote(101), basicNote(102)]);

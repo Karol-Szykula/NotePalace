@@ -8,6 +8,7 @@ import { App } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import {
   collectVaultNoteIndex,
+  collectVaultNoteIndexes,
   deckForPath,
   ensureFolderExists,
   extractFileNoteIndex,
@@ -120,6 +121,7 @@ describe("collectVaultNoteIndex", () => {
     // when
     const vaultNoteIndex = await collectVaultNoteIndex(
       app.vault as unknown as ObsidianVault,
+      "",
     );
 
     // then
@@ -129,6 +131,53 @@ describe("collectVaultNoteIndex", () => {
         [nestedNoteId, nestedNoteFileName],
       ]),
     );
+  });
+
+  test("given a block in an ignored directory when scanned then it is absent", async () => {
+    // given
+    const trackedId = 3333333333333;
+    const ignoredId = 4444444444444;
+    const trackedPath = "Languages/Tracked.md";
+    const ignoredPath = "Archive/Ignored.md";
+    const app = App.createConfigured__({
+      files: {
+        [trackedPath]: `\`\`\`note-form\nfront: Q\nid: ${trackedId}\n\`\`\`\n`,
+        [ignoredPath]: `\`\`\`note-form\nfront: A\nid: ${ignoredId}\n\`\`\`\n`,
+      },
+    });
+
+    // when
+    const vaultNoteIndex = await collectVaultNoteIndex(
+      app.vault as unknown as ObsidianVault,
+      "Archive",
+    );
+
+    // then
+    expect(vaultNoteIndex).toEqual(new Map([[trackedId, trackedPath]]));
+  });
+
+  test("given tracked and ignored blocks when both indexes are collected then each id stays in its own index", async () => {
+    // given
+    const trackedId = 5555555555555;
+    const ignoredId = 6666666666666;
+    const trackedPath = "Languages/Tracked.md";
+    const ignoredPath = "Archive/Ignored.md";
+    const app = App.createConfigured__({
+      files: {
+        [trackedPath]: `\`\`\`note-form\nfront: Q\nid: ${trackedId}\n\`\`\`\n`,
+        [ignoredPath]: `\`\`\`note-form\nfront: A\nid: ${ignoredId}\n\`\`\`\n`,
+      },
+    });
+
+    // when
+    const indexes = await collectVaultNoteIndexes(
+      app.vault as unknown as ObsidianVault,
+      "Archive",
+    );
+
+    // then
+    expect(indexes.tracked.get(trackedId)).toBe(trackedPath);
+    expect(indexes.ignored.get(ignoredId)).toBe(ignoredPath);
   });
 });
 

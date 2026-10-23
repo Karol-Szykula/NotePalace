@@ -72,7 +72,7 @@ async function importOneNote(note: AnkiNoteInfo): Promise<ObsidianVault> {
       noteLifecycle: {},
       notes: [note],
       targetFolder: "",
-      vaultNoteIndex: await collectVaultNoteIndex(vault),
+      vaultNoteIndex: await collectVaultNoteIndex(vault, ""),
       previewStatuses: undefined,
     },
     jsonEngine,

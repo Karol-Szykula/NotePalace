@@ -4,7 +4,7 @@ import type { Anki } from "src/services/anki/anki";
 import { cachedPackResolver, type NotePack } from "src/services/notes/packs";
 import { deckNameIndex, type DeckNameIndex } from "src/services/vault/paths";
 import {
-  collectVaultNoteIndex,
+  collectVaultNoteIndexes,
   type VaultNoteIndex,
 } from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
@@ -17,6 +17,7 @@ export interface SyncScope {
   anki: Anki;
   contentReader?: ((file: TFile) => Promise<string>) | undefined;
   deckIndex: DeckNameIndex;
+  ignoredIndex: VaultNoteIndex;
   index: VaultNoteIndex;
   mediaAllocator: MediaNameAllocator;
   packFor: (modelName: string) => Promise<NotePack | undefined>;
@@ -34,18 +35,27 @@ export interface SyncApplyScope {
 
 export type SyncScopeDeps = Omit<
   SyncScope,
-  "deckIndex" | "index" | "mediaAllocator" | "packFor"
+  "deckIndex" | "ignoredIndex" | "index" | "mediaAllocator" | "packFor"
 >;
 
+export function isNoteIgnored(scope: SyncScope, noteId: number): boolean {
+  return !scope.index.has(noteId) && scope.ignoredIndex.has(noteId);
+}
+
 export async function createSyncScope(deps: SyncScopeDeps): Promise<SyncScope> {
-  const [deckNames, index] = await Promise.all([
+  const [deckNames, indexes] = await Promise.all([
     deps.anki.getDeckNames(),
-    collectVaultNoteIndex(deps.vault, deps.contentReader),
+    collectVaultNoteIndexes(
+      deps.vault,
+      deps.settings.ignoredDirectories,
+      deps.contentReader,
+    ),
   ]);
   return {
     ...deps,
     deckIndex: deckNameIndex(deckNames),
-    index,
+    ignoredIndex: indexes.ignored,
+    index: indexes.tracked,
     mediaAllocator: mediaNameAllocator(),
     packFor: cachedPackResolver(deps.vault),
   };

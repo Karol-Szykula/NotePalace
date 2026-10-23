@@ -8,6 +8,7 @@ import {
   serializeYamlNote,
   type YamlNote,
 } from "src/services/notes/document";
+import { noteFilesInVault } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 const fillAttempts = 3;
@@ -89,7 +90,8 @@ export async function planBlockIdFills(
     return [];
   }
   const fills: BlockIdFill[] = [];
-  for (const file of vault.getMarkdownFiles()) {
+  const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
+  for (const file of files) {
     const content = await vault.read(file);
     const assignments = await assignmentsInContent(content, yaml, candidates);
     if (assignments.length > 0) {
