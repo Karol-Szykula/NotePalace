@@ -161,3 +161,15 @@ export async function packForModel(
 ): Promise<NotePack | undefined> {
   return builtInPackFor(modelName) ?? (await loadPack(vault, modelName));
 }
+
+export function cachedPackResolver(
+  vault: Vault,
+): (modelName: string) => Promise<NotePack | undefined> {
+  const cache = new Map<string, NotePack | undefined>();
+  return async (modelName) => {
+    if (!cache.has(modelName)) {
+      cache.set(modelName, await packForModel(vault, modelName));
+    }
+    return cache.get(modelName);
+  };
+}

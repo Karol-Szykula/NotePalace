@@ -9,16 +9,18 @@ import type {
 } from "src/services/commands/import/contract";
 import { computeContentHash } from "src/services/notes/content-hash";
 import {
-  isInScope,
-  resolveCommandDecision,
-} from "src/services/notes/decision-table";
+  accountDecision,
+  IMPORT_SKIP_BUCKETS,
+  type DecisionSkipReason,
+} from "src/services/notes/decision-accounting";
+import { isInScope } from "src/services/notes/decision-table";
 import { buildYamlNoteFields } from "src/services/notes/fields";
 import {
   classifyNoteLifecycle,
   transitionNoteLifecycle,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
-import { packForModel, type NotePack } from "src/services/notes/packs";
+import { cachedPackResolver } from "src/services/notes/packs";
 import { noteMediaFilenames } from "src/services/notes/text";
 import {
   predictedImportReport,
@@ -77,31 +79,18 @@ function workingNotesFor(
   return { notes, vanished };
 }
 
-type PackResolver = (note: AnkiNoteInfo) => Promise<NotePack | undefined>;
-
 type MappingAvailability = (note: AnkiNoteInfo) => Promise<boolean>;
-
-function packResolver(vault: Vault): PackResolver {
-  const cache = new Map<string, NotePack | undefined>();
-  return async (note) => {
-    const modelName = note.modelName ?? "Unknown";
-    if (!cache.has(modelName)) {
-      cache.set(modelName, await packForModel(vault, modelName));
-    }
-    return cache.get(modelName);
-  };
-}
 
 function mappingAvailability(
   vault: Vault,
   request: ExecuteImportRequest,
 ): MappingAvailability {
-  const packFor = packResolver(vault);
+  const packFor = cachedPackResolver(vault);
   return async (note) => {
     const modelName = note.modelName ?? "Unknown";
     const mapping = request.fieldMappings[modelName];
     if (mapping === undefined) {
-      return (await packFor(note)) !== undefined;
+      return (await packFor(modelName)) !== undefined;
     }
     return buildYamlNoteFields(note, mapping) !== null;
   };
@@ -153,15 +142,15 @@ async function statusForImport(
   };
 }
 
-function countAsLeftToSync(
-  status: NoteLifecycleStatus,
+function countSkipReason(
   decision: ImportDecision,
+  reason: DecisionSkipReason | undefined,
 ): void {
-  if (status === "ankiOnly.fileDeleted") {
+  if (reason === "deletedOnOtherSide") {
     decision.skippedLeftToSync += 1;
     return;
   }
-  if (status === "synced.vaultNewer" || status === "synced.diverged") {
+  if (reason === "newerOnOtherSide") {
     decision.skippedNewerInVault += 1;
   }
 }
@@ -172,7 +161,6 @@ async function importDecision(
   vault: Vault,
   yaml: YamlEngine,
 ): Promise<ImportDecision> {
-  const forcedNoteIds = request.ankiWinsNoteIds ?? [];
   const decision: ImportDecision = {
     changedSincePreview: 0,
     created: 0,
@@ -189,22 +177,23 @@ async function importDecision(
       note,
       yaml,
     );
-    const previewStatus = request.previewStatuses?.[note.noteId];
-    if (previewStatus !== undefined && previewStatus !== status) {
+    const account = accountDecision({
+      command: "import",
+      forcedNoteIds: request.ankiWinsNoteIds,
+      id: note.noteId,
+      previewStatus: request.previewStatuses?.[note.noteId],
+      skipBuckets: IMPORT_SKIP_BUCKETS,
+      status,
+    });
+    if (account.changedSincePreview) {
       decision.changedSincePreview += 1;
     }
-    const resolved = resolveCommandDecision(
-      "import",
-      status,
-      forcedNoteIds,
-      note.noteId,
-    );
-    if (!isInScope(resolved.act)) {
-      countAsLeftToSync(status, decision);
+    if (!isInScope(account.act)) {
+      countSkipReason(decision, account.skip);
       continue;
     }
-    transitionNoteLifecycle(status, resolved.act);
-    if (resolved.forcedFromOutOfScope) {
+    transitionNoteLifecycle(status, account.act);
+    if (account.forced) {
       decision.forced += 1;
     }
     if (hasBlock) {

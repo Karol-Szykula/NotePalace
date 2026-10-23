@@ -1,5 +1,6 @@
-import { t, type MessageKey } from "src/i18n";
+import { t } from "src/i18n";
 import type { ExportReport } from "src/services/commands/export/contract";
+import { countPart, reportText } from "src/services/commands/report";
 
 function baseReportParts(report: ExportReport): string[] {
   return [
@@ -10,11 +11,7 @@ function baseReportParts(report: ExportReport): string[] {
   ];
 }
 
-function countPart(count: number, key: MessageKey): string | undefined {
-  return count > 0 ? t(key, { count }) : undefined;
-}
-
-function optionalReportParts(report: ExportReport): string[] {
+function optionalReportParts(report: ExportReport): (string | undefined)[] {
   return [
     countPart(report.unchanged, "report.unchanged"),
     countPart(report.skippedUnmapped, "report.skippedUnmapped"),
@@ -22,10 +19,9 @@ function optionalReportParts(report: ExportReport): string[] {
     countPart(report.skippedForSync, "report.leftToSync"),
     countPart(report.skippedDeleted, "report.skippedDeleted"),
     countPart(report.forced, "report.forced"),
-  ].filter((part): part is string => part !== undefined);
+  ];
 }
 
 export function formatExportReport(report: ExportReport): string {
-  const parts = [...baseReportParts(report), ...optionalReportParts(report)];
-  return `${parts.join(", ")}.`;
+  return reportText(baseReportParts(report), optionalReportParts(report));
 }
