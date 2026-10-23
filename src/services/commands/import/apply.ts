@@ -1,11 +1,15 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
+import type { Anki } from "src/services/anki/anki";
 import type {
   ExecuteImportRequest,
   ImportExecutionReport,
 } from "src/services/commands/import/contract";
-import type { PlannedImport } from "src/services/commands/import/plan";
+import type {
+  ImportPlan,
+  PlannedImport,
+} from "src/services/commands/import/plan";
 import { computeContentHash } from "src/services/notes/content-hash";
 import {
   serializeYamlNote,
@@ -16,6 +20,7 @@ import {
   type YamlNoteFields,
 } from "src/services/notes/fields";
 import {
+  importDeckMedia,
   rewriteMediaReferences,
   type MediaPathMap,
 } from "src/services/vault/media";
@@ -184,7 +189,7 @@ async function writeImportedNotes(
   }
 }
 
-export async function writePlannedFolders(
+async function writePlannedFolders(
   context: ImportWriteContext,
   byFolder: Map<string, PlannedImport[]>,
   total: number,
@@ -194,4 +199,40 @@ export async function writePlannedFolders(
     await ensureFolderExists(context.vault, folder);
     await writeImportedNotes(context, folder, items, progress);
   }
+}
+
+export async function applyImportPlan(
+  anki: Anki,
+  vault: Vault,
+  request: ExecuteImportRequest,
+  plan: ImportPlan,
+  yaml: YamlEngine,
+): Promise<ImportExecutionReport> {
+  const media = await importDeckMedia(
+    anki,
+    vault,
+    request.deckName,
+    plan.media,
+  );
+  plan.report.created = 0;
+  plan.report.overwritten = 0;
+  plan.report.mediaFiles = Object.keys(media.written).length;
+  plan.report.mediaNotImported = media.notImported.length;
+  const total = [...plan.byFolder.values()].reduce(
+    (count, items) => count + items.length,
+    0,
+  );
+  await writePlannedFolders(
+    {
+      importedPaths: media.written,
+      report: plan.report,
+      request,
+      takenPaths: new Set(),
+      vault,
+      yaml,
+    },
+    plan.byFolder,
+    total,
+  );
+  return plan.report;
 }
