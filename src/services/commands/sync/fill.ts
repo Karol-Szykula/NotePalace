@@ -8,7 +8,7 @@ import {
   serializeYamlNote,
   type YamlNote,
 } from "src/services/notes/document";
-import { noteFilesInVault } from "src/services/vault/vault";
+import { extractYamlNoteIds, noteFilesInVault } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 const fillAttempts = 3;
@@ -89,18 +89,30 @@ export async function planBlockIdFills(
   if (candidates.size === 0) {
     return [];
   }
-  const fills: BlockIdFill[] = [];
   const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
+  const contents = new Map<string, string>();
+  const takenIds = new Set<number>();
   for (const file of files) {
     const content = await vault.read(file);
+    contents.set(file.path, content);
+    for (const noteId of extractYamlNoteIds(content)) {
+      takenIds.add(noteId);
+    }
+  }
+  for (const [hash, noteIds] of candidates) {
+    const free = noteIds.filter((noteId) => !takenIds.has(noteId));
+    if (free.length === 0) {
+      candidates.delete(hash);
+    } else {
+      candidates.set(hash, free);
+    }
+  }
+  const fills: BlockIdFill[] = [];
+  for (const [path, content] of contents) {
     const assignments = await assignmentsInContent(content, yaml, candidates);
     if (assignments.length > 0) {
       const preview = await insertAssignedIds(content, yaml, assignments);
-      fills.push({
-        assignments,
-        path: file.path,
-        preview: preview.content,
-      });
+      fills.push({ assignments, path, preview: preview.content });
     }
   }
   return fills;

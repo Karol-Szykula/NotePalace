@@ -95,9 +95,7 @@ const importWriteActs: readonly NoteLifecycleEvent[] = [
   "RESURRECT",
 ];
 
-export function isImportSelectedByDefault(
-  status: NoteLifecycleStatus,
-): boolean {
+function isImportSelectedByDefault(status: NoteLifecycleStatus): boolean {
   return importWriteActs.includes(
     decisionActFor("import", status) as NoteLifecycleEvent,
   );
@@ -117,6 +115,9 @@ function rationaleOutcome(item: ClassifiedNote): string {
 }
 
 function rowRationale(item: ClassifiedNote, isForced: boolean): string {
+  if (item.isDuplicated) {
+    return t("preview.duplicatedRow");
+  }
   return rationaleText(
     isForced,
     ankiWinsStrategy.getForcedOutcome(importRow(item)),
@@ -129,7 +130,7 @@ export function classifiedNoteId(item: ClassifiedNote): number {
 }
 
 export function classifiedDefaultSelected(item: ClassifiedNote): boolean {
-  return isImportSelectedByDefault(item.status);
+  return !item.isDuplicated && isImportSelectedByDefault(item.status);
 }
 
 export function importSearchableText(item: ClassifiedNote): string {
@@ -234,7 +235,9 @@ async function classifyNote(
   vaultNoteIndex: VaultNoteIndex,
   records: Record<number, NoteLifecycleRecord>,
 ): Promise<ClassifiedNote> {
-  const isInVaultIndex = vaultNoteIndex.has(note.noteId);
+  const entry = vaultNoteIndex.get(note.noteId);
+  const isDuplicated = (entry?.occurrences ?? 0) > 1;
+  const isInVaultIndex = entry !== undefined && !isDuplicated;
   const block = isInVaultIndex
     ? await findVaultNoteBlock(vault, vaultNoteIndex, note.noteId)
     : null;
@@ -244,11 +247,12 @@ async function classifyNote(
     record: records[note.noteId],
   });
   return {
+    isDuplicated,
     isInVaultIndex,
     note,
     previewStatus: notePreviewStatusFor(status),
     status,
-    vaultPath: vaultNoteIndex.get(note.noteId),
+    vaultPath: isInVaultIndex ? entry.paths[0] : undefined,
   };
 }
 
@@ -269,6 +273,7 @@ export function countNotesToResurrect(
 ): number {
   return classified.filter(
     (item) =>
+      !item.isDuplicated &&
       !isImportSelectedByDefault(item.status) &&
       !forcedNoteIds[item.note.noteId] &&
       item.previewStatus === "noFile",

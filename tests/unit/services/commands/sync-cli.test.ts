@@ -110,6 +110,8 @@ describe("createSyncCliHandler", () => {
         },
       ],
       deleted: 0,
+      duplicated: 0,
+      duplicates: [],
       enrolled: 0,
       purgedRecords: 0,
     };
@@ -178,9 +180,9 @@ describe("createSyncCliHandler", () => {
       plan.decks[0]?.importRequest?.notes.map((note) => note.noteId),
     ).toEqual([106]);
     expect(plan.decks[0]?.importRequest?.vaultNoteIndex).toEqual({
-      "104": "Languages/Q-104.md",
-      "105": "Languages/Q-105.md",
-      "106": "Languages/Q-106.md",
+      "104": { occurrences: 1, paths: ["Languages/Q-104.md"] },
+      "105": { occurrences: 1, paths: ["Languages/Q-105.md"] },
+      "106": { occurrences: 1, paths: ["Languages/Q-106.md"] },
     });
     expect(plan.report).toMatchObject({ deleted: 1, purgedRecords: 1 });
     expect(modify).not.toHaveBeenCalled();

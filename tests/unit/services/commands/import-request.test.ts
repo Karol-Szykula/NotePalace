@@ -99,9 +99,10 @@ describe("buildImportRequest", () => {
       Basic: { Back: "Back", Front: "Front" },
     });
     expect(request.noteLifecycle).toBe(settings.noteLifecycle);
-    expect(request.vaultNoteIndex?.get(101)).toBe(
-      `${deckName}/Question-101.md`,
-    );
+    expect(request.vaultNoteIndex?.get(101)).toEqual({
+      occurrences: 1,
+      paths: [`${deckName}/Question-101.md`],
+    });
     expect(request.previewStatuses).toBeUndefined();
     expect(create).not.toHaveBeenCalled();
     expect(modify).not.toHaveBeenCalled();

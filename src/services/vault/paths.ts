@@ -112,7 +112,8 @@ export async function resolveExistingNotePath(
   noteId: number,
   takenPaths: Set<string>,
 ): Promise<string | null> {
-  const indexedPath = vaultNoteIndex?.get(noteId);
+  const entry = vaultNoteIndex?.get(noteId);
+  const indexedPath = entry?.occurrences === 1 ? entry.paths[0] : undefined;
   if (!indexedPath || takenPaths.has(indexedPath)) {
     return null;
   }

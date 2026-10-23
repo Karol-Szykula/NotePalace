@@ -127,6 +127,43 @@ describe("watchNoteDeletions", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  test("given the same id in two files when one file is deleted then no record is marked deleted", async () => {
+    // given
+    const firstPath = "Languages/A-101.md";
+    const secondPath = "Languages/B-101.md";
+    const files = {
+      [firstPath]: `${noteBlock("A", 101)}\n`,
+      [secondPath]: `${noteBlock("B", 101)}\n`,
+    };
+    const { save, settings, vault } = await watchWith(files, [101]);
+
+    // when
+    await vault.delete(fileAt(vault, firstPath));
+
+    // then
+    expect(settings.noteLifecycle[101]?.deletedAt).toBeUndefined();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test("given the same id in two files when the last file is deleted then the record is marked deleted", async () => {
+    // given
+    const firstPath = "Languages/A-101.md";
+    const secondPath = "Languages/B-101.md";
+    const files = {
+      [firstPath]: `${noteBlock("A", 101)}\n`,
+      [secondPath]: `${noteBlock("B", 101)}\n`,
+    };
+    const { save, settings, vault } = await watchWith(files, [101]);
+
+    // when
+    await vault.delete(fileAt(vault, firstPath));
+    await vault.delete(fileAt(vault, secondPath));
+
+    // then
+    expect(settings.noteLifecycle[101]?.deletedAt).toBeGreaterThan(0);
+    expect(save).toHaveBeenCalled();
+  });
+
   test("given a file created in an ignored directory when it is deleted then no record is marked deleted", async () => {
     // given
     const path = "Archive/Q-101.md";

@@ -40,6 +40,7 @@ export function NotesTableContent<T>({
         search={props.search}
       />
       <TableNotices
+        duplicateWarning={props.duplicateWarning}
         notesLeftToDecide={rows.notesLeftToDecide.length}
         resurrectableLeft={rows.resurrectableLeft}
         resurrectionWarning={props.resurrectionWarning}

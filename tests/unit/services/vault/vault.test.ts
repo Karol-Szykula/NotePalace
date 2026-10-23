@@ -10,9 +10,12 @@ import {
   collectVaultNoteIndex,
   collectVaultNoteIndexes,
   deckForPath,
+  duplicateNoteIds,
   ensureFolderExists,
   extractFileNoteIndex,
+  isNoteIdDuplicated,
 } from "src/services/vault/vault";
+import { vaultIndex } from "../../../helpers/vault-index";
 
 describe("extractFileNoteIndex", () => {
   const noteFileName = "Note.md";
@@ -20,85 +23,85 @@ describe("extractFileNoteIndex", () => {
 
   test("given content with a yaml id when extracted then collects it with the file path", async () => {
     // given
-    const vaultNoteIndex = new Map<number, string>();
+    const vaultNoteIndex = vaultIndex();
     const yamlContent = `\`\`\`note-form\nfront: Q\nid: ${noteId}\n\`\`\`\n`;
 
     // when
     extractFileNoteIndex(yamlContent, noteFileName, vaultNoteIndex);
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map([[noteId, noteFileName]]));
+    expect(vaultNoteIndex).toEqual(vaultIndex({ [noteId]: noteFileName }));
   });
 
   test("given content without ids when extracted then collects nothing", async () => {
     // given
-    const vaultNoteIndex = new Map<number, string>();
+    const vaultNoteIndex = vaultIndex();
 
     // when
     extractFileNoteIndex("Q :: A\n", noteFileName, vaultNoteIndex);
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map());
+    expect(vaultNoteIndex).toEqual(vaultIndex());
   });
 
   test("given a note-form block with a quoted id when extracted then collects the id", () => {
     // given
-    const vaultNoteIndex = new Map<number, string>();
+    const vaultNoteIndex = vaultIndex();
     const yamlContent = `\`\`\`note-form\nfront: Q\nid: "${noteId}"\n\`\`\`\n`;
 
     // when
     extractFileNoteIndex(yamlContent, noteFileName, vaultNoteIndex);
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map([[noteId, noteFileName]]));
+    expect(vaultNoteIndex).toEqual(vaultIndex({ [noteId]: noteFileName }));
   });
 
   test("given a note-form block with a json id key when extracted then collects the id", () => {
     // given
-    const vaultNoteIndex = new Map<number, string>();
+    const vaultNoteIndex = vaultIndex();
     const jsonContent = `\`\`\`note-form\n{\n"front": "Q",\n"id": ${noteId}\n}\n\`\`\`\n`;
 
     // when
     extractFileNoteIndex(jsonContent, noteFileName, vaultNoteIndex);
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map([[noteId, noteFileName]]));
+    expect(vaultNoteIndex).toEqual(vaultIndex({ [noteId]: noteFileName }));
   });
 
   test("given a single-line json note-form block when extracted then collects the id", () => {
     // given
-    const vaultNoteIndex = new Map<number, string>();
+    const vaultNoteIndex = vaultIndex();
     const oneLine = `\`\`\`note-form\n{"front":"Q","back":"A","model":"Basic","id":${noteId}}\n\`\`\`\n`;
 
     // when
     extractFileNoteIndex(oneLine, noteFileName, vaultNoteIndex);
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map([[noteId, noteFileName]]));
+    expect(vaultNoteIndex).toEqual(vaultIndex({ [noteId]: noteFileName }));
   });
 
   test("given a note-form block whose id line has a trailing comment when extracted then collects the id", () => {
     // given
-    const vaultNoteIndex = new Map<number, string>();
+    const vaultNoteIndex = vaultIndex();
     const commented = `\`\`\`note-form\nfront: Q\nid: ${noteId} # from Anki\n\`\`\`\n`;
 
     // when
     extractFileNoteIndex(commented, noteFileName, vaultNoteIndex);
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map([[noteId, noteFileName]]));
+    expect(vaultNoteIndex).toEqual(vaultIndex({ [noteId]: noteFileName }));
   });
 
   test("given an id outside any note-form fence when extracted then ignores it", () => {
     // given
-    const vaultNoteIndex = new Map<number, string>();
+    const vaultNoteIndex = vaultIndex();
     const yamlOutsideFence = `id: ${noteId}\nfront: Q\n`;
 
     // when
     extractFileNoteIndex(yamlOutsideFence, noteFileName, vaultNoteIndex);
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map());
+    expect(vaultNoteIndex).toEqual(vaultIndex());
   });
 });
 
@@ -126,10 +129,10 @@ describe("collectVaultNoteIndex", () => {
 
     // then
     expect(vaultNoteIndex).toEqual(
-      new Map([
-        [noteId, noteFileName],
-        [nestedNoteId, nestedNoteFileName],
-      ]),
+      vaultIndex({
+        [noteId]: noteFileName,
+        [nestedNoteId]: nestedNoteFileName,
+      }),
     );
   });
 
@@ -153,7 +156,7 @@ describe("collectVaultNoteIndex", () => {
     );
 
     // then
-    expect(vaultNoteIndex).toEqual(new Map([[trackedId, trackedPath]]));
+    expect(vaultNoteIndex).toEqual(vaultIndex({ [trackedId]: trackedPath }));
   });
 
   test("given tracked and ignored blocks when both indexes are collected then each id stays in its own index", async () => {
@@ -176,8 +179,92 @@ describe("collectVaultNoteIndex", () => {
     );
 
     // then
-    expect(indexes.tracked.get(trackedId)).toBe(trackedPath);
-    expect(indexes.ignored.get(ignoredId)).toBe(ignoredPath);
+    expect(indexes.tracked.get(trackedId)).toEqual({
+      occurrences: 1,
+      paths: [trackedPath],
+    });
+    expect(indexes.ignored.get(ignoredId)).toEqual({
+      occurrences: 1,
+      paths: [ignoredPath],
+    });
+  });
+});
+
+describe("duplicate note ids", () => {
+  function block(noteId: number): string {
+    return `\`\`\`note-form\nfront: Q\nid: ${noteId}\n\`\`\`\n`;
+  }
+
+  test("given two files with the same id when scanned then the index keeps both paths and reports the id", async () => {
+    // given
+    const noteId = 7777777777777;
+    const firstPath = "Languages/A.md";
+    const secondPath = "Languages/B.md";
+    const app = App.createConfigured__({
+      files: {
+        [firstPath]: block(noteId),
+        [secondPath]: block(noteId),
+      },
+    });
+
+    // when
+    const index = await collectVaultNoteIndex(
+      app.vault as unknown as ObsidianVault,
+      "",
+    );
+
+    // then
+    expect(index.get(noteId)).toEqual({
+      occurrences: 2,
+      paths: [firstPath, secondPath],
+    });
+    expect(duplicateNoteIds(index)).toEqual([
+      { noteId, occurrences: 2, paths: [firstPath, secondPath] },
+    ]);
+    expect(isNoteIdDuplicated(index, noteId)).toBe(true);
+  });
+
+  test("given two blocks with the same id in one file when scanned then it is a duplicate", async () => {
+    // given
+    const noteId = 8888888888888;
+    const filePath = "Languages/Same.md";
+    const app = App.createConfigured__({
+      files: { [filePath]: `${block(noteId)}${block(noteId)}` },
+    });
+
+    // when
+    const index = await collectVaultNoteIndex(
+      app.vault as unknown as ObsidianVault,
+      "",
+    );
+
+    // then
+    expect(index.get(noteId)).toEqual({
+      occurrences: 2,
+      paths: [filePath],
+    });
+    expect(duplicateNoteIds(index)).toEqual([
+      { noteId, occurrences: 2, paths: [filePath] },
+    ]);
+  });
+
+  test("given one copy remains when scanned then it is not a duplicate", async () => {
+    // given
+    const noteId = 9999999999999;
+    const filePath = "Languages/Only.md";
+    const app = App.createConfigured__({
+      files: { [filePath]: block(noteId) },
+    });
+
+    // when
+    const index = await collectVaultNoteIndex(
+      app.vault as unknown as ObsidianVault,
+      "",
+    );
+
+    // then
+    expect(duplicateNoteIds(index)).toEqual([]);
+    expect(isNoteIdDuplicated(index, noteId)).toBe(false);
   });
 });
 

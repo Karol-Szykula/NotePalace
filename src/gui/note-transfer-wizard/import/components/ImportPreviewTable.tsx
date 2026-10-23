@@ -1,6 +1,10 @@
 import { type JSX } from "react";
-import { t } from "src/i18n";
+import { plural, t } from "src/i18n";
 import type { ClassifiedNote } from "src/services/commands/import/deck";
+import {
+  duplicateNoteIds,
+  type VaultNoteIndex,
+} from "src/services/vault/vault";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";
@@ -9,7 +13,7 @@ import {
   countNotesToResurrect,
   importRowClassNameFor,
   importRowDetails,
-  isImportSelectedByDefault,
+  classifiedDefaultSelected,
   noteSummary,
   previewPageSize,
   resurrectionWarning,
@@ -50,6 +54,7 @@ interface ImportPreviewTableProps {
     notesSelectedToImport: Record<number, boolean>,
   ) => void;
   readonly query: PreviewQuery;
+  readonly vaultNoteIndex: VaultNoteIndex;
 }
 
 type ImportTableProps = Omit<ImportPreviewTableProps, "className">;
@@ -61,6 +66,7 @@ function buildImportTableProps(
     allItems: params.classified,
     columns: params.columns,
     currentPage: params.currentPage,
+    duplicateWarning: duplicateWarning(params.vaultNoteIndex),
     emptyMatchText:
       params.emptyMatchText ??
       t("preview.noSearchMatches", {
@@ -68,7 +74,7 @@ function buildImportTableProps(
       }),
     forcedNoteIds: params.forcedNoteIds,
     forceStrategy: ankiWinsStrategy,
-    getDefaultSelected: (item) => isImportSelectedByDefault(item.status),
+    getDefaultSelected: classifiedDefaultSelected,
     getNoteId: (item) => item.note.noteId,
     getRow: (item) => syncDecisionFor("import", item.status),
     getRowAriaLabel: (item) =>
@@ -99,6 +105,16 @@ function buildImportTableProps(
     },
     selectionNotice: selectionNotice(params.classified),
   };
+}
+
+function duplicateWarning(vaultNoteIndex: VaultNoteIndex): string | undefined {
+  const duplicates = duplicateNoteIds(vaultNoteIndex);
+  if (duplicates.length === 0) {
+    return undefined;
+  }
+  return plural("preview.duplicateWarning", duplicates.length, {
+    ids: duplicates.map((duplicate) => duplicate.noteId).join(", "),
+  });
 }
 
 export function ImportPreviewTable({

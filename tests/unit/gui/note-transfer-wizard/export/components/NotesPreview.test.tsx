@@ -18,7 +18,7 @@ import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
 import { messagePattern } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
-import { t } from "src/i18n";
+import { plural, t } from "src/i18n";
 
 AnkiConnectMock.install();
 
@@ -273,4 +273,21 @@ describe("NotesPreview", () => {
       105: "synced.diverged",
     });
   });
+});
+
+test("given two files with the same note id when the preview renders then the banner names it", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  scenario.files["Languages/Copy-101.md"] =
+    `${noteBlock("Up to date card", 101)}\n`;
+
+  // when
+  await renderPreview(scenario);
+
+  // then
+  expect(
+    await screen.findByText(
+      plural("preview.duplicateWarning", 1, { ids: "101" }),
+    ),
+  ).toBeInTheDocument();
 });

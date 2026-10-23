@@ -10,6 +10,7 @@ import type { Anki } from "src/services/anki/anki";
 import type { Vault } from "obsidian";
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
+import type { DuplicateNoteId } from "src/services/vault/vault";
 import type { ColumnDef } from "@shared/components";
 import { comparePreviewRank } from "@shared/utils/preview";
 import { matchesSearch } from "@shared/utils/notes-search";
@@ -38,12 +39,14 @@ interface ExportBlocksParams {
 
 interface ExportBlocksResult {
   readonly classified: ExportableBlock[] | null;
+  readonly duplicates: DuplicateNoteId[];
   readonly loadError: string;
   readonly progress: string;
 }
 
 function useExportBlocks(params: ExportBlocksParams): ExportBlocksResult {
   const [classified, setClassified] = useState<ExportableBlock[] | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateNoteId[]>([]);
   const [progress, setProgress] = useState("");
   const [loadError, setLoadError] = useState("");
 
@@ -53,7 +56,7 @@ function useExportBlocks(params: ExportBlocksParams): ExportBlocksResult {
     params.onPageChange(0);
     return startAsyncLoad(async (isLive) => {
       try {
-        const items = await fetchExportBlocks({
+        const result = await fetchExportBlocks({
           anki: params.anki,
           deckName: params.deckName,
           ignoredDirectories: params.ignoredDirectories,
@@ -66,8 +69,9 @@ function useExportBlocks(params: ExportBlocksParams): ExportBlocksResult {
           vault: params.vault,
         });
         if (isLive()) {
-          const ordered = [...items].sort(comparePreviewRank);
+          const ordered = [...result.blocks].sort(comparePreviewRank);
           setClassified(ordered);
+          setDuplicates(result.duplicates);
           params.onStatusesLoaded(
             Object.fromEntries(
               ordered
@@ -91,7 +95,7 @@ function useExportBlocks(params: ExportBlocksParams): ExportBlocksResult {
     params.vault,
   ]);
 
-  return { classified, loadError, progress };
+  return { classified, duplicates, loadError, progress };
 }
 
 interface ExportFilteringParams {
@@ -127,6 +131,7 @@ function useFilteredExportBlocks(
 interface ExportPreviewState {
   readonly classified: ExportableBlock[] | null;
   readonly columns: ColumnDef<ExportableBlock>[];
+  readonly duplicates: DuplicateNoteId[];
   readonly filteredBlocks: ExportableBlock[];
   readonly loadError: string;
   readonly progress: string;
@@ -149,7 +154,8 @@ export function useExportPreview(props: NotesPreviewProps): ExportPreviewState {
     blocks.classified,
     (item) => item.rowKey,
     (item) =>
-      item.block.id === undefined || isExportSelectedByDefault(item.status),
+      !item.isDuplicated &&
+      (item.block.id === undefined || isExportSelectedByDefault(item.status)),
     props.notesSelectedToExport,
     props.onNotesSelectedToExportChange,
   );
@@ -166,6 +172,7 @@ export function useExportPreview(props: NotesPreviewProps): ExportPreviewState {
   return {
     classified: blocks.classified,
     columns,
+    duplicates: blocks.duplicates,
     filteredBlocks,
     loadError: blocks.loadError,
     progress: blocks.progress,

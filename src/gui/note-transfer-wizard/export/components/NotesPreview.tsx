@@ -41,6 +41,7 @@ export function NotesPreview(props: NotesPreviewProps): JSX.Element {
       className={rootClassName}
       columns={preview.columns}
       currentPage={props.currentPage}
+      duplicates={preview.duplicates}
       emptyMatchText={emptyMatchText}
       filteredBlocks={preview.filteredBlocks}
       forcedNoteIds={props.forcedNoteIds}

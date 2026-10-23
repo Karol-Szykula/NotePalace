@@ -16,6 +16,8 @@ import {
 } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
 import type { ImportExecutionReport } from "src/services/commands/import/deck";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
+import type { VaultNoteIndex } from "src/services/vault/vault";
+import { vaultIndex } from "../../../../../helpers/vault-index";
 import type {
   NoteLifecycleRecord,
   NoteLifecycleStatus,
@@ -72,7 +74,7 @@ function renderExecution(
     forcedNoteIds?: Record<number, boolean>;
     noteLifecycle?: Record<number, NoteLifecycleRecord>;
     previewStatuses?: Record<number, NoteLifecycleStatus>;
-    vaultNoteIndex?: Map<number, string>;
+    vaultNoteIndex?: VaultNoteIndex;
   } = {},
 ) {
   const app = App.createConfigured__({ files: options.files ?? {} });
@@ -132,7 +134,7 @@ describe("ImportExecution", () => {
       files,
       forcedNoteIds: { 101: true },
       noteLifecycle,
-      vaultNoteIndex: new Map([[101, "Languages/What-is-2-2-101.md"]]),
+      vaultNoteIndex: vaultIndex({ 101: "Languages/What-is-2-2-101.md" }),
     });
 
     // when
@@ -188,7 +190,7 @@ describe("ImportExecution", () => {
       files,
       noteLifecycle: { 101: syncedCleanRecord(100, "hash-of-the-old-text") },
       previewStatuses: { 101: "synced.ankiNewer" },
-      vaultNoteIndex: new Map([[101, "Languages/What-is-2-2-101.md"]]),
+      vaultNoteIndex: vaultIndex({ 101: "Languages/What-is-2-2-101.md" }),
     });
 
     // when

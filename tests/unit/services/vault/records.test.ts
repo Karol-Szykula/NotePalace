@@ -165,6 +165,21 @@ describe("forgetRecordsWithoutFiles", () => {
     expect(await readAllFiles(vault)).toEqual(before);
   });
 
+  test("given a record whose id appears in two files when the ledger is purged then it is kept and counted as duplicated", async () => {
+    // given
+    const files = {
+      "Languages/A-501.md": `${formBlock("A", 501)}\n`,
+      "Languages/B-501.md": `${formBlock("B", 501)}\n`,
+    };
+
+    // when
+    const { report, settings } = await purgeWith(files, [501]);
+
+    // then
+    expect(report).toMatchObject({ duplicated: 1, forgotten: 0 });
+    expect(Object.keys(settings.noteLifecycle)).toEqual(["501"]);
+  });
+
   test("given a record inside an ignored directory when the ledger is purged then it is kept and counted as out of scope", async () => {
     // given
     const app = App.createConfigured__({
@@ -192,6 +207,7 @@ describe("formatPurgeLedgerReport", () => {
   test("given forgotten records when formatted then says how many and what the wizard can import again", () => {
     // given
     const report = {
+      duplicated: 0,
       forgotten: 12,
       kept: 28,
       outOfScope: 3,
@@ -204,6 +220,7 @@ describe("formatPurgeLedgerReport", () => {
     // then
     expect(text).toBe(
       t("report.purgeLedger", {
+        duplicated: "",
         forgotten: 12,
         kept: 28,
         outOfScope: t("report.purgeOutOfScope", { count: 3 }),

@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { Anki } from "src/services/anki/anki";
 import { DeckSelection } from "src/gui/note-transfer-wizard/import/components/DeckSelection";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
+import { vaultIndex } from "../../../../../helpers/vault-index";
 
 AnkiConnectMock.install();
 
@@ -55,7 +56,7 @@ function respondWithDeckNotes(deckCards: Record<string, number[]>) {
 }
 
 function renderDeckSelection(
-  vaultNoteIndex = new Map<number, string>(),
+  vaultNoteIndex = vaultIndex(),
   syncState = { syncedMods: {} },
 ) {
   const onSelectDeckName = jest.fn();
@@ -93,10 +94,7 @@ describe("DeckSelection", () => {
     respondWithDecks();
     const importedFileName = "Note.md";
     renderDeckSelection(
-      new Map([
-        [11, importedFileName],
-        [22, importedFileName],
-      ]),
+      vaultIndex({ 11: importedFileName, 22: importedFileName }),
       { syncedMods: {} },
     );
 
@@ -131,10 +129,7 @@ describe("DeckSelection", () => {
       }
     });
     renderDeckSelection(
-      new Map([
-        [11, "Languages-11.md"],
-        [22, "Languages-22.md"],
-      ]),
+      vaultIndex({ 11: "Languages-11.md", 22: "Languages-22.md" }),
       { syncedMods: { 11: 100, 22: 100 } },
     );
 
@@ -168,10 +163,7 @@ describe("DeckSelection", () => {
       }
     });
     renderDeckSelection(
-      new Map([
-        [11, "Languages-11.md"],
-        [22, "Languages-22.md"],
-      ]),
+      vaultIndex({ 11: "Languages-11.md", 22: "Languages-22.md" }),
       { syncedMods: { 11: 100, 22: 100 } },
     );
 

@@ -77,6 +77,28 @@ test("given a clean note when synced then it is up to date and Anki is not writt
   expect(mutatingRequests()).toEqual([]);
 });
 
+test("given the same id in two files when synced then the duplicate is reported and nothing is written", async () => {
+  // given
+  const vault = vaultWith({
+    "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
+    "Languages/Copy-101.md": `${formBlock("Q", "A", 101)}\n`,
+  });
+  const settings = await snapshotSettings("Languages", {
+    101: { back: "A", front: "Q", mod: 100 },
+  });
+  respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
+
+  // when
+  const result = await syncAt(vault, settings, 101);
+
+  // then
+  expect(result).toEqual({
+    kind: "duplicated",
+    paths: ["Languages/Q-101.md", "Languages/Copy-101.md"],
+  });
+  expect(mutatingRequests()).toEqual([]);
+});
+
 test("given a vault-newer note when synced then only that note is pushed", async () => {
   // given
   const vault = vaultWith({

@@ -27,7 +27,11 @@ import {
   type PlanCounts,
 } from "src/services/commands/import/report";
 import { deckFolder } from "src/services/vault/paths";
-import { findVaultNoteBlock } from "src/services/vault/vault";
+import {
+  duplicateNoteIds,
+  findVaultNoteBlock,
+  isNoteIdDuplicated,
+} from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
 
 export interface PlannedImport {
@@ -160,6 +164,9 @@ async function importDecision(
     skippedNewerInVault: 0,
   };
   for (const note of packable) {
+    if (isNoteIdDuplicated(request.vaultNoteIndex, note.noteId)) {
+      continue;
+    }
     const { hasBlock, status } = await statusForImport(
       vault,
       request,
@@ -255,8 +262,16 @@ export async function planImport(
 ): Promise<ImportPlan> {
   const selected = selectedNotes(request);
   const working = await enrichedWorkingNotes(anki, request, selected);
+  const duplicates =
+    request.vaultNoteIndex === undefined
+      ? []
+      : duplicateNoteIds(request.vaultNoteIndex);
+  const duplicatedIds = new Set(duplicates.map((item) => item.noteId));
+  const importable = working.notes.filter(
+    (note) => !duplicatedIds.has(note.noteId),
+  );
   const { packable, skippedUnmapped } = await packableNotes(
-    working.notes,
+    importable,
     mappingAvailability(vault, request),
   );
   const decision = await importDecision(packable, request, vault, yaml);
@@ -267,6 +282,7 @@ export async function planImport(
     media: mediaNames(planned),
     report: predictedImportReport({
       counts: decision,
+      duplicates,
       folderCount: byFolder.size,
       request,
       selectedCount: selected.length,

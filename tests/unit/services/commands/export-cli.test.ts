@@ -262,6 +262,29 @@ describe("createExportCliHandler", () => {
     );
   });
 
+  test("given two files with the same id when run as JSON then the report carries the duplicate fields", async () => {
+    // given
+    responder.respondWith();
+    const firstPath = `${folder}/A.md`;
+    const secondPath = `${folder}/B.md`;
+    const vault = vaultWith({
+      [firstPath]: noteBlock("A", linkedId),
+      [secondPath]: noteBlock("B", linkedId),
+    });
+    const { handler } = handlerWith(createSettings(), vault);
+    const params: CliData = { format: "json", path: folder };
+
+    // when
+    const output = await handler(params);
+
+    // then
+    const report = parseSuccess<ExportReport>(output);
+    expect(report.duplicated).toBe(1);
+    expect(report.duplicates).toEqual([
+      { noteId: linkedId, occurrences: 2, paths: [firstPath, secondPath] },
+    ]);
+  });
+
   test("given a real folder run without format then returns the text report", async () => {
     // given
     responder.respondWith();
@@ -279,6 +302,8 @@ describe("createExportCliHandler", () => {
       formatExportReport({
         changedSincePreview: 0,
         created: 1,
+        duplicated: 0,
+        duplicates: [],
         enrolled: 0,
         forced: 0,
         mediaFiles: 0,

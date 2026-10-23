@@ -1,8 +1,9 @@
 import { type JSX } from "react";
-import { t } from "src/i18n";
+import { plural, t } from "src/i18n";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";
+import type { DuplicateNoteId } from "src/services/vault/vault";
 import { obsidianWinsStrategy } from "@shared/types/ObsidianWinsStrategy";
 import { recreateWarning } from "@shared/utils/preview";
 import {
@@ -38,6 +39,7 @@ interface ExportPreviewTableProps {
   readonly className: string;
   readonly columns: ColumnDef<ExportableBlock>[];
   readonly currentPage: number;
+  readonly duplicates: DuplicateNoteId[];
   readonly emptyMatchText?: string | undefined;
   readonly filteredBlocks: ExportableBlock[];
   readonly forcedNoteIds: Record<number, boolean>;
@@ -63,6 +65,7 @@ function buildExportTableProps(
     countText: (selectedCount, total) =>
       t("preview.notesToExport", { selected: selectedCount, total }),
     currentPage: params.currentPage,
+    duplicateWarning: duplicateWarning(params.duplicates),
     emptyMatchText:
       params.emptyMatchText ??
       t("preview.noSearchMatches", {
@@ -71,7 +74,8 @@ function buildExportTableProps(
     forcedNoteIds: params.forcedNoteIds,
     forceStrategy: obsidianWinsStrategy,
     getDefaultSelected: (item) =>
-      item.block.id === undefined || isExportSelectedByDefault(item.status),
+      !item.isDuplicated &&
+      (item.block.id === undefined || isExportSelectedByDefault(item.status)),
     getNoteId: (item) => item.rowKey,
     getRow: (item) => syncDecisionFor("export", item.status),
     getRowAriaLabel: (item) =>
@@ -104,6 +108,17 @@ function buildExportTableProps(
     },
     selectionNotice: selectionNotice(params.classified),
   };
+}
+
+function duplicateWarning(
+  duplicates: readonly DuplicateNoteId[],
+): string | undefined {
+  if (duplicates.length === 0) {
+    return undefined;
+  }
+  return plural("preview.duplicateWarning", duplicates.length, {
+    ids: duplicates.map((duplicate) => duplicate.noteId).join(", "),
+  });
 }
 
 export function ExportPreviewTable({

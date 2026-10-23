@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import { listClasses } from "../classes/common";
 
 interface TableNoticesProps {
+  readonly duplicateWarning?: string | undefined;
   readonly notesLeftToDecide: number;
   readonly resurrectableLeft: boolean;
   readonly resurrectionWarning?: string | undefined;
@@ -9,6 +10,7 @@ interface TableNoticesProps {
 }
 
 export function TableNotices({
+  duplicateWarning,
   notesLeftToDecide,
   resurrectableLeft,
   resurrectionWarning,
@@ -16,6 +18,9 @@ export function TableNotices({
 }: TableNoticesProps): JSX.Element {
   return (
     <>
+      {duplicateWarning && (
+        <p className={listClasses.listToolbarBanner}>{duplicateWarning}</p>
+      )}
       {selectionNotice && notesLeftToDecide > 0 && (
         <p className={listClasses.listToolbarBanner}>{selectionNotice}</p>
       )}

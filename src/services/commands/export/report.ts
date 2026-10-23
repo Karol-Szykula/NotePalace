@@ -1,6 +1,10 @@
 import { t } from "src/i18n";
 import type { ExportReport } from "src/services/commands/export/contract";
-import { countPart, reportText } from "src/services/commands/report";
+import {
+  countPart,
+  duplicatePart,
+  reportText,
+} from "src/services/commands/report";
 
 function baseReportParts(report: ExportReport): string[] {
   return [
@@ -19,6 +23,7 @@ function optionalReportParts(report: ExportReport): (string | undefined)[] {
     countPart(report.skippedForSync, "report.leftToSync"),
     countPart(report.skippedDeleted, "report.skippedDeleted"),
     countPart(report.forced, "report.forced"),
+    duplicatePart(report.duplicates),
   ];
 }
 

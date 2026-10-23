@@ -70,6 +70,7 @@ interface BlockAction {
 
 interface BlockPlanContext {
   ankiNotes: Map<number, AnkiNoteInfo>;
+  duplicatedIds: Set<number>;
   mediaAllocator: MediaNameAllocator;
   packFor: (modelName: string) => Promise<NotePack | undefined>;
   settings: ISettings;
@@ -80,6 +81,8 @@ function emptyExportReport(): ExportReport {
   return {
     changedSincePreview: 0,
     created: 0,
+    duplicated: 0,
+    duplicates: [],
     enrolled: 0,
     forced: 0,
     mediaFiles: 0,
@@ -142,11 +145,14 @@ async function planBlock(
   plan: ExportPlan,
   request: ExecuteExportRequest,
 ): Promise<void> {
+  const id = location.block.id;
+  if (id !== undefined && context.duplicatedIds.has(id)) {
+    return;
+  }
   if (isBlockDeselected(location, request)) {
     plan.report.skipped += 1;
     return;
   }
-  const id = location.block.id;
   const anki = context.ankiNotes.get(id ?? -1);
   const record =
     id === undefined ? undefined : context.settings.noteLifecycle[id];
@@ -241,8 +247,11 @@ export async function planExport(
     report: emptyExportReport(),
     synced: [],
   };
+  plan.report.duplicates = scan.duplicates;
+  plan.report.duplicated = scan.duplicates.length;
   const context: BlockPlanContext = {
     ankiNotes: await fetchNotesByIdMap(anki, indexedBlockIds(scan.locations)),
+    duplicatedIds: new Set(scan.duplicates.map((item) => item.noteId)),
     mediaAllocator: mediaNameAllocator(),
     packFor: cachedPackResolver(vault),
     settings,
