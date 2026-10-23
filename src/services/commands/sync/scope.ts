@@ -32,26 +32,21 @@ export interface SyncApplyScope {
   yaml: YamlEngine;
 }
 
-export async function createSyncScope(
-  anki: Anki,
-  vault: Vault,
-  settings: ISettings,
-  yaml: YamlEngine,
-  contentReader?: (file: TFile) => Promise<string>,
-): Promise<SyncScope> {
+export type SyncScopeDeps = Omit<
+  SyncScope,
+  "deckIndex" | "index" | "mediaAllocator" | "packFor"
+>;
+
+export async function createSyncScope(deps: SyncScopeDeps): Promise<SyncScope> {
   const [deckNames, index] = await Promise.all([
-    anki.getDeckNames(),
-    collectVaultNoteIndex(vault, contentReader),
+    deps.anki.getDeckNames(),
+    collectVaultNoteIndex(deps.vault, deps.contentReader),
   ]);
   return {
-    anki,
-    contentReader,
+    ...deps,
     deckIndex: deckNameIndex(deckNames),
     index,
     mediaAllocator: mediaNameAllocator(),
-    packFor: cachedPackResolver(vault),
-    settings,
-    vault,
-    yaml,
+    packFor: cachedPackResolver(deps.vault),
   };
 }

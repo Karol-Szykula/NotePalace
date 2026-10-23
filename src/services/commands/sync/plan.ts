@@ -97,13 +97,13 @@ export async function planSync(
 ): Promise<SyncPlan> {
   const snapshots = requireSnapshots(settings);
   const blockIdFills = await planBlockIdFills(vault, settings, yaml);
-  const scope = await createSyncScope(
+  const scope = await createSyncScope({
     anki,
-    vault,
+    contentReader: contentReaderFor(vault, blockIdFills),
     settings,
+    vault,
     yaml,
-    contentReaderFor(vault, blockIdFills),
-  );
+  });
   const operations = await planDecks(scope, snapshots);
   const deletions = await planAnkiDeletions(
     scope,

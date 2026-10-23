@@ -40,12 +40,12 @@ export type NoteSyncResult =
   | { kind: "untracked" };
 
 function scopeFor(context: NoteSyncContext): Promise<SyncScope> {
-  return createSyncScope(
-    context.anki,
-    context.vault,
-    context.settings,
-    context.yaml,
-  );
+  return createSyncScope({
+    anki: context.anki,
+    settings: context.settings,
+    vault: context.vault,
+    yaml: context.yaml,
+  });
 }
 
 function snapshotForDeck(
