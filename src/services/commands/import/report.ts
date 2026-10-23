@@ -1,8 +1,9 @@
-import { t, type MessageKey } from "src/i18n";
+import { t } from "src/i18n";
 import type {
   ExecuteImportRequest,
   ImportExecutionReport,
 } from "src/services/commands/import/contract";
+import { countPart, reportText } from "src/services/commands/report";
 
 export interface PlanCounts {
   changedSincePreview: number;
@@ -58,15 +59,13 @@ function baseReportParts(report: ImportExecutionReport): string[] {
   ];
 }
 
-function countPart(count: number, key: MessageKey): string | undefined {
-  return count > 0 ? t(key, { count }) : undefined;
-}
-
 function foldersPart(count: number): string | undefined {
   return count > 1 ? t("report.folders", { count }) : undefined;
 }
 
-function optionalReportParts(report: ImportExecutionReport): string[] {
+function optionalReportParts(
+  report: ImportExecutionReport,
+): (string | undefined)[] {
   return [
     countPart(report.skippedUnmapped, "report.skippedUnmapped"),
     countPart(report.mediaNotImported, "report.mediaNotImported"),
@@ -76,11 +75,14 @@ function optionalReportParts(report: ImportExecutionReport): string[] {
     countPart(report.forced, "report.forced"),
     countPart(report.skippedNewerInVault, "report.skippedNewerInVault"),
     countPart(report.skippedLeftToSync, "report.skippedLeftToSync"),
-  ].filter((part): part is string => part !== undefined);
+  ];
 }
 
 export function formatImportReport(report: ImportExecutionReport): string {
-  const parts = [...baseReportParts(report), ...optionalReportParts(report)];
   const cancelled = report.cancelled ? t("report.cancelled") : "";
-  return `${parts.join(", ")}${cancelled}.`;
+  return reportText(
+    baseReportParts(report),
+    optionalReportParts(report),
+    cancelled,
+  );
 }

@@ -8,6 +8,7 @@ import { App } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import {
   builtInPackFor,
+  cachedPackResolver,
   loadPack,
   notePackVersion,
   packForModel,
@@ -146,6 +147,50 @@ describe("savePack and loadPack", () => {
 
     // then
     expect(loaded).toBeUndefined();
+  });
+});
+
+describe("cachedPackResolver", () => {
+  test("given the same custom model when resolved twice then the vault is read once", async () => {
+    // given
+    const vault = mockVault();
+    const pack: NotePack = {
+      packVersion: notePackVersion,
+      modelName: "My Model",
+      mapping: { Question: "Front" },
+      formTemplate: {
+        layout: "basic",
+        model: "My Model",
+        primaryKey: "front",
+        primaryLabelKey: "noteForm.front",
+        secondaryKey: "back",
+        secondaryLabelKey: "noteForm.back",
+      },
+    };
+    await savePack(vault, pack);
+    const read = jest.spyOn(vault.adapter, "read");
+    const resolve = cachedPackResolver(vault);
+
+    // when
+    await resolve("My Model");
+    await resolve("My Model");
+
+    // then
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  test("given a built-in model when resolved twice then the vault is never read", async () => {
+    // given
+    const vault = mockVault();
+    const read = jest.spyOn(vault.adapter, "read");
+    const resolve = cachedPackResolver(vault);
+
+    // when
+    await resolve("Basic");
+    await resolve("Basic");
+
+    // then
+    expect(read).not.toHaveBeenCalled();
   });
 });
 

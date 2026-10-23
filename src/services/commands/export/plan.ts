@@ -21,13 +21,13 @@ import {
   type NoteLifecycleEvent,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
-import type { NotePack } from "src/services/notes/packs";
-import { packForModel } from "src/services/notes/packs";
+import { cachedPackResolver, type NotePack } from "src/services/notes/packs";
 import {
-  isInScope,
-  resolveCommandDecision,
-  type ResolvedCommandDecision,
-} from "src/services/notes/decision-table";
+  accountDecision,
+  EXPORT_SKIP_BUCKETS,
+  type DecisionSkipReason,
+} from "src/services/notes/decision-accounting";
+import { isInScope } from "src/services/notes/decision-table";
 import type {
   BlockLocation,
   BlockScan,
@@ -67,8 +67,6 @@ export interface ExportPlan {
   synced: SyncedBaseline[];
 }
 
-type PackResolver = (modelName: string) => Promise<NotePack | undefined>;
-
 interface BlockAction {
   act: NoteLifecycleEvent;
   anki: AnkiNoteInfo | undefined;
@@ -78,7 +76,7 @@ interface BlockAction {
 interface BlockPlanContext {
   ankiNotes: Map<number, AnkiNoteInfo>;
   mediaAllocator: MediaNameAllocator;
-  packFor: PackResolver;
+  packFor: (modelName: string) => Promise<NotePack | undefined>;
   settings: ISettings;
   vault: Vault;
 }
@@ -102,22 +100,15 @@ function emptyExportReport(): ExportReport {
   };
 }
 
-function packResolverFor(vault: Vault): PackResolver {
-  const cache = new Map<string, NotePack | undefined>();
-  return async (modelName) => {
-    if (!cache.has(modelName)) {
-      cache.set(modelName, await packForModel(vault, modelName));
-    }
-    return cache.get(modelName);
-  };
-}
-
-function countSkip(report: ExportReport, status: NoteLifecycleStatus): void {
-  if (status === "vaultOnly.ankiDeleted" || status === "orphaned") {
+function countSkip(
+  report: ExportReport,
+  reason: DecisionSkipReason | undefined,
+): void {
+  if (reason === "deletedOnOtherSide") {
     report.skippedDeleted += 1;
     return;
   }
-  if (status === "synced.ankiNewer" || status === "synced.diverged") {
+  if (reason === "newerOnOtherSide") {
     report.skippedForSync += 1;
   }
 }
@@ -167,19 +158,25 @@ async function planBlock(
   const record =
     id === undefined ? undefined : context.settings.noteLifecycle[id];
   const status = await classifyVaultBlock(location.block, anki, record);
-  countPreviewChange(location, status, plan, request);
-  const decision = resolveCommandDecision(
-    "export",
-    status,
-    request.forcedNoteIds,
+  const account = accountDecision({
+    command: "export",
+    forcedNoteIds: request.forcedNoteIds,
     id,
-  );
-  if (!isInScope(decision.act)) {
-    countSkip(plan.report, status);
+    previewStatus: previewStatusOf(location, request),
+    skipBuckets: EXPORT_SKIP_BUCKETS,
+    status,
+  });
+  if (account.changedSincePreview) {
+    plan.report.changedSincePreview += 1;
+  }
+  if (!isInScope(account.act)) {
+    countSkip(plan.report, account.skip);
     return;
   }
-  transitionNoteLifecycle(status, decision.act);
-  countForced(decision, plan);
+  transitionNoteLifecycle(status, account.act);
+  if (account.forced) {
+    plan.report.forced += 1;
+  }
   const pack = await context.packFor(location.block.model);
   if (pack === undefined) {
     plan.report.skippedUnmapped += 1;
@@ -188,30 +185,9 @@ async function planBlock(
   await applyBlockDecision(
     context,
     location,
-    { act: decision.act, anki, pack },
+    { act: account.act, anki, pack },
     plan,
   );
-}
-
-function countPreviewChange(
-  location: BlockLocation,
-  status: NoteLifecycleStatus,
-  plan: ExportPlan,
-  request: ExecuteExportRequest,
-): void {
-  const previewStatus = previewStatusOf(location, request);
-  if (previewStatus !== undefined && previewStatus !== status) {
-    plan.report.changedSincePreview += 1;
-  }
-}
-
-function countForced(
-  decision: ResolvedCommandDecision,
-  plan: ExportPlan,
-): void {
-  if (decision.forcedFromOutOfScope) {
-    plan.report.forced += 1;
-  }
 }
 
 async function applyBlockDecision(
@@ -275,7 +251,7 @@ export async function planExport(
   const context: BlockPlanContext = {
     ankiNotes: await fetchNotesByIdMap(anki, indexedBlockIds(scan.locations)),
     mediaAllocator: mediaNameAllocator(),
-    packFor: packResolverFor(vault),
+    packFor: cachedPackResolver(vault),
     settings,
     vault,
   };

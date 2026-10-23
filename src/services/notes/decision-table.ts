@@ -381,7 +381,7 @@ export function decisionActFor(
   return row.act;
 }
 
-export interface ResolvedCommandDecision {
+interface ResolvedCommandDecision {
   readonly act: SyncDecisionAct;
   readonly forcedFromOutOfScope: boolean;
   readonly isForced: boolean;
