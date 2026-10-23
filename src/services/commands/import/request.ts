@@ -52,7 +52,7 @@ export async function buildImportRequest(
   const deckName = await resolvedDeckName(anki, options.deckName);
   const [notes, vaultNoteIndex] = await Promise.all([
     fetchDeckNotes(anki, deckName),
-    collectVaultNoteIndex(vault),
+    collectVaultNoteIndex(vault, settings.ignoredDirectories),
   ]);
   return buildImportExecutionRequest({
     ankiWinsNoteIds: options.force ? notes.map((note) => note.noteId) : [],

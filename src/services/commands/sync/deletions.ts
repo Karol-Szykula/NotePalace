@@ -10,7 +10,10 @@ import {
 } from "src/services/notes/lifecycle";
 import { syncActFor } from "src/services/notes/decision-table";
 import type { YamlEngine } from "src/services/yaml-engine";
-import type { SyncScope } from "src/services/commands/sync/scope";
+import {
+  isNoteIgnored,
+  type SyncScope,
+} from "src/services/commands/sync/scope";
 import {
   fileHasNoteFence,
   removeNoteFromFile,
@@ -146,9 +149,10 @@ export async function planNoteDeletion(
   noteId: number,
 ): Promise<PlannedDeletion | null> {
   const record = scope.settings.noteLifecycle[noteId];
-  return record === undefined
-    ? null
-    : await planDeletion(scope, record, noteId);
+  if (record === undefined || isNoteIgnored(scope, noteId)) {
+    return null;
+  }
+  return await planDeletion(scope, record, noteId);
 }
 
 export async function planAnkiDeletions(
@@ -162,6 +166,9 @@ export async function planAnkiDeletions(
   const deletions: PlannedDeletion[] = [];
   for (const [key, record] of Object.entries(records)) {
     const noteId = Number(key);
+    if (isNoteIgnored(scope, noteId)) {
+      continue;
+    }
     if (
       !isUnforgottenMissingRecord(record, noteId, existingIds, alreadyForgotten)
     ) {

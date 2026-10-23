@@ -43,6 +43,7 @@ interface Watched {
 async function watchWith(
   files: Record<string, string>,
   noteIds: number[],
+  ignoredDirectories = "",
 ): Promise<Watched> {
   const app = App.createConfigured__({ files });
   const vault = app.vault as unknown as ObsidianVault;
@@ -50,7 +51,7 @@ async function watchWith(
   for (const noteId of noteIds) {
     noteLifecycle[noteId] = syncedCleanRecord(100, "hash", 0);
   }
-  const settings = createSettings({ noteLifecycle });
+  const settings = createSettings({ ignoredDirectories, noteLifecycle });
   const save = jest.fn();
   const watch = watchNoteDeletions(vault, settings, save);
   await watch.prime();
@@ -123,6 +124,21 @@ describe("watchNoteDeletions", () => {
 
     // then
     expect(settings.noteLifecycle[101]?.deletedAt).toBe(50);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test("given a file created in an ignored directory when it is deleted then no record is marked deleted", async () => {
+    // given
+    const path = "Archive/Q-101.md";
+    const { save, settings, vault } = await watchWith({}, [101], "Archive");
+
+    // when
+    const file = await vault.create(path, `${noteBlock("Q", 101)}\n`);
+    await flush();
+    await vault.delete(file);
+
+    // then
+    expect(settings.noteLifecycle[101]?.deletedAt).toBeUndefined();
     expect(save).not.toHaveBeenCalled();
   });
 

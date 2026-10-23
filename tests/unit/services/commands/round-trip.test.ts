@@ -86,7 +86,7 @@ async function importDeck(
   ankiWinsNoteIds: number[] = [],
   deckName = "Languages",
 ): Promise<ImportExecutionReport> {
-  const vaultNoteIndex = await collectVaultNoteIndex(vault);
+  const vaultNoteIndex = await collectVaultNoteIndex(vault, "");
   return await executeImport(
     new Anki(),
     vault,

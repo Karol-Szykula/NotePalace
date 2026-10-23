@@ -2,10 +2,9 @@ import type { Vault } from "obsidian";
 import { t } from "src/i18n";
 import type { ISettings } from "src/conf/settings";
 import {
-  collectVaultNoteIndex,
+  collectVaultNoteIndexes,
   findVaultNoteBlock,
-  isIgnoredPath,
-  type VaultNoteIndex,
+  type VaultNoteIndexes,
 } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
@@ -20,19 +19,15 @@ type RecordVerdict = "forgotten" | "kept" | "outOfScope" | "unreadable";
 
 async function recordVerdict(
   vault: Vault,
-  index: VaultNoteIndex,
+  indexes: VaultNoteIndexes,
   noteId: number,
-  ignoredDirectories: string,
   yaml: YamlEngine,
 ): Promise<RecordVerdict> {
-  const path = index.get(noteId);
+  const path = indexes.tracked.get(noteId);
   if (path === undefined) {
-    return "forgotten";
+    return indexes.ignored.has(noteId) ? "outOfScope" : "forgotten";
   }
-  if (isIgnoredPath(path, ignoredDirectories)) {
-    return "outOfScope";
-  }
-  const block = await findVaultNoteBlock(vault, index, noteId, yaml);
+  const block = await findVaultNoteBlock(vault, indexes.tracked, noteId, yaml);
   return block === null ? "unreadable" : "kept";
 }
 
@@ -41,20 +36,17 @@ export async function forgetRecordsWithoutFiles(
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<PurgeLedgerReport> {
-  const index = await collectVaultNoteIndex(vault);
+  const indexes = await collectVaultNoteIndexes(
+    vault,
+    settings.ignoredDirectories,
+  );
   const records = settings.noteLifecycle;
   const forgotten: number[] = [];
   let kept = 0;
   let outOfScope = 0;
   let unreadable = 0;
   for (const key of Object.keys(records)) {
-    const verdict = await recordVerdict(
-      vault,
-      index,
-      Number(key),
-      settings.ignoredDirectories,
-      yaml,
-    );
+    const verdict = await recordVerdict(vault, indexes, Number(key), yaml);
     if (verdict === "kept") {
       kept += 1;
     } else if (verdict === "outOfScope") {

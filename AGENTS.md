@@ -120,7 +120,9 @@ and issues, never in source prose.
   same change that touches the decision table or the lifecycle machine.
 - Commits are `[#NN]: <english summary>` (a body when the change needs room),
   one logical change each, one merge request per issue.
-- Commit, push and open merge requests only when you are asked to.
+- When a piece of work is complete, commit it, push the branch and open a
+  merge request for review without waiting to be asked. Never merge it
+  yourself.
 - `main.js` at repo root is a build artifact, never edit by hand.
 - GitLab operations go through the GitLab MCP tools, never the `glab` CLI.
 - Never change GitLab settings (labels, assignees, milestones, issue or MR

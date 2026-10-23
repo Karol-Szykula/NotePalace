@@ -25,7 +25,10 @@ import {
   type SyncContext,
   type SyncScope,
 } from "src/services/commands/sync/scan";
-import type { SyncApplyScope } from "src/services/commands/sync/scope";
+import {
+  isNoteIgnored,
+  type SyncApplyScope,
+} from "src/services/commands/sync/scope";
 import {
   recordImportedHashes,
   type NoteLifecycleRecord,
@@ -168,6 +171,9 @@ async function scanDeckNote(
   note: AnkiNoteInfo,
   index: VaultNoteIndex,
 ): Promise<void> {
+  if (isNoteIgnored(scan.context, note.noteId)) {
+    return;
+  }
   if (!(await enrollIfLinked(scan, snapshot, note, index))) {
     return;
   }
