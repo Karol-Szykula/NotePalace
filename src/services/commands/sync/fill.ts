@@ -4,11 +4,11 @@ import type { ISettings } from "src/conf/settings";
 import { blockContentHash } from "src/services/notes/content-hash";
 import {
   createNoteFencePattern,
+  parseNoteSafely,
   serializeYamlNote,
   type YamlNote,
 } from "src/services/notes/document";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
-import { parseNoteSafely } from "src/services/commands/sync/note-fence";
 
 const fillAttempts = 3;
 

@@ -171,6 +171,17 @@ function extractExtra(
   return extra;
 }
 
+export function parseNoteSafely(
+  source: string,
+  yaml: YamlEngine = obsidianYamlEngine,
+): NoteFormData | null {
+  try {
+    return parseNoteForm(source, yaml);
+  } catch {
+    return null;
+  }
+}
+
 export function parseNoteForm(
   source: string,
   yaml: YamlEngine = obsidianYamlEngine,

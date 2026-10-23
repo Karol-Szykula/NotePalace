@@ -3,15 +3,17 @@ import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { Anki } from "src/services/anki/anki";
 import { fetchNotesByIds, withDeckNames } from "src/services/anki/read";
-import { mediaNameAllocator } from "src/services/commands/push";
 import { applySync } from "src/services/commands/sync/apply";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { planNoteDeletion } from "src/services/commands/sync/deletions";
-import { planNote } from "src/services/commands/sync/plan-deck";
+import { planNote } from "src/services/commands/sync/decks";
 import type { SyncReport } from "src/services/commands/sync/report";
-import type { SyncScope } from "src/services/commands/sync/scope";
-import { deckNameIndex, sanitizeDeckName } from "src/services/vault/paths";
-import { collectVaultNoteIndex, deckForPath } from "src/services/vault/vault";
+import {
+  createSyncScope,
+  type SyncScope,
+} from "src/services/commands/sync/scope";
+import { sanitizeDeckName } from "src/services/vault/paths";
+import { deckForPath } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 export interface NoteSyncRequest {
@@ -37,20 +39,13 @@ export type NoteSyncResult =
   | { kind: "synced"; report: SyncReport }
   | { kind: "untracked" };
 
-async function createScope(context: NoteSyncContext): Promise<SyncScope> {
-  const [deckNames, index] = await Promise.all([
-    context.anki.getDeckNames(),
-    collectVaultNoteIndex(context.vault),
-  ]);
-  return {
+function scopeFor(context: NoteSyncContext): Promise<SyncScope> {
+  return createSyncScope({
     anki: context.anki,
-    deckIndex: deckNameIndex(deckNames),
-    index,
-    mediaAllocator: mediaNameAllocator(),
     settings: context.settings,
     vault: context.vault,
     yaml: context.yaml,
-  };
+  });
 }
 
 function snapshotForDeck(
@@ -79,7 +74,7 @@ async function deletedNoteResult(
   context: NoteSyncContext,
   noteId: number,
 ): Promise<NoteSyncResult> {
-  const scope = await createScope(context);
+  const scope = await scopeFor(context);
   const deletion = await planNoteDeletion(scope, noteId);
   if (deletion === null) {
     return { kind: "not-linked" };
@@ -112,7 +107,7 @@ async function presentNoteResult(
   if (snapshot === undefined) {
     return { kind: "untracked" };
   }
-  const scope = await createScope(context);
+  const scope = await scopeFor(context);
   const notePlan = await planNote(scope, snapshot, note);
   const report: SyncReport = {
     decks: [notePlan.planned.report],

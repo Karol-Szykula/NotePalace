@@ -5,7 +5,7 @@ import { mergeFieldMappings } from "src/entities/field-mapping";
 import { noteShapeFor } from "src/entities/note-shapes";
 import { logger } from "src/services/logger";
 import type { ImportExecutionReport } from "src/services/commands/import/contract";
-import { syncedCleanRecord } from "src/services/notes/lifecycle";
+import { recordImportedHashes } from "src/services/notes/lifecycle";
 import {
   builtInPackFor,
   notePackVersion,
@@ -50,14 +50,12 @@ export async function completeImport({
   settings,
   vault,
 }: CompleteImportParams): Promise<void> {
-  for (const [id, mod] of Object.entries(report.syncedNotes)) {
-    const noteId = Number(id);
-    settings.noteLifecycle[noteId] = syncedCleanRecord(
-      mod,
-      report.syncedHashes[noteId] ?? "",
-      Date.now(),
-    );
-  }
+  recordImportedHashes(
+    settings.noteLifecycle,
+    report.syncedNotes,
+    report.syncedHashes,
+    Date.now(),
+  );
   settings.deckImportSnapshots = {
     ...settings.deckImportSnapshots,
     [selectedDeckName]: {

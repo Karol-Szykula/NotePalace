@@ -1,16 +1,9 @@
 import type { TFile, Vault } from "obsidian";
-import type { AnkiNoteInfo } from "src/entities/anki-note";
-import { blockContentHash } from "src/services/notes/content-hash";
 import {
   createNoteFencePattern,
-  parseNoteForm,
+  parseNoteSafely,
   type YamlNote,
 } from "src/services/notes/document";
-import {
-  classifyNoteLifecycle,
-  type NoteLifecycleRecord,
-  type NoteLifecycleStatus,
-} from "src/services/notes/lifecycle";
 import { deckForPath, isIgnoredPath } from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
 
@@ -81,34 +74,10 @@ function tryParseBlock(
   file: TFile,
   yaml: YamlEngine,
 ): BlockLocation | null {
-  try {
-    return {
-      block: parseNoteForm(match[1] ?? "", yaml),
-      deckName,
-      end,
-      file,
-      start: match.index,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function classifyVaultBlock(
-  block: YamlNote,
-  anki: AnkiNoteInfo | undefined,
-  record: NoteLifecycleRecord | undefined,
-): Promise<NoteLifecycleStatus> {
-  const hash = await blockContentHash(block);
-  const blockInput =
-    block.id !== undefined
-      ? { id: block.id, hash }
-      : { hash, id: undefined as number | undefined };
-  return classifyNoteLifecycle({
-    anki,
-    block: blockInput,
-    record,
-  });
+  const block = parseNoteSafely(match[1] ?? "", yaml);
+  return block === null
+    ? null
+    : { block, deckName, end, file, start: match.index };
 }
 
 export function indexedBlockIds(locations: BlockLocation[]): number[] {

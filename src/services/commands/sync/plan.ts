@@ -2,9 +2,7 @@ import type { TFile, Vault } from "obsidian";
 import { t } from "src/i18n";
 import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
 import type { Anki } from "src/services/anki/anki";
-import { collectVaultNoteIndex } from "src/services/vault/vault";
-import { deckNameIndex } from "src/services/vault/paths";
-import { mediaNameAllocator } from "src/services/commands/push";
+import { createSyncScope } from "src/services/commands/sync/scope";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import {
   planAnkiDeletions,
@@ -18,7 +16,7 @@ import {
   planDeck,
   type DeckPlan,
   type PlannedDeck,
-} from "src/services/commands/sync/plan-deck";
+} from "src/services/commands/sync/decks";
 import type {
   PlannedEnrollment,
   SyncScope,
@@ -46,26 +44,6 @@ function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
   const filled = new Map(fills.map((fill) => [fill.path, fill.preview]));
   return async (file: TFile): Promise<string> =>
     filled.get(file.path) ?? (await vault.read(file));
-}
-
-async function createScope(
-  anki: Anki,
-  vault: Vault,
-  settings: ISettings,
-  yaml: YamlEngine,
-  blockIdFills: readonly BlockIdFill[],
-): Promise<SyncScope> {
-  const contentReader = contentReaderFor(vault, blockIdFills);
-  return {
-    anki,
-    contentReader,
-    deckIndex: deckNameIndex(await anki.getDeckNames()),
-    index: await collectVaultNoteIndex(vault, contentReader),
-    mediaAllocator: mediaNameAllocator(),
-    settings,
-    vault,
-    yaml,
-  };
 }
 
 function emptyOperations(): PlannedOperations {
@@ -119,7 +97,13 @@ export async function planSync(
 ): Promise<SyncPlan> {
   const snapshots = requireSnapshots(settings);
   const blockIdFills = await planBlockIdFills(vault, settings, yaml);
-  const scope = await createScope(anki, vault, settings, yaml, blockIdFills);
+  const scope = await createSyncScope({
+    anki,
+    contentReader: contentReaderFor(vault, blockIdFills),
+    settings,
+    vault,
+    yaml,
+  });
   const operations = await planDecks(scope, snapshots);
   const deletions = await planAnkiDeletions(
     scope,

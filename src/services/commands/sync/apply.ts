@@ -1,7 +1,7 @@
 import type { ISettings } from "src/conf/settings";
 import { applyAnkiDeletions } from "src/services/commands/sync/deletions";
 import { applyBlockIdFills } from "src/services/commands/sync/fill";
-import { applyDeck } from "src/services/commands/sync/apply-deck";
+import { applyDeck } from "src/services/commands/sync/decks";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { PlannedEnrollment } from "src/services/commands/sync/scan";
 import type { SyncApplyScope } from "src/services/commands/sync/scope";

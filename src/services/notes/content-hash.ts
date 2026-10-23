@@ -25,7 +25,7 @@ export async function blockContentHash(block: NoteFormData): Promise<string> {
   return computeContentHash(block.front, block.back, block.tags, block.model);
 }
 
-export async function ankiContentHash(
+async function ankiContentHash(
   note: AnkiNoteInfo,
   mapping: FieldMapping,
 ): Promise<string> {
@@ -40,6 +40,16 @@ export async function ankiContentHash(
     fields.tags,
     note.modelName ?? "Unknown",
   );
+}
+
+export async function syncedContentHash(
+  note: AnkiNoteInfo,
+  mapping: FieldMapping,
+  block: NoteFormData,
+): Promise<string> {
+  const fromAnki = await ankiContentHash(note, mapping);
+  const fromVault = await blockContentHash(block);
+  return fromAnki === fromVault ? fromVault : fromAnki;
 }
 
 function utf8Encode(input: string): Uint8Array<ArrayBuffer> {

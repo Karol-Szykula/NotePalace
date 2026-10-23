@@ -2,15 +2,14 @@ import type { TFile } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { DeckImportSnapshot } from "src/conf/settings";
 import {
-  classifyNoteLifecycle,
+  classifyVaultBlock,
   resolveDeletedFile,
   syncedCleanRecord,
   transitionNoteLifecycle,
   type NoteLifecycleEvent,
   type NoteLifecycleRecord,
-  type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
-import { syncActFor } from "src/services/commands/sync/decisions";
+import { syncActFor } from "src/services/notes/decision-table";
 import {
   buildPushedNote,
   newestSide,
@@ -19,10 +18,7 @@ import {
 } from "src/services/commands/push";
 import { deckForPath } from "src/services/vault/vault";
 import { resolveDeckName } from "src/services/vault/paths";
-import {
-  ankiContentHash,
-  blockContentHash,
-} from "src/services/notes/content-hash";
+import { syncedContentHash } from "src/services/notes/content-hash";
 import type { NotePack } from "src/services/notes/packs";
 import type { YamlNote } from "src/services/notes/document";
 import type { SyncDeckReport } from "src/services/commands/sync/report";
@@ -51,24 +47,15 @@ function isVaultNewer(
   return act === "RESOLVE_NEWEST" && winner === "vault";
 }
 
-async function ankiSideHash(
-  snapshot: DeckImportSnapshot,
-  note: AnkiNoteInfo,
-): Promise<string> {
-  const mapping = snapshot.fieldMappings[note.modelName ?? "Unknown"] ?? {};
-  return ankiContentHash(note, mapping);
-}
-
 export async function enrollmentFor(
   snapshot: DeckImportSnapshot,
   note: AnkiNoteInfo,
   block: YamlNote,
 ): Promise<NoteLifecycleRecord> {
-  const fromAnki = await ankiSideHash(snapshot, note);
-  const fromVault = await blockContentHash(block);
+  const mapping = snapshot.fieldMappings[note.modelName ?? "Unknown"] ?? {};
   return syncedCleanRecord(
     note.mod ?? 0,
-    fromAnki === fromVault ? fromVault : fromAnki,
+    await syncedContentHash(note, mapping, block),
     Date.now(),
   );
 }
@@ -78,19 +65,6 @@ export function decideMissingFile(
   record: NoteLifecycleRecord | undefined,
 ): "RESURRECT" | "PURGE" {
   return resolveDeletedFile(note.mod, record?.deletedAt);
-}
-
-async function presentStatus(
-  note: AnkiNoteInfo,
-  block: YamlNote,
-  record: NoteLifecycleRecord | undefined,
-): Promise<NoteLifecycleStatus> {
-  const hash = await blockContentHash(block);
-  const blockInput =
-    block.id === undefined
-      ? { hash, id: undefined as number | undefined }
-      : { id: block.id, hash };
-  return classifyNoteLifecycle({ anki: note, block: blockInput, record });
 }
 
 function shouldPush(
@@ -132,7 +106,7 @@ export async function stepForPresentNote(
   pack: NotePack,
 ): Promise<PresentStep> {
   const record = context.ledger[note.noteId];
-  const status = await presentStatus(note, block, record);
+  const status = await classifyVaultBlock(block, note, record);
   if (status === "synced.clean") {
     return "upToDate";
   }

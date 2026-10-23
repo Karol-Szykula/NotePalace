@@ -7,7 +7,6 @@ import type {
   ExecuteImportRequest,
   ImportExecutionReport,
 } from "src/services/commands/import/contract";
-import { computeContentHash } from "src/services/notes/content-hash";
 import {
   accountDecision,
   IMPORT_SKIP_BUCKETS,
@@ -17,6 +16,7 @@ import { isInScope } from "src/services/notes/decision-table";
 import { buildYamlNoteFields } from "src/services/notes/fields";
 import {
   classifyNoteLifecycle,
+  classifyVaultBlock,
   transitionNoteLifecycle,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
@@ -121,24 +121,13 @@ async function statusForImport(
   const block = request.vaultNoteIndex
     ? await findVaultNoteBlock(vault, request.vaultNoteIndex, note.noteId, yaml)
     : null;
-  const hash = block
-    ? await computeContentHash(block.front, block.back, block.tags, block.model)
-    : undefined;
-  let blockInput: { id: number | undefined; hash?: string } | undefined;
-  if (block !== null && hash !== undefined) {
-    blockInput = { id: block.id, hash };
-  } else if (block !== null) {
-    blockInput = { id: block.id };
-  } else {
-    blockInput = undefined;
-  }
+  const record = request.noteLifecycle[note.noteId];
   return {
     hasBlock: block !== null,
-    status: classifyNoteLifecycle({
-      anki: note,
-      block: blockInput,
-      record: request.noteLifecycle[note.noteId],
-    }),
+    status:
+      block === null
+        ? classifyNoteLifecycle({ anki: note, block: undefined, record })
+        : await classifyVaultBlock(block, note, record),
   };
 }
 

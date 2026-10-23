@@ -2,8 +2,7 @@ import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import {
   createNoteFencePattern,
-  parseNoteForm,
-  type YamlNote,
+  parseNoteSafely,
 } from "src/services/notes/document";
 import type { YamlEngine } from "src/services/yaml-engine";
 
@@ -16,17 +15,6 @@ interface LocatedFence {
   content: string;
   fence: NoteFence;
   file: TFile;
-}
-
-export function parseNoteSafely(
-  content: string,
-  yaml: YamlEngine,
-): YamlNote | null {
-  try {
-    return parseNoteForm(content, yaml);
-  } catch {
-    return null;
-  }
 }
 
 function fenceAt(match: RegExpExecArray): NoteFence {

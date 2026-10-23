@@ -5,10 +5,7 @@ import {
   recordSyncedBaselines,
   type SyncedBaseline,
 } from "src/services/commands/push";
-import {
-  classifyVaultBlock,
-  scanVaultBlocks,
-} from "src/services/commands/export/scan";
+import { scanVaultBlocks } from "src/services/commands/export/scan";
 import { planExport, type ExportPlan } from "src/services/commands/export/plan";
 import {
   assurePlannedModels,
@@ -23,7 +20,7 @@ import type {
 } from "src/services/commands/export/contract";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
-export { classifyVaultBlock, scanVaultBlocks };
+export { scanVaultBlocks };
 export type { ExecuteExportRequest, ExportReport };
 
 function syncedBaselines(plan: ExportPlan): SyncedBaseline[] {
