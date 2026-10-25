@@ -9,7 +9,10 @@ import { parentFolderOf } from "src/services/vault/paths";
 import { escapeRegExp } from "src/utils";
 import { fetchNotesByIdMap } from "src/services/anki/read";
 import type { FieldTarget } from "src/entities/field-mapping";
-import { encodeBase64 } from "src/services/vault/media";
+import {
+  encodeBase64,
+  type MediaNameAllocator,
+} from "src/services/vault/media";
 import { blockContentHash } from "src/services/notes/content-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import type { NotePack } from "src/services/notes/packs";
@@ -24,6 +27,7 @@ export interface PushTarget {
 }
 
 export interface PushedNote {
+  file: string;
   hash: string;
   note: AnkiNote;
   source: AnkiNoteInfo;
@@ -66,43 +70,6 @@ function isAudio(filename: string): boolean {
   const dot = filename.lastIndexOf(".");
   const extension = dot < 0 ? "" : filename.slice(dot + 1).toLowerCase();
   return audioExtensions.includes(extension);
-}
-
-export interface MediaNameAllocator {
-  allocate(sourcePath: string, basename: string): string;
-}
-
-function uniqueMediaName(basename: string, taken: Set<string>): string {
-  if (!taken.has(basename)) {
-    return basename;
-  }
-  const dot = basename.lastIndexOf(".");
-  const stem = dot <= 0 ? basename : basename.slice(0, dot);
-  const extension = dot <= 0 ? "" : basename.slice(dot);
-  let suffix = 1;
-  let candidate = `${stem}-${suffix}${extension}`;
-  while (taken.has(candidate)) {
-    suffix += 1;
-    candidate = `${stem}-${suffix}${extension}`;
-  }
-  return candidate;
-}
-
-export function mediaNameAllocator(): MediaNameAllocator {
-  const bySource = new Map<string, string>();
-  const taken = new Set<string>();
-  return {
-    allocate(sourcePath, basename) {
-      const existing = bySource.get(sourcePath);
-      if (existing !== undefined) {
-        return existing;
-      }
-      const name = uniqueMediaName(basename, taken);
-      bySource.set(sourcePath, name);
-      taken.add(name);
-      return name;
-    },
-  };
 }
 
 function resolveReferenceFile(
@@ -198,6 +165,37 @@ async function mediaAwareBlock(
   };
 }
 
+interface NoteDraft {
+  hash: string;
+  note: CustomMappedNote;
+}
+
+interface DraftNoteParams {
+  allocator: MediaNameAllocator;
+  cards: number[];
+  noteId: number | undefined;
+  pack: NotePack;
+  target: PushTarget;
+  vault: Vault;
+}
+
+async function draftNote(params: DraftNoteParams): Promise<NoteDraft> {
+  const { allocator, cards, noteId, pack, target, vault } = params;
+  const media = await mediaAwareBlock(vault, target, allocator);
+  const note = new CustomMappedNote({
+    cards,
+    deckName: target.deckName,
+    fields: ankiFieldsFor(media.block, pack),
+    mediaNames: media.mediaNames,
+    modelName: pack.modelName,
+    noteId,
+    reversed: false,
+    tags: noteTags(target.block.tags),
+  });
+  note.mediaBase64Encoded = media.encoded;
+  return { hash: await blockContentHash(target.block), note };
+}
+
 export async function buildPushedNote(
   vault: Vault,
   target: PushTarget,
@@ -205,19 +203,16 @@ export async function buildPushedNote(
   source: AnkiNoteInfo,
   allocator: MediaNameAllocator,
 ): Promise<PushedNote> {
-  const media = await mediaAwareBlock(vault, target, allocator);
-  const note = new CustomMappedNote({
-    deckName: target.deckName,
-    fields: ankiFieldsFor(media.block, pack),
-    mediaNames: media.mediaNames,
-    modelName: pack.modelName,
+  const { hash, note } = await draftNote({
+    allocator,
+    cards: source.cards ?? [],
     noteId: source.noteId,
-    reversed: false,
-    tags: noteTags(target.block.tags),
+    pack,
+    target,
+    vault,
   });
-  note.mediaBase64Encoded = media.encoded;
   note.oldTags = source.tags;
-  return { hash: await blockContentHash(target.block), note, source };
+  return { file: target.file.path, hash, note, source };
 }
 
 export async function buildCreatedNote(
@@ -225,18 +220,15 @@ export async function buildCreatedNote(
   target: PushTarget,
   pack: NotePack,
   allocator: MediaNameAllocator,
-): Promise<{ hash: string; note: AnkiNote }> {
-  const media = await mediaAwareBlock(vault, target, allocator);
-  const note = new CustomMappedNote({
-    deckName: target.deckName,
-    fields: ankiFieldsFor(media.block, pack),
-    mediaNames: media.mediaNames,
-    modelName: pack.modelName,
-    reversed: false,
-    tags: noteTags(target.block.tags),
+): Promise<NoteDraft> {
+  return await draftNote({
+    allocator,
+    cards: [],
+    noteId: undefined,
+    pack,
+    target,
+    vault,
   });
-  note.mediaBase64Encoded = media.encoded;
-  return { hash: await blockContentHash(target.block), note };
 }
 
 function notesByDeck(pushed: PushedNote[]): Map<string, PushedNote[]> {

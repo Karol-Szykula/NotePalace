@@ -4,7 +4,6 @@ import type {
   AnkiNotePayload,
 } from "src/entities/anki-note";
 import { logger } from "src/services/logger";
-import { defaultDeckName } from "src/services/vault/vault";
 import {
   invokeAnkiAction,
   invokeAnkiActionAllowPartial,
@@ -119,8 +118,6 @@ export class Anki {
     // This means that the delta from the current tags on Anki and the generated one should be added/removed
     // That's what the current approach does, but in the future if the API it is made more consistent
     //  then mergeTags(...) is not needed anymore
-    const ids: number[] = [];
-
     for (const note of notes) {
       updateActions.push({
         action: "updateNoteFields",
@@ -132,17 +129,18 @@ export class Anki {
       updateActions = updateActions.concat(
         this.mergeTags(note.oldTags, note.tags, note.noteId),
       );
-      ids.push(note.noteId);
     }
 
     // Update deck
-    updateActions.push({
-      action: "changeDeck",
-      params: {
-        cards: ids,
-        deck: notes[0]?.deckName ?? defaultDeckName,
-      },
-    });
+    for (const [deckName, cards] of cardsByDeck(notes)) {
+      if (cards.length === 0) {
+        continue;
+      }
+      updateActions.push({
+        action: "changeDeck",
+        params: { cards, deck: deckName },
+      });
+    }
 
     return this.invoke<unknown>("multi", 6, { actions: updateActions });
   }
@@ -277,4 +275,14 @@ export class Anki {
   public async requestPermission() {
     return this.invoke<{ permission: string }>("requestPermission", 6);
   }
+}
+
+function cardsByDeck(notes: AnkiNote[]): Map<string, number[]> {
+  const byDeck = new Map<string, number[]>();
+  for (const note of notes) {
+    const cards = byDeck.get(note.deckName) ?? [];
+    cards.push(...note.cards);
+    byDeck.set(note.deckName, cards);
+  }
+  return byDeck;
 }

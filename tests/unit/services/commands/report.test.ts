@@ -183,6 +183,7 @@ describe("formatExportReport", () => {
       invalid: 1,
       invalidFiles: [{ blocks: 2, path: "Languages/Shared.md" }],
       enrolled: 2,
+      exported: [],
       forced: 4,
       mediaFiles: 5,
       skipped: 6,

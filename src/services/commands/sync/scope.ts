@@ -12,7 +12,7 @@ import type { YamlEngine } from "src/services/yaml-engine";
 import {
   mediaNameAllocator,
   type MediaNameAllocator,
-} from "src/services/commands/push";
+} from "src/services/vault/media";
 
 export interface SyncScope {
   anki: Anki;

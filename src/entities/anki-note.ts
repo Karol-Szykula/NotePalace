@@ -19,6 +19,7 @@ export type AnkiNoteInfo = {
 };
 
 export interface AnkiNoteInit {
+  cards?: number[] | undefined;
   deckName: string;
   fields: Record<string, string>;
   mediaNames?: string[] | undefined;
@@ -28,6 +29,7 @@ export interface AnkiNoteInit {
 }
 
 export abstract class AnkiNote {
+  cards: number[];
   noteId: number;
   deckName: string;
   fields: Record<string, string>;
@@ -39,6 +41,7 @@ export abstract class AnkiNote {
   modelName: string;
 
   constructor(init: AnkiNoteInit) {
+    this.cards = init.cards ?? [];
     this.noteId = init.noteId ?? -1;
     this.deckName = init.deckName;
     this.fields = init.fields;

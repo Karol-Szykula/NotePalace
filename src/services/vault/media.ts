@@ -160,3 +160,40 @@ export function rewriteMediaReferences(
   }
   return rewritten;
 }
+
+export interface MediaNameAllocator {
+  allocate(sourcePath: string, basename: string): string;
+}
+
+function uniqueMediaName(basename: string, taken: Set<string>): string {
+  if (!taken.has(basename)) {
+    return basename;
+  }
+  const dot = basename.lastIndexOf(".");
+  const stem = dot <= 0 ? basename : basename.slice(0, dot);
+  const extension = dot <= 0 ? "" : basename.slice(dot);
+  let suffix = 1;
+  let candidate = `${stem}-${suffix}${extension}`;
+  while (taken.has(candidate)) {
+    suffix += 1;
+    candidate = `${stem}-${suffix}${extension}`;
+  }
+  return candidate;
+}
+
+export function mediaNameAllocator(): MediaNameAllocator {
+  const bySource = new Map<string, string>();
+  const taken = new Set<string>();
+  return {
+    allocate(sourcePath, basename) {
+      const existing = bySource.get(sourcePath);
+      if (existing !== undefined) {
+        return existing;
+      }
+      const name = uniqueMediaName(basename, taken);
+      bySource.set(sourcePath, name);
+      taken.add(name);
+      return name;
+    },
+  };
+}

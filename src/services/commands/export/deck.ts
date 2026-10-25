@@ -11,7 +11,9 @@ import { planExport, type ExportPlan } from "src/services/commands/export/plan";
 import {
   assurePlannedModels,
   createPlannedNotes,
+  ensurePlannedDecks,
   pushPlannedNotes,
+  reportEnrollments,
   uploadPlannedMedia,
   writeBackIds,
 } from "src/services/commands/export/apply";
@@ -36,7 +38,7 @@ function appliedPlanFor(plan: ExportPlan): ExportPlan {
     ...plan,
     creates: [...plan.creates],
     idWrites: [...plan.idWrites],
-    report: { ...plan.report, created: 0, updated: 0 },
+    report: { ...plan.report, created: 0, exported: [], updated: 0 },
     synced: [...plan.synced],
   };
 }
@@ -50,11 +52,13 @@ export async function applyExportPlan(
 ): Promise<ExportReport> {
   const appliedPlan = appliedPlanFor(plan);
   await assurePlannedModels(anki, appliedPlan);
+  await ensurePlannedDecks(anki, appliedPlan);
   await uploadPlannedMedia(anki, appliedPlan);
   await createPlannedNotes(anki, appliedPlan);
   await pushPlannedNotes(anki, appliedPlan);
   await recordSyncedBaselines(anki, settings, syncedBaselines(appliedPlan));
   await writeBackIds(vault, appliedPlan.idWrites, yaml);
+  reportEnrollments(appliedPlan);
   return appliedPlan.report;
 }
 

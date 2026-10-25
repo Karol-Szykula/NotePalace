@@ -4,12 +4,21 @@ import type {
   InvalidVaultFile,
 } from "src/services/vault/vault";
 
+type ExportedNoteAction = "created" | "enrolled" | "updated";
+
+interface ExportedNote {
+  action: ExportedNoteAction;
+  file: string;
+  noteId: number;
+}
+
 export interface ExportReport {
   changedSincePreview: number;
   created: number;
   duplicated: number;
   duplicates: DuplicateNoteId[];
   enrolled: number;
+  exported: ExportedNote[];
   forced: number;
   invalid: number;
   invalidFiles: InvalidVaultFile[];

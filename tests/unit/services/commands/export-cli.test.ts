@@ -304,6 +304,25 @@ describe("createExportCliHandler", () => {
     expect(report.invalidFiles).toEqual([{ blocks: 2, path: sharedPath }]);
   });
 
+  test("given a vault-only note when run as JSON then the report lists the exported note", async () => {
+    // given
+    responder.respondWith({ decks: { [folder]: [] } });
+    const vault = vaultWith({
+      [`${folder}/Q.md`]: noteBlock("Q"),
+    });
+    const { handler } = handlerWith(createSettings(), vault);
+    const params: CliData = { format: "json", path: folder };
+
+    // when
+    const output = await handler(params);
+
+    // then
+    const report = parseSuccess<ExportReport>(output);
+    expect(report.exported).toEqual([
+      { action: "created", file: `${folder}/Q.md`, noteId: 1_500_000 },
+    ]);
+  });
+
   test("given a real folder run without format then returns the text report", async () => {
     // given
     responder.respondWith();
@@ -326,6 +345,7 @@ describe("createExportCliHandler", () => {
         invalid: 0,
         invalidFiles: [],
         enrolled: 0,
+        exported: [],
         forced: 0,
         mediaFiles: 0,
         skipped: 0,
