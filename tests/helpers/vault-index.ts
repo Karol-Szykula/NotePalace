@@ -28,5 +28,10 @@ export function vaultIndex(
 }
 
 export function vaultScan(entries: Record<number, IndexValue> = {}): VaultScan {
-  return { ignored: vaultIndex(), tracked: vaultIndex(entries) };
+  return {
+    ignored: vaultIndex(),
+    invalidFiles: [],
+    invalidIndex: vaultIndex(),
+    tracked: vaultIndex(entries),
+  };
 }

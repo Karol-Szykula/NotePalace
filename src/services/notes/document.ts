@@ -69,6 +69,10 @@ function extractYamlNoteBlocks(content: string): string[] {
   return blocks;
 }
 
+export function countNoteFormBlocks(content: string): number {
+  return extractYamlNoteBlocks(content).length;
+}
+
 export function parseYamlNotes(
   content: string,
   yaml: YamlEngine = obsidianYamlEngine,

@@ -9,6 +9,7 @@ import type { DuplicateNoteId, VaultScan } from "src/services/vault/vault";
 
 export interface ClassifiedNote {
   isDuplicated: boolean;
+  isInvalid: boolean;
   isInVaultIndex: boolean;
   note: AnkiNoteInfo;
   previewStatus: NotePreviewStatus;

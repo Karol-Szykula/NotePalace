@@ -701,7 +701,7 @@ describe("executeSync", () => {
     expect(await readPath(vault, "Other/Q-101.md")).toBe(before);
   });
 
-  test("given a deleted note sharing a file when executed then strips only its block", async () => {
+  test("given a deleted note in a file with two blocks when executed then nothing is deleted and its record stays", async () => {
     // given
     const shared = [
       "# Notes",
@@ -725,12 +725,9 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.deleted).toBe(1);
-    const reread = await readPath(vault, "Shared.md");
-    expect(reread).toContain("# Notes");
-    expect(reread).toContain("After");
-    expect(reread).not.toContain('"id": 101');
-    expect(reread).toContain('"id": 102');
+    expect(report.deleted).toBe(0);
+    expect(settings.noteLifecycle[101]).toBeDefined();
+    expect(await readPath(vault, "Shared.md")).toBe(`${shared}\n`);
   });
 
   test("given a never-imported note when executed then ignores it", async () => {
@@ -857,10 +854,13 @@ describe("fillMissingBlockIds", () => {
     expect(await readPath(vault, "Languages/Q-101.md")).toBe(before);
   });
 
-  test("given two id-less blocks matching one hash when filled then fills only the first", async () => {
+  test("given two id-less blocks matching one hash when filled then only one gets the id", async () => {
     // given
+    const firstPath = "Languages/Q-101.md";
+    const secondPath = "Languages/Copy-101.md";
     const vault = vaultWith({
-      "Languages/Q-101.md": `${formBlock("Q", "A", null)}\n${formBlock("Q", "A", null)}\n`,
+      [firstPath]: `${formBlock("Q", "A", null)}\n`,
+      [secondPath]: `${formBlock("Q", "A", null)}\n`,
     });
     const settings = createSettings();
     settings.noteLifecycle[101] = syncedCleanRecord(
@@ -874,8 +874,31 @@ describe("fillMissingBlockIds", () => {
 
     // then
     expect(filled).toBe(1);
-    const reread = await readPath(vault, "Languages/Q-101.md");
-    expect(reread.match(/"id":101/g)).toHaveLength(1);
+    const filledFiles = [
+      await readPath(vault, firstPath),
+      await readPath(vault, secondPath),
+    ].filter((content) => content.includes('"id":101'));
+    expect(filledFiles).toHaveLength(1);
+  });
+
+  test("given an id-less block in a file with two blocks when filled then it stays id-less", async () => {
+    // given
+    const path = "Languages/Q-101.md";
+    const before = `${formBlock("Q", "A", null)}\n${formBlock("Q", "A", 999)}\n`;
+    const vault = vaultWith({ [path]: before });
+    const settings = createSettings();
+    settings.noteLifecycle[101] = syncedCleanRecord(
+      100,
+      await computeContentHash("Q", "A", "math", "Basic"),
+      0,
+    );
+
+    // when
+    const filled = await fillMissingBlockIds(vault, settings, jsonEngine);
+
+    // then
+    expect(filled).toBe(0);
+    expect(await readPath(vault, path)).toBe(before);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { TFile, Vault } from "obsidian";
 import {
+  countNoteFormBlocks,
   createNoteFencePattern,
   parseNoteSafely,
   type YamlNote,
@@ -10,12 +11,15 @@ import {
   duplicateNoteIds,
   isIgnoredPath,
   type DuplicateNoteId,
+  type InvalidVaultFile,
   type VaultNoteIndex,
 } from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
 
 export interface BlockScan {
   duplicates: DuplicateNoteId[];
+  invalidFiles: InvalidVaultFile[];
+  invalidIds: Set<number>;
   locations: BlockLocation[];
   unreadable: number;
 }
@@ -28,6 +32,20 @@ export interface BlockLocation {
   start: number;
 }
 
+function recordInvalidFile(
+  invalidIndex: VaultNoteIndex,
+  file: TFile,
+  scanned: FileScan,
+): InvalidVaultFile {
+  for (const location of scanned.locations) {
+    const noteId = location.block.id;
+    if (noteId !== undefined) {
+      addNoteOccurrence(invalidIndex, noteId, file.path);
+    }
+  }
+  return { blocks: scanned.blocks, path: file.path };
+}
+
 export async function scanVaultBlocks(
   vault: Vault,
   ignoredDirectories: string,
@@ -35,19 +53,32 @@ export async function scanVaultBlocks(
   isFileIncluded: (file: TFile) => boolean = () => true,
 ): Promise<BlockScan> {
   const locations: BlockLocation[] = [];
+  const invalidFiles: InvalidVaultFile[] = [];
+  const invalidIndex: VaultNoteIndex = new Map();
   let unreadable = 0;
   for (const file of vault.getMarkdownFiles()) {
     if (!isFileIncluded(file) || isIgnoredPath(file.path, ignoredDirectories)) {
       continue;
     }
     const scanned = await scanFileBlocks(vault, file, yaml);
+    if (scanned.blocks > 1) {
+      invalidFiles.push(recordInvalidFile(invalidIndex, file, scanned));
+      continue;
+    }
     locations.push(...scanned.locations);
     unreadable += scanned.unreadable;
   }
-  return { duplicates: duplicatesFor(locations), locations, unreadable };
+  return {
+    duplicates: duplicatesFor(locations),
+    invalidFiles,
+    invalidIds: new Set(invalidIndex.keys()),
+    locations,
+    unreadable,
+  };
 }
 
 interface FileScan {
+  blocks: number;
   locations: BlockLocation[];
   unreadable: number;
 }
@@ -88,7 +119,7 @@ async function scanFileBlocks(
       locations.push(location);
     }
   }
-  return { locations, unreadable };
+  return { blocks: countNoteFormBlocks(content), locations, unreadable };
 }
 
 function tryParseBlock(

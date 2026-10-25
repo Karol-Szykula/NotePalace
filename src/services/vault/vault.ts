@@ -1,7 +1,10 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import { readYamlNotes } from "src/services/notes/document";
-import { createNoteFencePattern } from "src/services/notes/document";
+import {
+  countNoteFormBlocks,
+  createNoteFencePattern,
+} from "src/services/notes/document";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import type { YamlNote } from "src/services/notes/document";
 
@@ -23,8 +26,15 @@ interface VaultNoteFiles {
   tracked: TFile[];
 }
 
+export interface InvalidVaultFile {
+  blocks: number;
+  path: string;
+}
+
 export interface VaultScan {
   ignored: VaultNoteIndex;
+  invalidFiles: InvalidVaultFile[];
+  invalidIndex: VaultNoteIndex;
   tracked: VaultNoteIndex;
 }
 
@@ -170,8 +180,45 @@ async function collectNoteIndex(
   return vaultNoteIndex;
 }
 
+function indexFileNotes(
+  content: string,
+  filePath: string,
+  vaultNoteIndex: VaultNoteIndex,
+): InvalidVaultFile | null {
+  const blocks = countNoteFormBlocks(content);
+  if (blocks > 1) {
+    return { blocks, path: filePath };
+  }
+  extractFileNoteIndex(content, filePath, vaultNoteIndex);
+  return null;
+}
+
+async function collectTrackedScan(
+  files: readonly TFile[],
+  readContent: (file: TFile) => Promise<string>,
+): Promise<Omit<VaultScan, "ignored">> {
+  const tracked: VaultNoteIndex = new Map<number, VaultNoteEntry>();
+  const invalidIndex: VaultNoteIndex = new Map<number, VaultNoteEntry>();
+  const invalidFiles: InvalidVaultFile[] = [];
+  for (const file of files) {
+    const content = await readContent(file);
+    const invalid = indexFileNotes(content, file.path, tracked);
+    if (invalid === null) {
+      continue;
+    }
+    invalidFiles.push(invalid);
+    extractFileNoteIndex(content, file.path, invalidIndex);
+  }
+  return { invalidFiles, invalidIndex, tracked };
+}
+
 export function emptyVaultScan(): VaultScan {
-  return { ignored: new Map(), tracked: new Map() };
+  return {
+    ignored: new Map(),
+    invalidFiles: [],
+    invalidIndex: new Map(),
+    tracked: new Map(),
+  };
 }
 
 export async function collectVaultScan(
@@ -183,7 +230,7 @@ export async function collectVaultScan(
   const files = noteFilesInVault(vault, ignoredDirectories);
   return {
     ignored: await collectNoteIndex(files.ignored, readContent),
-    tracked: await collectNoteIndex(files.tracked, readContent),
+    ...(await collectTrackedScan(files.tracked, readContent)),
   };
 }
 

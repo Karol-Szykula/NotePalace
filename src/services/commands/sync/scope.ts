@@ -47,7 +47,11 @@ function isNoteDuplicated(scope: SyncScope, noteId: number): boolean {
 }
 
 export function isNoteSkipped(scope: SyncScope, noteId: number): boolean {
-  return isNoteIgnored(scope, noteId) || isNoteDuplicated(scope, noteId);
+  return (
+    scope.scan.invalidIndex.has(noteId) ||
+    isNoteIgnored(scope, noteId) ||
+    isNoteDuplicated(scope, noteId)
+  );
 }
 
 export async function createSyncScope(deps: SyncScopeDeps): Promise<SyncScope> {

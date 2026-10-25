@@ -177,6 +177,22 @@ describe("watchNoteDeletions", () => {
     expect(save).toHaveBeenCalled();
   });
 
+  test("given a file holding two blocks when one block is removed then the remaining note is not marked deleted", async () => {
+    // given
+    const path = "Languages/Shared-101.md";
+    const twoBlocks = `${noteBlock("A", 101)}\n${noteBlock("B", 102)}\n`;
+    const files = { [path]: twoBlocks };
+    const { save, settings, vault } = await watchWith(files, [101]);
+
+    // when
+    await vault.modify(fileAt(vault, path), `${noteBlock("A", 101)}\n`);
+    await flush();
+
+    // then
+    expect(settings.noteLifecycle[101]?.deletedAt).toBeUndefined();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   test("given a file created in an ignored directory when it is deleted then no record is marked deleted", async () => {
     // given
     const path = "Archive/Q-101.md";

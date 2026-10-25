@@ -260,13 +260,12 @@ export async function planImport(
 ): Promise<ImportPlan> {
   const selected = selectedNotes(request);
   const working = await enrichedWorkingNotes(anki, request, selected);
-  const duplicates =
-    request.vaultScan === undefined
-      ? []
-      : duplicateNoteIds(request.vaultScan.tracked);
-  const duplicatedIds = new Set(duplicates.map((item) => item.noteId));
+  const scan = request.vaultScan;
+  const duplicates = scan === undefined ? [] : duplicateNoteIds(scan.tracked);
   const importable = working.notes.filter(
-    (note) => !duplicatedIds.has(note.noteId),
+    (note) =>
+      !scan?.invalidIndex.has(note.noteId) &&
+      !duplicates.some((item) => item.noteId === note.noteId),
   );
   const { packable, skippedUnmapped } = await packableNotes(
     importable,

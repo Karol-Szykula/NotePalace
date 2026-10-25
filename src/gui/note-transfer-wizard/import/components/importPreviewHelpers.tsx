@@ -21,11 +21,11 @@ import type {
   NotePreviewStatus,
 } from "src/services/notes/lifecycle";
 import { normalizeNoteText } from "src/services/notes/text";
-import type { VaultScan } from "src/services/vault/vault";
 import {
   findVaultNoteBlock,
   isNoteIdDuplicated,
   soleVaultPath,
+  type VaultScan,
 } from "src/services/vault/vault";
 import type { Vault } from "obsidian";
 import { noteTransferWizardClasses } from "@shared/classes";
@@ -119,6 +119,9 @@ function rationaleOutcome(item: ClassifiedNote): string {
 }
 
 function rowRationale(item: ClassifiedNote, isForced: boolean): string {
+  if (item.isInvalid) {
+    return t("preview.invalidRow");
+  }
   if (item.isDuplicated) {
     return t("preview.duplicatedRow");
   }
@@ -134,7 +137,8 @@ export function classifiedNoteId(item: ClassifiedNote): number {
 }
 
 export function classifiedDefaultSelected(item: ClassifiedNote): boolean {
-  return !item.isDuplicated && isImportSelectedByDefault(item.status);
+  const isSkipped = item.isDuplicated || item.isInvalid;
+  return !isSkipped && isImportSelectedByDefault(item.status);
 }
 
 export function importSearchableText(item: ClassifiedNote): string {
@@ -240,6 +244,7 @@ async function classifyNote(
   records: Record<number, NoteLifecycleRecord>,
 ): Promise<ClassifiedNote> {
   const vaultPath = soleVaultPath(vaultScan.tracked, note.noteId);
+  const isInvalid = vaultScan.invalidIndex.has(note.noteId);
   const isDuplicated = isNoteIdDuplicated(vaultScan.tracked, note.noteId);
   const isInVaultIndex = vaultPath !== undefined;
   const block = isInVaultIndex
@@ -253,6 +258,7 @@ async function classifyNote(
   return {
     isDuplicated,
     isInVaultIndex,
+    isInvalid,
     note,
     previewStatus: notePreviewStatusFor(status),
     status,
