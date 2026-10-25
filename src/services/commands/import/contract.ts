@@ -5,7 +5,7 @@ import type {
   NoteLifecycleStatus,
   NotePreviewStatus,
 } from "src/services/notes/lifecycle";
-import type { DuplicateNoteId, VaultNoteIndex } from "src/services/vault/vault";
+import type { DuplicateNoteId, VaultScan } from "src/services/vault/vault";
 
 export interface ClassifiedNote {
   isDuplicated: boolean;
@@ -43,7 +43,7 @@ export interface ExecuteImportRequest {
   onProgress?: (processed: number, total: number) => void;
   previewStatuses: Record<number, NoteLifecycleStatus> | undefined;
   targetFolder: string;
-  vaultNoteIndex?: VaultNoteIndex | undefined;
+  vaultScan?: VaultScan | undefined;
 }
 
 export interface ImportRequestFields {
@@ -54,7 +54,7 @@ export interface ImportRequestFields {
   noteLifecycle: Record<number, NoteLifecycleRecord>;
   notes: AnkiNoteInfo[];
   targetFolder: string;
-  vaultNoteIndex: VaultNoteIndex;
+  vaultScan: VaultScan;
 }
 
 export function buildImportExecutionRequest(

@@ -20,7 +20,7 @@ import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { required } from "../../../helpers/required";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
-import { vaultIndex } from "../../../helpers/vault-index";
+import { vaultScan } from "../../../helpers/vault-index";
 
 AnkiConnectMock.install();
 
@@ -489,7 +489,7 @@ describe("executeImport", () => {
         targetFolder: "",
         noteLifecycle: { 201: syncedCleanRecord(100, "hash-of-the-old-text") },
         previewStatuses: { 201: "synced.ankiNewer" },
-        vaultNoteIndex: vaultIndex({ 201: "Languages/What-is-2-2-201.md" }),
+        vaultScan: vaultScan({ 201: "Languages/What-is-2-2-201.md" }),
       },
       jsonEngine,
     );
@@ -607,7 +607,7 @@ describe("executeImport", () => {
         },
       },
     ];
-    const vaultNoteIndex = vaultIndex({ 101: "Languages/Old-front-101.md" });
+    const scan = vaultScan({ 101: "Languages/Old-front-101.md" });
 
     // when
     const report = await executeImport(
@@ -620,7 +620,7 @@ describe("executeImport", () => {
         fieldMappings: { Basic: basicMapping() },
         targetFolder: "",
         noteLifecycle: {},
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,
@@ -656,7 +656,7 @@ describe("executeImport", () => {
         },
       },
     ];
-    const vaultNoteIndex = vaultIndex({ 101: "Languages/Old-front-101.md" });
+    const scan = vaultScan({ 101: "Languages/Old-front-101.md" });
 
     // when
     const report = await executeImport(
@@ -669,7 +669,7 @@ describe("executeImport", () => {
         fieldMappings: { Basic: basicMapping() },
         targetFolder: "",
         noteLifecycle: {},
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,
@@ -705,7 +705,7 @@ describe("executeImport", () => {
         },
       },
     ];
-    const vaultNoteIndex = vaultIndex({ 101: "Languages/Old-front-101.md" });
+    const scan = vaultScan({ 101: "Languages/Old-front-101.md" });
 
     // when
     const report = await executeImport(
@@ -718,7 +718,7 @@ describe("executeImport", () => {
         fieldMappings: { Basic: basicMapping() },
         targetFolder: "",
         noteLifecycle: {},
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,
@@ -1197,7 +1197,7 @@ describe("executeImport", () => {
     // given
     const { vault } = executeWith({});
     const notes = [basicImportNote(111, 200)];
-    const vaultNoteIndex = vaultIndex({ 111: "Languages/Old-111.md" });
+    const scan = vaultScan({ 111: "Languages/Old-111.md" });
     const noteLifecycle: ExecuteImportRequest["noteLifecycle"] = {
       111: {
         lastHash: "stale",
@@ -1219,7 +1219,7 @@ describe("executeImport", () => {
         noteLifecycle,
         notes,
         targetFolder: "",
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,
@@ -1235,7 +1235,7 @@ describe("executeImport", () => {
     // given
     const { vault } = executeWith({});
     const notes = [basicImportNote(111, 200)];
-    const vaultNoteIndex = vaultIndex({ 111: "Languages/Old-111.md" });
+    const scan = vaultScan({ 111: "Languages/Old-111.md" });
     const noteLifecycle: ExecuteImportRequest["noteLifecycle"] = {
       111: {
         lastHash: "stale",
@@ -1258,7 +1258,7 @@ describe("executeImport", () => {
         noteLifecycle,
         notes,
         targetFolder: "",
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,
@@ -1305,7 +1305,7 @@ describe("executeImport", () => {
       '```note-form\n{\n"front": "Mine",\n"back": "A",\n"tags": "",\n"id": 111\n}\n```\n';
     const { vault } = executeWith({ "Languages/What-is-2-2-111.md": before });
     const notes = [basicImportNote(111, 100)];
-    const vaultNoteIndex = vaultIndex({ 111: "Languages/What-is-2-2-111.md" });
+    const scan = vaultScan({ 111: "Languages/What-is-2-2-111.md" });
 
     // when
     const report = await executeImport(
@@ -1326,7 +1326,7 @@ describe("executeImport", () => {
             v: 1,
           },
         },
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,
@@ -1350,7 +1350,7 @@ describe("executeImport", () => {
         '```note-form\n{\n"front": "Mine",\n"back": "A",\n"tags": "",\n"id": 111\n}\n```\n',
     });
     const notes = [basicImportNote(111, 100)];
-    const vaultNoteIndex = vaultIndex({ 111: "Languages/What-is-2-2-111.md" });
+    const scan = vaultScan({ 111: "Languages/What-is-2-2-111.md" });
 
     // when
     const report = await executeImport(
@@ -1372,7 +1372,7 @@ describe("executeImport", () => {
             v: 1,
           },
         },
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,
@@ -1398,7 +1398,7 @@ describe("executeImport", () => {
       '```note-form\n{\n"front": "Mine",\n"back": "A",\n"tags": "",\n"id": 111\n}\n```\n';
     const { vault } = executeWith({ "Languages/What-is-2-2-111.md": before });
     const notes = [basicImportNote(111, 200)];
-    const vaultNoteIndex = vaultIndex({ 111: "Languages/What-is-2-2-111.md" });
+    const scan = vaultScan({ 111: "Languages/What-is-2-2-111.md" });
 
     // when
     const report = await executeImport(
@@ -1419,7 +1419,7 @@ describe("executeImport", () => {
             v: 1,
           },
         },
-        vaultNoteIndex,
+        vaultScan: scan,
         previewStatuses: undefined,
       },
       jsonEngine,

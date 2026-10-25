@@ -108,7 +108,7 @@ export async function planSync(
     vault,
     yaml,
   });
-  const duplicates = duplicateNoteIds(scope.index);
+  const duplicates = duplicateNoteIds(scope.scan.tracked);
   const operations = await planDecks(scope, snapshots);
   const deletions = await planAnkiDeletions(
     scope,

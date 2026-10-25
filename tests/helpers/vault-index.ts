@@ -1,4 +1,8 @@
-import type { VaultNoteEntry, VaultNoteIndex } from "src/services/vault/vault";
+import type {
+  VaultNoteEntry,
+  VaultNoteIndex,
+  VaultScan,
+} from "src/services/vault/vault";
 
 type IndexValue = string | string[] | VaultNoteEntry;
 
@@ -21,4 +25,8 @@ export function vaultIndex(
       noteEntry(value),
     ]),
   );
+}
+
+export function vaultScan(entries: Record<number, IndexValue> = {}): VaultScan {
+  return { ignored: vaultIndex(), tracked: vaultIndex(entries) };
 }

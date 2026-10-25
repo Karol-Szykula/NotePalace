@@ -1,10 +1,7 @@
 import { type JSX } from "react";
 import { plural, t } from "src/i18n";
 import type { ClassifiedNote } from "src/services/commands/import/deck";
-import {
-  duplicateNoteIds,
-  type VaultNoteIndex,
-} from "src/services/vault/vault";
+import { duplicateNoteIds, type VaultScan } from "src/services/vault/vault";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";
@@ -54,7 +51,7 @@ interface ImportPreviewTableProps {
     notesSelectedToImport: Record<number, boolean>,
   ) => void;
   readonly query: PreviewQuery;
-  readonly vaultNoteIndex: VaultNoteIndex;
+  readonly vaultScan: VaultScan;
 }
 
 type ImportTableProps = Omit<ImportPreviewTableProps, "className">;
@@ -66,7 +63,7 @@ function buildImportTableProps(
     allItems: params.classified,
     columns: params.columns,
     currentPage: params.currentPage,
-    duplicateWarning: duplicateWarning(params.vaultNoteIndex),
+    duplicateWarning: duplicateWarning(params.vaultScan),
     emptyMatchText:
       params.emptyMatchText ??
       t("preview.noSearchMatches", {
@@ -107,8 +104,8 @@ function buildImportTableProps(
   };
 }
 
-function duplicateWarning(vaultNoteIndex: VaultNoteIndex): string | undefined {
-  const duplicates = duplicateNoteIds(vaultNoteIndex);
+function duplicateWarning(vaultScan: VaultScan): string | undefined {
+  const duplicates = duplicateNoteIds(vaultScan.tracked);
   if (duplicates.length === 0) {
     return undefined;
   }

@@ -12,7 +12,7 @@ import { fetchDeckNotes } from "src/services/anki/read";
 import type { ClassifiedNote } from "src/services/commands/import/deck";
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
-import type { VaultNoteIndex } from "src/services/vault/vault";
+import type { VaultScan } from "src/services/vault/vault";
 import type { Vault } from "obsidian";
 import type { ColumnDef } from "@shared/components";
 import { comparePreviewRank } from "@shared/utils/preview";
@@ -86,7 +86,7 @@ interface ClassifiedNotesParams {
   ) => void;
   readonly rawNotes: AnkiNoteInfo[] | null;
   readonly vault: Vault;
-  readonly vaultNoteIndex: VaultNoteIndex;
+  readonly vaultScan: VaultScan;
 }
 
 function useClassifiedImportNotes(
@@ -103,7 +103,7 @@ function useClassifiedImportNotes(
       const items = await classifyNotes(
         params.rawNotes,
         params.vault,
-        params.vaultNoteIndex,
+        params.vaultScan,
         params.noteLifecycle,
       );
       if (isLive()) {
@@ -121,7 +121,7 @@ function useClassifiedImportNotes(
   useEffect(loadClassifiedNotes, [
     params.rawNotes,
     params.vault,
-    params.vaultNoteIndex,
+    params.vaultScan,
     params.noteLifecycle,
   ]);
 
@@ -180,7 +180,7 @@ export function useImportPreview(props: NotesPreviewProps): ImportPreviewState {
     onNotesLoaded: props.onNotesLoaded,
     rawNotes: deckNotes.rawNotes,
     vault: props.vault,
-    vaultNoteIndex: props.vaultNoteIndex,
+    vaultScan: props.vaultScan,
   });
   useApplyDefaultSelection(
     classified,

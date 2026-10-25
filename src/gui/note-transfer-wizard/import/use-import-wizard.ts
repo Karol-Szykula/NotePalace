@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { startAsyncLoad } from "@shared/hooks/useAsyncLoad";
 import type { Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
-import type { VaultNoteIndex } from "src/services/vault/vault";
-import { collectVaultNoteIndex } from "src/services/vault/vault";
+import type { VaultScan } from "src/services/vault/vault";
+import { collectVaultScan, emptyVaultScan } from "src/services/vault/vault";
 import type { FieldMapping as FieldMap } from "src/entities/field-mapping";
 import {
   buildImportWizardPages,
@@ -164,27 +164,22 @@ export function useImportPreviewPagination(): ImportPreviewPagination {
   };
 }
 
-export function useVaultNoteIndexLoader(
+export function useVaultScanLoader(
   vault: Vault,
   settings: ISettings,
-): VaultNoteIndex {
-  const [vaultNoteIndex, setVaultNoteIndex] = useState<VaultNoteIndex>(
-    new Map(),
-  );
+): VaultScan {
+  const [vaultScan, setVaultScan] = useState<VaultScan>(emptyVaultScan);
 
-  const loadVaultNoteIndex = (): (() => void) =>
+  const loadVaultScan = (): (() => void) =>
     startAsyncLoad(async (isLive) => {
-      const known = await collectVaultNoteIndex(
-        vault,
-        settings.ignoredDirectories,
-      );
+      const known = await collectVaultScan(vault, settings.ignoredDirectories);
       if (isLive()) {
-        setVaultNoteIndex(known);
+        setVaultScan(known);
       }
     });
 
-  useEffect(loadVaultNoteIndex, [vault, settings]);
-  return vaultNoteIndex;
+  useEffect(loadVaultScan, [vault, settings]);
+  return vaultScan;
 }
 
 export function useImportSyncState(
@@ -228,7 +223,7 @@ export function useImportWizardPages(
       deps.settings,
       deps.syncState,
       deps.vault,
-      deps.vaultNoteIndex,
+      deps.vaultScan,
     ],
   );
 }

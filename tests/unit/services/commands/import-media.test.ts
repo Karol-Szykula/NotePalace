@@ -17,7 +17,7 @@ import { decodeBase64 } from "src/services/vault/media";
 import { setActiveDocument } from "../../../mocks/obsidian";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { jsonEngine } from "../../../helpers/json-engine";
-import { vaultIndex } from "../../../helpers/vault-index";
+import { vaultScan } from "../../../helpers/vault-index";
 
 AnkiConnectMock.install();
 
@@ -97,7 +97,7 @@ function importRequest(ankiWins: boolean): ExecuteImportRequest {
     },
     notes: [noteWithImage()],
     targetFolder: "",
-    vaultNoteIndex: vaultIndex({ [noteId]: noteFile }),
+    vaultScan: vaultScan({ [noteId]: noteFile }),
     previewStatuses: undefined,
   };
 }

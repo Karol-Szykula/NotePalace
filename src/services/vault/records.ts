@@ -2,9 +2,9 @@ import type { Vault } from "obsidian";
 import { t } from "src/i18n";
 import type { ISettings } from "src/conf/settings";
 import {
-  collectVaultNoteIndexes,
+  collectVaultScan,
   findVaultNoteBlock,
-  type VaultNoteIndexes,
+  type VaultScan,
 } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
@@ -21,7 +21,7 @@ type RecordVerdict =
 
 async function recordVerdict(
   vault: Vault,
-  indexes: VaultNoteIndexes,
+  indexes: VaultScan,
   noteId: number,
   yaml: YamlEngine,
 ): Promise<RecordVerdict> {
@@ -41,10 +41,7 @@ export async function forgetRecordsWithoutFiles(
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<PurgeLedgerReport> {
-  const indexes = await collectVaultNoteIndexes(
-    vault,
-    settings.ignoredDirectories,
-  );
+  const indexes = await collectVaultScan(vault, settings.ignoredDirectories);
   const records = settings.noteLifecycle;
   const forgotten: number[] = [];
   let duplicated = 0;

@@ -105,7 +105,7 @@ async function planVaultRemoval(
   record: NoteLifecycleRecord,
   noteId: number,
 ): Promise<string | null> {
-  const path = soleVaultPath(scope.index, noteId);
+  const path = soleVaultPath(scope.scan.tracked, noteId);
   if (path === undefined) {
     return null;
   }

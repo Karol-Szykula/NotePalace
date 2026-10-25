@@ -2,7 +2,7 @@ import { t } from "src/i18n";
 import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
-import type { VaultNoteIndex } from "src/services/vault/vault";
+import type { VaultScan } from "src/services/vault/vault";
 import type { FieldMapping as FieldMap } from "src/entities/field-mapping";
 import type { ImportExecutionReport } from "src/services/commands/import/deck";
 import type { useDeckPreview } from "src/gui/note-transfer-wizard/import/use-deck-preview";
@@ -53,7 +53,7 @@ export interface ImportWizardPageDeps {
     readonly syncedMods: Record<number, number>;
   };
   readonly vault: Vault;
-  readonly vaultNoteIndex: VaultNoteIndex;
+  readonly vaultScan: VaultScan;
 }
 
 function buildDeckSelectionPage(
@@ -68,7 +68,7 @@ function buildDeckSelectionPage(
         onSelectDeckName={deps.selectDeckName}
         selectedDeckName={deps.selectedDeckName}
         syncState={deps.syncState}
-        vaultNoteIndex={deps.vaultNoteIndex}
+        vaultNoteIndex={deps.vaultScan.tracked}
       />
     ),
     title: t("deck.title"),
@@ -120,7 +120,7 @@ function buildNotesPreviewPage(
         onTotalPagesChange={deps.handleNotesPreviewTotalPagesChange}
         totalPages={deps.notesPreviewTotalPages}
         vault={deps.vault}
-        vaultNoteIndex={deps.vaultNoteIndex}
+        vaultScan={deps.vaultScan}
       />
     ),
     title: t("deck.notesTitle"),
@@ -147,7 +147,7 @@ function buildImportExecutionPage(
         onFinish={deps.finishImport}
         previewStatuses={deps.previewStatuses}
         vault={deps.vault}
-        vaultNoteIndex={deps.vaultNoteIndex}
+        vaultScan={deps.vaultScan}
       />
     ),
     title: t("deck.saveTitle"),

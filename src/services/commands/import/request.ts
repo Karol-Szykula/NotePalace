@@ -14,7 +14,7 @@ import {
   initialFieldMappingsFor,
 } from "src/services/notes/fields";
 import { existingDeckName } from "src/services/vault/paths";
-import { collectVaultNoteIndex } from "src/services/vault/vault";
+import { collectVaultScan } from "src/services/vault/vault";
 
 export interface BuildImportRequestOptions {
   deckName: string;
@@ -50,9 +50,9 @@ export async function buildImportRequest(
   options: BuildImportRequestOptions,
 ): Promise<ExecuteImportRequest> {
   const deckName = await resolvedDeckName(anki, options.deckName);
-  const [notes, vaultNoteIndex] = await Promise.all([
+  const [notes, vaultScan] = await Promise.all([
     fetchDeckNotes(anki, deckName),
-    collectVaultNoteIndex(vault, settings.ignoredDirectories),
+    collectVaultScan(vault, settings.ignoredDirectories),
   ]);
   return buildImportExecutionRequest({
     ankiWinsNoteIds: options.force ? notes.map((note) => note.noteId) : [],
@@ -65,6 +65,6 @@ export async function buildImportRequest(
     noteLifecycle: settings.noteLifecycle,
     notes,
     targetFolder: "",
-    vaultNoteIndex,
+    vaultScan,
   });
 }

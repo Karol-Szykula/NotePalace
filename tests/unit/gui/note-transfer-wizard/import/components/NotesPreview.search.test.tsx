@@ -17,7 +17,7 @@ import {
   type NotesPreviewProps,
 } from "src/gui/note-transfer-wizard/import/components/NotesPreview";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
-import { vaultIndex } from "../../../../../helpers/vault-index";
+import { vaultScan } from "../../../../../helpers/vault-index";
 
 AnkiConnectMock.install();
 
@@ -99,7 +99,7 @@ function renderPreview(
       onTotalPagesChange={onTotalPagesChange}
       totalPages={1}
       vault={vault}
-      vaultNoteIndex={vaultIndex()}
+      vaultScan={vaultScan()}
     />
   );
   const { rerender } = render(element);

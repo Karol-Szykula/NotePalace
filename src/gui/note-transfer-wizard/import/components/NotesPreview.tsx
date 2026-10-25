@@ -49,7 +49,7 @@ export function NotesPreview(props: NotesPreviewProps): JSX.Element {
       onForcedNoteIdsChange={props.onForcedNoteIdsChange}
       onNotesSelectedToImportChange={props.onNotesSelectedToImportChange}
       query={preview.query}
-      vaultNoteIndex={props.vaultNoteIndex}
+      vaultScan={props.vaultScan}
     />
   );
 }

@@ -21,7 +21,7 @@ import type {
   NotePreviewStatus,
 } from "src/services/notes/lifecycle";
 import { normalizeNoteText } from "src/services/notes/text";
-import type { VaultNoteIndex } from "src/services/vault/vault";
+import type { VaultScan } from "src/services/vault/vault";
 import {
   findVaultNoteBlock,
   isNoteIdDuplicated,
@@ -66,7 +66,7 @@ export interface NotesPreviewProps {
   readonly onTotalPagesChange: (totalPages: number) => void;
   readonly totalPages: number;
   readonly vault: Vault;
-  readonly vaultNoteIndex: VaultNoteIndex;
+  readonly vaultScan: VaultScan;
 }
 
 export type { PreviewQuery } from "@shared/hooks/usePreviewQuery";
@@ -236,14 +236,14 @@ async function contentHashFor(
 async function classifyNote(
   note: AnkiNoteInfo,
   vault: Vault,
-  vaultNoteIndex: VaultNoteIndex,
+  vaultScan: VaultScan,
   records: Record<number, NoteLifecycleRecord>,
 ): Promise<ClassifiedNote> {
-  const vaultPath = soleVaultPath(vaultNoteIndex, note.noteId);
-  const isDuplicated = isNoteIdDuplicated(vaultNoteIndex, note.noteId);
+  const vaultPath = soleVaultPath(vaultScan.tracked, note.noteId);
+  const isDuplicated = isNoteIdDuplicated(vaultScan.tracked, note.noteId);
   const isInVaultIndex = vaultPath !== undefined;
   const block = isInVaultIndex
-    ? await findVaultNoteBlock(vault, vaultNoteIndex, note.noteId)
+    ? await findVaultNoteBlock(vault, vaultScan.tracked, note.noteId)
     : null;
   const status = classifyNoteLifecycle({
     anki: note,
@@ -263,11 +263,11 @@ async function classifyNote(
 export async function classifyNotes(
   rawNotes: AnkiNoteInfo[],
   vault: Vault,
-  vaultNoteIndex: VaultNoteIndex,
+  vaultScan: VaultScan,
   records: Record<number, NoteLifecycleRecord>,
 ): Promise<ClassifiedNote[]> {
   return await Promise.all(
-    rawNotes.map((note) => classifyNote(note, vault, vaultNoteIndex, records)),
+    rawNotes.map((note) => classifyNote(note, vault, vaultScan, records)),
   );
 }
 

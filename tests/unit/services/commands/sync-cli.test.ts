@@ -179,7 +179,8 @@ describe("createSyncCliHandler", () => {
     expect(
       plan.decks[0]?.importRequest?.notes.map((note) => note.noteId),
     ).toEqual([106]);
-    expect(plan.decks[0]?.importRequest?.vaultNoteIndex).toEqual({
+    const importRequest = plan.decks[0]?.importRequest;
+    expect(importRequest?.vaultScan?.tracked).toEqual({
       "104": { occurrences: 1, paths: ["Languages/Q-104.md"] },
       "105": { occurrences: 1, paths: ["Languages/Q-105.md"] },
       "106": { occurrences: 1, paths: ["Languages/Q-106.md"] },

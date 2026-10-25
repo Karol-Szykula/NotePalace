@@ -23,7 +23,7 @@ interface VaultNoteFiles {
   tracked: TFile[];
 }
 
-export interface VaultNoteIndexes {
+export interface VaultScan {
   ignored: VaultNoteIndex;
   tracked: VaultNoteIndex;
 }
@@ -170,24 +170,16 @@ async function collectNoteIndex(
   return vaultNoteIndex;
 }
 
-export async function collectVaultNoteIndex(
-  vault: Vault,
-  ignoredDirectories: string,
-  readContent: (file: TFile) => Promise<string> = (file) =>
-    vault.cachedRead(file),
-): Promise<VaultNoteIndex> {
-  return collectNoteIndex(
-    noteFilesInVault(vault, ignoredDirectories).tracked,
-    readContent,
-  );
+export function emptyVaultScan(): VaultScan {
+  return { ignored: new Map(), tracked: new Map() };
 }
 
-export async function collectVaultNoteIndexes(
+export async function collectVaultScan(
   vault: Vault,
   ignoredDirectories: string,
   readContent: (file: TFile) => Promise<string> = (file) =>
     vault.cachedRead(file),
-): Promise<VaultNoteIndexes> {
+): Promise<VaultScan> {
   const files = noteFilesInVault(vault, ignoredDirectories);
   return {
     ignored: await collectNoteIndex(files.ignored, readContent),

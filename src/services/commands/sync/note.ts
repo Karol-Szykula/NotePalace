@@ -76,7 +76,7 @@ async function deletedNoteResult(
   noteId: number,
 ): Promise<NoteSyncResult> {
   const scope = await scopeFor(context);
-  const duplicate = duplicateNoteForId(scope.index, noteId);
+  const duplicate = duplicateNoteForId(scope.scan.tracked, noteId);
   if (duplicate !== undefined) {
     return { kind: "duplicated", paths: duplicate.paths };
   }
@@ -115,7 +115,7 @@ async function presentNoteResult(
     return { kind: "untracked" };
   }
   const scope = await scopeFor(context);
-  const duplicate = duplicateNoteForId(scope.index, note.noteId);
+  const duplicate = duplicateNoteForId(scope.scan.tracked, note.noteId);
   if (duplicate !== undefined) {
     return { kind: "duplicated", paths: duplicate.paths };
   }
