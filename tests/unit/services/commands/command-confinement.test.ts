@@ -118,7 +118,11 @@ describe("the export command stays inside its confinement", () => {
       new Anki(),
       vault,
       createSettings(),
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: { deckName: "Languages", kind: "deck" },
+      },
       jsonEngine,
     );
 
@@ -138,7 +142,11 @@ describe("the export command stays inside its confinement", () => {
       new Anki(),
       vault,
       createSettings(),
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: { deckName: "Languages", kind: "deck" },
+      },
       jsonEngine,
     );
 

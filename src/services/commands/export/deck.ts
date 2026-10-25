@@ -5,6 +5,7 @@ import {
   recordSyncedBaselines,
   type SyncedBaseline,
 } from "src/services/commands/push";
+import { scanExportScope } from "src/services/commands/export/request";
 import { scanVaultBlocks } from "src/services/commands/export/scan";
 import { planExport, type ExportPlan } from "src/services/commands/export/plan";
 import {
@@ -64,7 +65,12 @@ export async function executeExport(
   request: ExecuteExportRequest,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<ExportReport> {
-  const scan = await scanVaultBlocks(vault, request.ignoredDirectories, yaml);
+  const scan = await scanExportScope(
+    vault,
+    request.ignoredDirectories,
+    request.scope,
+    yaml,
+  );
   const plan = await planExport(anki, vault, settings, scan, request);
   return await applyExportPlan(anki, vault, settings, plan, yaml);
 }

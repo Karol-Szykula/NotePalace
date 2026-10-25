@@ -139,6 +139,7 @@ describe("buildExportRequest", () => {
     const request = buildExportRequest(scan, {
       force: true,
       ignoredDirectories: "",
+      scope: { kind: "path", path: "Languages" },
     });
 
     // then
@@ -160,6 +161,7 @@ describe("buildExportRequest", () => {
     const request = buildExportRequest(scan, {
       force: false,
       ignoredDirectories: "",
+      scope: { kind: "path", path: "Languages" },
     });
 
     // then

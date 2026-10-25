@@ -14,7 +14,10 @@ import {
   createdPattern,
   messagePattern,
 } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
-import type { ExportReport } from "src/services/commands/export/deck";
+import type {
+  ExportReport,
+  ExportScope,
+} from "src/services/commands/export/contract";
 import { createSettings } from "../../../../../helpers/settings";
 import { ankiResponder } from "../../../../../helpers/anki-responder";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
@@ -53,6 +56,7 @@ function withLanguagesPrefix(
 function renderExecution(
   files: Record<string, string> = {},
   noteLifecycle: Record<number, NoteLifecycleRecord> = {},
+  scope: ExportScope = { deckName: "Languages", kind: "deck" },
 ) {
   const app = App.createConfigured__({ files });
   const onFinish = jest.fn();
@@ -63,6 +67,7 @@ function renderExecution(
       ignoredDirectories=""
       notesSelectedToExport={{}}
       onFinish={onFinish}
+      scope={scope}
       settings={createSettings({ noteLifecycle })}
       vault={app.vault as unknown as ObsidianVault}
     />,
@@ -90,6 +95,33 @@ describe("ExportExecution", () => {
       created: 1,
       skipped: 0,
     });
+  });
+
+  test("given notes in two decks when the scoped execution runs then only the chosen deck is exported", async () => {
+    // given
+    responder.respondWith();
+    const { onFinish } = renderExecution(
+      {
+        "Languages/Q.md": `${noteBlock("Q")}\n`,
+        "Science/S.md": `${noteBlock("S")}\n`,
+      },
+      {},
+      { deckName: "Languages", kind: "deck" },
+    );
+
+    // when
+    await screen.findByText(createdPattern);
+
+    // then
+    const finished: ExportReport = onFinish.mock.calls[0][0];
+    expect(finished).toMatchObject({ created: 1, updated: 0 });
+    const created = responder.state.requests
+      .filter((request) => request.action === "addNotes")
+      .flatMap((request) => {
+        const params = request.params as { notes?: { deckName?: string }[] };
+        return (params.notes ?? []).map((note) => note.deckName);
+      });
+    expect(created).toEqual(["Languages"]);
   });
 
   test("given a failing write when opened then shows the error and notifies nothing", async () => {

@@ -16,7 +16,7 @@ import {
 } from "src/services/commands/import/deck";
 import { executeSync } from "src/services/commands/sync";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
-import { collectVaultScan } from "src/services/vault/vault";
+import { collectVaultScan, deckForPath } from "src/services/vault/vault";
 import { createSettings } from "../../../helpers/settings";
 import type { ISettings } from "src/conf/settings";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
@@ -66,11 +66,19 @@ async function exportOneNote(
   vault: ObsidianVault,
   settings: ISettings,
 ): Promise<number> {
+  const [file] = vault.getMarkdownFiles();
+  if (file === undefined) {
+    throw new Error("the vault has no note to export");
+  }
   const report = await executeExport(
     new Anki(),
     vault,
     settings,
-    { ignoredDirectories: "", previewStatuses: undefined },
+    {
+      ignoredDirectories: "",
+      previewStatuses: undefined,
+      scope: { deckName: deckForPath(file.path), kind: "deck" },
+    },
     jsonEngine,
   );
   if (report.created !== 1) {
@@ -225,7 +233,11 @@ describe("export then import round trip", () => {
       new Anki(),
       vault,
       settings,
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: { deckName: "Languages", kind: "deck" },
+      },
       jsonEngine,
     );
 

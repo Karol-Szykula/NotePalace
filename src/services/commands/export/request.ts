@@ -1,7 +1,10 @@
 import type { TFile, Vault } from "obsidian";
 import { t } from "src/i18n";
 import { CliError } from "src/services/commands/cli";
-import type { ExecuteExportRequest } from "src/services/commands/export/contract";
+import type {
+  ExecuteExportRequest,
+  ExportScope,
+} from "src/services/commands/export/contract";
 import {
   indexedBlockIds,
   scanVaultBlocks,
@@ -11,12 +14,12 @@ import { sanitizeDeckName } from "src/services/vault/paths";
 import { deckForPath } from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
 
-export type ExportScope =
-  { deckName: string; kind: "deck" } | { kind: "path"; path: string };
+export type { ExportScope };
 
 export interface BuildExportRequestOptions {
   force: boolean;
   ignoredDirectories: string;
+  scope: ExportScope;
 }
 
 function pathPrefix(path: string): string {
@@ -68,5 +71,6 @@ export function buildExportRequest(
     forcedNoteIds: options.force ? ids : [],
     ignoredDirectories: options.ignoredDirectories,
     previewStatuses: undefined,
+    scope: options.scope,
   };
 }

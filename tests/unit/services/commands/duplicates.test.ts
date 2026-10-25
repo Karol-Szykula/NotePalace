@@ -100,6 +100,7 @@ describe("export with a duplicated note id", () => {
     const plan = await planExport(new Anki(), vault, createSettings(), scan, {
       ignoredDirectories: "",
       previewStatuses: undefined,
+      scope: { deckName: "Languages", kind: "deck" },
     });
 
     // then

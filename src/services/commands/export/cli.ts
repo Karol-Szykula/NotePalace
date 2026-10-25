@@ -190,6 +190,7 @@ export function createExportCliHandler(deps: ExportCliDeps): CliHandler {
     const request = buildExportRequest(scan, {
       force,
       ignoredDirectories: deps.settings.ignoredDirectories,
+      scope,
     });
     const plan = await planExport(
       deps.anki,
