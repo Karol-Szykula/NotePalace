@@ -95,10 +95,15 @@ A live run returns a `SyncReport`:
     }
   ],
   "deleted": 0,
+  "duplicated": 0,
+  "duplicates": [],
   "enrolled": 0,
   "purgedRecords": 0
 }
 ```
+
+`duplicates` is `{ noteId, occurrences, paths }[]`; `duplicated` is the number
+of duplicated ids. Duplicated notes are skipped until one copy is removed.
 
 A `dry-run` returns the sync plan instead. Its top-level fields are:
 
@@ -113,8 +118,8 @@ A `dry-run` returns the sync plan instead. Its top-level fields are:
 ### `notepalace:import`
 
 A live run returns an `ImportExecutionReport` with:
-`cancelled`, `changedSincePreview`, `created`, `folders`, `forced`,
-`mediaFiles`, `mediaNotImported`, `overwritten`, `skipped`,
+`cancelled`, `changedSincePreview`, `created`, `duplicated`, `duplicates`,
+`folders`, `forced`, `mediaFiles`, `mediaNotImported`, `overwritten`, `skipped`,
 `skippedLeftToSync`, `skippedNewerInVault`, `skippedUnmapped`,
 `syncedHashes`, `syncedNotes` and `vanishedFromDeck`.
 
@@ -134,8 +139,9 @@ A `dry-run` returns:
 ### `notepalace:export`
 
 A live run returns an `ExportReport` with:
-`changedSincePreview`, `created`, `enrolled`, `forced`, `mediaFiles`,
-`skipped`, `skippedConflicts`, `skippedDeleted`, `skippedForSync`,
+`changedSincePreview`, `created`, `duplicated`, `duplicates`, `enrolled`,
+`forced`, `mediaFiles`, `skipped`, `skippedConflicts`, `skippedDeleted`,
+`skippedForSync`,
 `skippedModelMismatch`, `skippedUnmapped`, `skippedUnreadable`, `unchanged`
 and `updated`.
 

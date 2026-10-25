@@ -3,7 +3,12 @@ import type {
   ExecuteImportRequest,
   ImportExecutionReport,
 } from "src/services/commands/import/contract";
-import { countPart, reportText } from "src/services/commands/report";
+import {
+  countPart,
+  duplicatePart,
+  reportText,
+} from "src/services/commands/report";
+import type { DuplicateNoteId } from "src/services/vault/vault";
 
 export interface PlanCounts {
   changedSincePreview: number;
@@ -16,6 +21,7 @@ export interface PlanCounts {
 
 interface PlanReportParams {
   counts: PlanCounts;
+  duplicates: DuplicateNoteId[];
   folderCount: number;
   request: ExecuteImportRequest;
   selectedCount: number;
@@ -25,6 +31,7 @@ interface PlanReportParams {
 
 export function predictedImportReport({
   counts,
+  duplicates,
   folderCount,
   request,
   selectedCount,
@@ -35,6 +42,8 @@ export function predictedImportReport({
     cancelled: false,
     changedSincePreview: counts.changedSincePreview,
     created: counts.created,
+    duplicated: duplicates.length,
+    duplicates,
     folders: folderCount,
     forced: counts.forced,
     mediaFiles: 0,
@@ -75,6 +84,7 @@ function optionalReportParts(
     countPart(report.forced, "report.forced"),
     countPart(report.skippedNewerInVault, "report.skippedNewerInVault"),
     countPart(report.skippedLeftToSync, "report.skippedLeftToSync"),
+    duplicatePart(report.duplicates),
   ];
 }
 

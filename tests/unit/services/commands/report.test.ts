@@ -69,6 +69,14 @@ describe("formatImportReport", () => {
       cancelled: false,
       changedSincePreview: 3,
       created: 1,
+      duplicated: 1,
+      duplicates: [
+        {
+          noteId: 101,
+          occurrences: 2,
+          paths: ["Languages/A.md", "Languages/B.md"],
+        },
+      ],
       folders: 2,
       forced: 4,
       mediaFiles: 5,
@@ -95,6 +103,13 @@ describe("formatImportReport", () => {
       t("report.forced", { count: 4 }),
       t("report.skippedNewerInVault", { count: 10 }),
       t("report.skippedLeftToSync", { count: 9 }),
+      t("report.duplicated", {
+        count: 1,
+        details: t("report.duplicateDetail", {
+          id: 101,
+          paths: "Languages/A.md, Languages/B.md",
+        }),
+      }),
     ].join(", ");
 
     // when
@@ -110,6 +125,8 @@ describe("formatImportReport", () => {
       cancelled: true,
       changedSincePreview: 0,
       created: 0,
+      duplicated: 0,
+      duplicates: [],
       folders: 1,
       forced: 0,
       mediaFiles: 0,
@@ -144,6 +161,14 @@ describe("formatExportReport", () => {
     const report: ExportReport = {
       changedSincePreview: 3,
       created: 1,
+      duplicated: 1,
+      duplicates: [
+        {
+          noteId: 101,
+          occurrences: 2,
+          paths: ["Languages/A.md", "Languages/B.md"],
+        },
+      ],
       enrolled: 2,
       forced: 4,
       mediaFiles: 5,
@@ -168,6 +193,13 @@ describe("formatExportReport", () => {
       t("report.leftToSync", { count: 9 }),
       t("report.skippedDeleted", { count: 8 }),
       t("report.forced", { count: 4 }),
+      t("report.duplicated", {
+        count: 1,
+        details: t("report.duplicateDetail", {
+          id: 101,
+          paths: "Languages/A.md, Languages/B.md",
+        }),
+      }),
     ].join(", ");
 
     // when

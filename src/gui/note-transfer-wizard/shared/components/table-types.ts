@@ -16,6 +16,7 @@ export interface NotesTableProps<T> {
   readonly columns: ColumnDef<T>[];
   readonly countText?: (selectedCount: number, total: number) => string;
   readonly currentPage: number;
+  readonly duplicateWarning?: string | undefined;
   readonly emptyMatchText?: string | undefined;
   readonly forcedNoteIds: Record<number, boolean>;
   readonly forceStrategy: ForceStrategy;

@@ -13,7 +13,7 @@ import {
   type SyncScope,
 } from "src/services/commands/sync/scope";
 import { sanitizeDeckName } from "src/services/vault/paths";
-import { deckForPath } from "src/services/vault/vault";
+import { deckForPath, duplicateNoteForId } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 export interface NoteSyncRequest {
@@ -35,6 +35,7 @@ interface NoteSyncContext {
 
 export type NoteSyncResult =
   | { kind: "deleted"; report: SyncReport }
+  | { kind: "duplicated"; paths: string[] }
   | { kind: "not-linked" }
   | { kind: "synced"; report: SyncReport }
   | { kind: "untracked" };
@@ -75,6 +76,10 @@ async function deletedNoteResult(
   noteId: number,
 ): Promise<NoteSyncResult> {
   const scope = await scopeFor(context);
+  const duplicate = duplicateNoteForId(scope.index, noteId);
+  if (duplicate !== undefined) {
+    return { kind: "duplicated", paths: duplicate.paths };
+  }
   const deletion = await planNoteDeletion(scope, noteId);
   if (deletion === null) {
     return { kind: "not-linked" };
@@ -82,6 +87,8 @@ async function deletedNoteResult(
   const report: SyncReport = {
     decks: [],
     deleted: 0,
+    duplicated: 0,
+    duplicates: [],
     enrolled: 0,
     purgedRecords: 1,
   };
@@ -108,10 +115,16 @@ async function presentNoteResult(
     return { kind: "untracked" };
   }
   const scope = await scopeFor(context);
+  const duplicate = duplicateNoteForId(scope.index, note.noteId);
+  if (duplicate !== undefined) {
+    return { kind: "duplicated", paths: duplicate.paths };
+  }
   const notePlan = await planNote(scope, snapshot, note);
   const report: SyncReport = {
     decks: [notePlan.planned.report],
     deleted: 0,
+    duplicated: 0,
+    duplicates: [],
     enrolled: notePlan.enrollments.length,
     purgedRecords: notePlan.purged,
   };

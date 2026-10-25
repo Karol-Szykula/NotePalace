@@ -5,7 +5,18 @@ import { createNoteFencePattern } from "src/services/notes/document";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import type { YamlNote } from "src/services/notes/document";
 
-export type VaultNoteIndex = Map<number, string>;
+export interface VaultNoteEntry {
+  occurrences: number;
+  paths: string[];
+}
+
+export interface DuplicateNoteId {
+  noteId: number;
+  occurrences: number;
+  paths: string[];
+}
+
+export type VaultNoteIndex = Map<number, VaultNoteEntry>;
 
 interface VaultNoteFiles {
   ignored: TFile[];
@@ -39,17 +50,65 @@ export function deckForPath(filePath: string): string {
   return folders.length === 0 ? defaultDeckName : folders.join("::");
 }
 
+export function soleVaultPath(
+  index: VaultNoteIndex | undefined,
+  noteId: number,
+): string | undefined {
+  const entry = index?.get(noteId);
+  return entry?.occurrences === 1 ? entry.paths[0] : undefined;
+}
+
 export function noteFileAt(
   vault: Vault,
   index: VaultNoteIndex,
   noteId: number,
 ): TFile | null {
-  const path = index.get(noteId);
+  const path = soleVaultPath(index, noteId);
   if (path === undefined) {
     return null;
   }
   const file = vault.getAbstractFileByPath(path);
   return file instanceof TFile ? file : null;
+}
+
+export function addNoteOccurrence(
+  index: VaultNoteIndex,
+  noteId: number,
+  filePath: string,
+): void {
+  const entry = index.get(noteId) ?? { occurrences: 0, paths: [] };
+  entry.occurrences += 1;
+  if (!entry.paths.includes(filePath)) {
+    entry.paths.push(filePath);
+  }
+  index.set(noteId, entry);
+}
+
+export function duplicateNoteIds(index: VaultNoteIndex): DuplicateNoteId[] {
+  const duplicates: DuplicateNoteId[] = [];
+  for (const [noteId, entry] of index) {
+    if (entry.occurrences > 1) {
+      duplicates.push({ noteId, ...entry });
+    }
+  }
+  return duplicates.sort((first, second) => first.noteId - second.noteId);
+}
+
+export function isNoteIdDuplicated(
+  index: VaultNoteIndex | undefined,
+  noteId: number,
+): boolean {
+  return (index?.get(noteId)?.occurrences ?? 0) > 1;
+}
+
+export function duplicateNoteForId(
+  index: VaultNoteIndex,
+  noteId: number,
+): DuplicateNoteId | undefined {
+  const entry = index.get(noteId);
+  return entry !== undefined && entry.occurrences > 1
+    ? { noteId, ...entry }
+    : undefined;
 }
 
 const noteIdPattern =
@@ -81,7 +140,7 @@ export function extractFileNoteIndex(
   vaultNoteIndex: VaultNoteIndex,
 ): void {
   for (const noteId of extractYamlNoteIds(content)) {
-    vaultNoteIndex.set(noteId, filePath);
+    addNoteOccurrence(vaultNoteIndex, noteId, filePath);
   }
 }
 
@@ -104,7 +163,7 @@ async function collectNoteIndex(
   files: readonly TFile[],
   readContent: (file: TFile) => Promise<string>,
 ): Promise<VaultNoteIndex> {
-  const vaultNoteIndex: VaultNoteIndex = new Map<number, string>();
+  const vaultNoteIndex: VaultNoteIndex = new Map<number, VaultNoteEntry>();
   for (const file of files) {
     extractFileNoteIndex(await readContent(file), file.path, vaultNoteIndex);
   }
@@ -144,8 +203,8 @@ export async function findVaultNoteBlock(
   readContent: (file: TFile) => Promise<string> = (target) =>
     vault.read(target),
 ): Promise<YamlNote | null> {
-  const path = index.get(noteId);
-  if (!path) {
+  const path = soleVaultPath(index, noteId);
+  if (path === undefined) {
     return null;
   }
   const file = vault.getAbstractFileByPath(path);

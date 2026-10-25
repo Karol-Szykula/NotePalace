@@ -15,10 +15,12 @@ import type { Vault as ObsidianVault } from "obsidian";
 import { App } from "obsidian-test-mocks/obsidian";
 import { computeContentHash } from "src/services/notes/content-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
+import type { VaultNoteIndex } from "src/services/vault/vault";
+import { vaultIndex } from "../../../../../helpers/vault-index";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
 import { messagePattern } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
-import { t } from "src/i18n";
+import { plural, t } from "src/i18n";
 
 AnkiConnectMock.install();
 
@@ -53,7 +55,7 @@ interface PreviewScenario {
   forcedNoteIds?: Record<number, boolean>;
   noteLifecycle: Record<number, NoteLifecycleRecord>;
   notes: PreviewNote[];
-  vaultNoteIndex: Map<number, string>;
+  vaultNoteIndex: VaultNoteIndex;
 }
 
 function previewNotes(): PreviewNote[] {
@@ -126,12 +128,12 @@ async function defaultPreviewScenario(): Promise<PreviewScenario> {
     },
     noteLifecycle: await previewRecords(),
     notes: previewNotes(),
-    vaultNoteIndex: new Map([
-      [101, "Up to date-101.md"],
-      [102, "Anki newer-102.md"],
-      [104, "Vault newer-104.md"],
-      [105, "Both changed-105.md"],
-    ]),
+    vaultNoteIndex: vaultIndex({
+      101: "Up to date-101.md",
+      102: "Anki newer-102.md",
+      104: "Vault newer-104.md",
+      105: "Both changed-105.md",
+    }),
   };
 }
 
@@ -270,7 +272,7 @@ describe("NotesPreview", () => {
       },
       noteLifecycle: {},
       notes: [previewNote(107, 100, blockWithId)],
-      vaultNoteIndex: new Map([[107, "Enrolled-107.md"]]),
+      vaultNoteIndex: vaultIndex({ 107: "Enrolled-107.md" }),
     });
 
     // when
@@ -334,7 +336,7 @@ describe("NotesPreview", () => {
       files: {},
       noteLifecycle: { 201: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: new Map(),
+      vaultNoteIndex: vaultIndex(),
     };
     await renderPreview(scenario);
 
@@ -355,7 +357,7 @@ describe("NotesPreview", () => {
       files: { "Languages/Other-202.md": "plain text without a block\n" },
       noteLifecycle: { 202: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: new Map([[202, "Languages/Other-202.md"]]),
+      vaultNoteIndex: vaultIndex({ 202: "Languages/Other-202.md" }),
     };
     await renderPreview(scenario);
 
@@ -376,7 +378,7 @@ describe("NotesPreview", () => {
       files: {},
       noteLifecycle: { 201: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: new Map(),
+      vaultNoteIndex: vaultIndex(),
     };
     await renderPreview(scenario);
 
@@ -416,7 +418,7 @@ describe("NotesPreview", () => {
       forcedNoteIds: { 201: true },
       noteLifecycle: { 201: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: new Map(),
+      vaultNoteIndex: vaultIndex(),
     };
     await renderPreview(scenario);
 
@@ -512,4 +514,26 @@ describe("NotesPreview", () => {
       "Up to date card",
     ]);
   });
+});
+
+test("given a duplicated note id when the preview renders then the banner names it", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  respondWithPreviewNotes();
+  scenario.vaultNoteIndex = vaultIndex({
+    101: ["Up to date-101.md", "Copy-101.md"],
+    102: "Anki newer-102.md",
+    104: "Vault newer-104.md",
+    105: "Both changed-105.md",
+  });
+
+  // when
+  await renderPreview(scenario);
+
+  // then
+  expect(
+    await screen.findByText(
+      plural("preview.duplicateWarning", 1, { ids: "101" }),
+    ),
+  ).toBeInTheDocument();
 });

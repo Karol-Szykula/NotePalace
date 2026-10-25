@@ -23,6 +23,7 @@ import type {
 } from "src/services/commands/sync/scan";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncReport } from "src/services/commands/sync/report";
+import { duplicateNoteIds } from "src/services/vault/vault";
 
 interface PlannedOperations {
   decks: PlannedDeck[];
@@ -80,10 +81,13 @@ async function planDecks(
 function reportFor(
   operations: PlannedOperations,
   deletions: PlannedDeletions,
+  duplicates: SyncReport["duplicates"],
 ): SyncReport {
   return {
     decks: operations.decks.map((deck) => deck.report),
     deleted: deletions.deletions.filter((item) => item.path !== null).length,
+    duplicated: duplicates.length,
+    duplicates,
     enrolled: operations.enrollments.length,
     purgedRecords: deletions.purgedRecords + operations.purgedFromMissing,
   };
@@ -104,6 +108,7 @@ export async function planSync(
     vault,
     yaml,
   });
+  const duplicates = duplicateNoteIds(scope.index);
   const operations = await planDecks(scope, snapshots);
   const deletions = await planAnkiDeletions(
     scope,
@@ -116,6 +121,6 @@ export async function planSync(
     deletions: deletions.deletions,
     enrollments: operations.enrollments,
     forgets: operations.forgets,
-    report: reportFor(operations, deletions),
+    report: reportFor(operations, deletions, duplicates),
   };
 }

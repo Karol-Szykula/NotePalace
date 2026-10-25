@@ -159,6 +159,12 @@ function noticeForNoteSync(result: Awaited<ReturnType<typeof syncNote>>): void {
     case "untracked":
       new Notice(t("notice.syncNoteUntracked"), noticeTimeout);
       return;
+    case "duplicated":
+      new Notice(
+        t("notice.syncNoteDuplicated", { paths: result.paths.join(", ") }),
+        noticeTimeout,
+      );
+      return;
     case "deleted":
     case "synced":
       new Notice(formatSyncReport(result.report), noticeTimeout);

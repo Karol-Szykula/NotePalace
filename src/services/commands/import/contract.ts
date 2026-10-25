@@ -5,9 +5,10 @@ import type {
   NoteLifecycleStatus,
   NotePreviewStatus,
 } from "src/services/notes/lifecycle";
-import type { VaultNoteIndex } from "src/services/vault/vault";
+import type { DuplicateNoteId, VaultNoteIndex } from "src/services/vault/vault";
 
 export interface ClassifiedNote {
+  isDuplicated: boolean;
   isInVaultIndex: boolean;
   note: AnkiNoteInfo;
   previewStatus: NotePreviewStatus;
@@ -66,6 +67,8 @@ export interface ImportExecutionReport {
   cancelled: boolean;
   changedSincePreview: number;
   created: number;
+  duplicated: number;
+  duplicates: DuplicateNoteId[];
   folders: number;
   forced: number;
   mediaFiles: number;

@@ -18,7 +18,7 @@ import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
 import { messagePattern } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
-import { t } from "src/i18n";
+import { plural, t } from "src/i18n";
 
 AnkiConnectMock.install();
 
@@ -273,4 +273,26 @@ describe("NotesPreview", () => {
       105: "synced.diverged",
     });
   });
+});
+
+test("given two files with the same note id when the preview renders then the banner names it and neither row is selected", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  scenario.files["Languages/Copy-104.md"] =
+    `${noteBlock("Vault newer card", 104)}\n`;
+
+  // when
+  await renderPreview(scenario);
+  const boxes = await screen.findAllByRole("checkbox", {
+    name: "Select Vault newer card",
+  });
+
+  // then
+  expect(
+    screen.getByText(plural("preview.duplicateWarning", 1, { ids: "104" })),
+  ).toBeInTheDocument();
+  expect(boxes).toHaveLength(2);
+  for (const box of boxes) {
+    expect(box).not.toBeChecked();
+  }
 });

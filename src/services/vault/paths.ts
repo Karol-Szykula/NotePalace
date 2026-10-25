@@ -1,7 +1,7 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import type { VaultNoteIndex } from "src/services/vault/vault";
-import { extractYamlNoteIds } from "src/services/vault/vault";
+import { extractYamlNoteIds, soleVaultPath } from "src/services/vault/vault";
 
 /**
  * Where a note's file belongs, and what to call it when that name is taken.
@@ -112,7 +112,7 @@ export async function resolveExistingNotePath(
   noteId: number,
   takenPaths: Set<string>,
 ): Promise<string | null> {
-  const indexedPath = vaultNoteIndex?.get(noteId);
+  const indexedPath = soleVaultPath(vaultNoteIndex, noteId);
   if (!indexedPath || takenPaths.has(indexedPath)) {
     return null;
   }

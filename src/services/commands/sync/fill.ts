@@ -8,7 +8,7 @@ import {
   serializeYamlNote,
   type YamlNote,
 } from "src/services/notes/document";
-import { noteFilesInVault } from "src/services/vault/vault";
+import { extractYamlNoteIds, noteFilesInVault } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 const fillAttempts = 3;
@@ -80,6 +80,58 @@ async function assignmentsInContent(
   return assignments;
 }
 
+interface TrackedNotes {
+  contents: Map<string, string>;
+  takenIds: Set<number>;
+}
+
+async function readTrackedNotes(
+  vault: Vault,
+  ignoredDirectories: string,
+): Promise<TrackedNotes> {
+  const contents = new Map<string, string>();
+  const takenIds = new Set<number>();
+  const files = noteFilesInVault(vault, ignoredDirectories).tracked;
+  for (const file of files) {
+    const content = await vault.read(file);
+    contents.set(file.path, content);
+    for (const noteId of extractYamlNoteIds(content)) {
+      takenIds.add(noteId);
+    }
+  }
+  return { contents, takenIds };
+}
+
+function freeCandidates(
+  candidates: ReadonlyMap<string, number[]>,
+  takenIds: ReadonlySet<number>,
+): Map<string, number[]> {
+  const free = new Map<string, number[]>();
+  for (const [hash, noteIds] of candidates) {
+    const available = noteIds.filter((noteId) => !takenIds.has(noteId));
+    if (available.length > 0) {
+      free.set(hash, available);
+    }
+  }
+  return free;
+}
+
+async function fillsInContents(
+  contents: ReadonlyMap<string, string>,
+  candidates: Map<string, number[]>,
+  yaml: YamlEngine,
+): Promise<BlockIdFill[]> {
+  const fills: BlockIdFill[] = [];
+  for (const [path, content] of contents) {
+    const assignments = await assignmentsInContent(content, yaml, candidates);
+    if (assignments.length > 0) {
+      const preview = await insertAssignedIds(content, yaml, assignments);
+      fills.push({ assignments, path, preview: preview.content });
+    }
+  }
+  return fills;
+}
+
 export async function planBlockIdFills(
   vault: Vault,
   settings: ISettings,
@@ -89,21 +141,15 @@ export async function planBlockIdFills(
   if (candidates.size === 0) {
     return [];
   }
-  const fills: BlockIdFill[] = [];
-  const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
-  for (const file of files) {
-    const content = await vault.read(file);
-    const assignments = await assignmentsInContent(content, yaml, candidates);
-    if (assignments.length > 0) {
-      const preview = await insertAssignedIds(content, yaml, assignments);
-      fills.push({
-        assignments,
-        path: file.path,
-        preview: preview.content,
-      });
-    }
-  }
-  return fills;
+  const { contents, takenIds } = await readTrackedNotes(
+    vault,
+    settings.ignoredDirectories,
+  );
+  return await fillsInContents(
+    contents,
+    freeCandidates(candidates, takenIds),
+    yaml,
+  );
 }
 
 function assignmentsByHash(

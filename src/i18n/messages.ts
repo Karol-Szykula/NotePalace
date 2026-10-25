@@ -27,13 +27,17 @@ const en = {
     folders: "folders: {count}",
     skippedNewerInVault: "skipped (newer in Obsidian): {count}",
     skippedLeftToSync: "left to Sync (no file): {count}",
+    duplicated: "duplicated: {count} ({details})",
+    duplicateDetail: "{id}: {paths}",
+    duplicateOccurrences: "{path} ×{count}",
+    purgeDuplicated: ", {count} duplicated",
     cancelled: " (cancelled)",
     exporting: "Exporting\u2026",
     exportingProgress: "Exporting\u2026 {processed}/{total}",
     importing: "Importing\u2026",
     importingProgress: "Importing\u2026 {processed}/{total}",
     purgeLedger:
-      "Ledger: forgot {forgotten} records (the import wizard will offer the ones Anki still has as new), kept {kept}{outOfScope}{unreadable}.",
+      "Ledger: forgot {forgotten} records (the import wizard will offer the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{unreadable}.",
     purgeOutOfScope: ", {count} in ignored folders",
     purgeUnreadable: ", {count} unreadable",
   },
@@ -47,6 +51,8 @@ const en = {
       "Sync current note: open a note with a note-form block first.",
     syncNoteUntracked:
       "Sync current note: its deck is not tracked. Import or sync the deck first.",
+    syncNoteDuplicated:
+      "This note id is duplicated in: {paths}. Nothing was changed.",
     permissionGranted: "Anki Connect permission granted",
     permissionNotGranted: "AnkiConnect permission not granted",
     ankiWorks: "Anki works",
@@ -85,6 +91,12 @@ const en = {
       one: "This re-creates 1 note you deleted in {location}.",
       other: "This re-creates {count} notes you deleted in {location}.",
     },
+    duplicateWarning: {
+      one: "Duplicated note id: {ids}. It is skipped until one copy is removed.",
+      other:
+        "Duplicated note ids: {ids}. They are skipped until one copy is removed.",
+    },
+    duplicatedRow: "duplicated note id: fix the vault copy first.",
     notesToImport: "Notes to import: {selected}/{total}.",
     notesToExport: "Notes to export: {selected}/{total}.",
     selectionNotice: "Nothing is selected yet: {reasons}. {action}",

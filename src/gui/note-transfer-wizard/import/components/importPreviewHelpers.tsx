@@ -22,7 +22,11 @@ import type {
 } from "src/services/notes/lifecycle";
 import { normalizeNoteText } from "src/services/notes/text";
 import type { VaultNoteIndex } from "src/services/vault/vault";
-import { findVaultNoteBlock } from "src/services/vault/vault";
+import {
+  findVaultNoteBlock,
+  isNoteIdDuplicated,
+  soleVaultPath,
+} from "src/services/vault/vault";
 import type { Vault } from "obsidian";
 import { noteTransferWizardClasses } from "@shared/classes";
 import { StatusChip, type ColumnDef } from "@shared/components";
@@ -95,9 +99,7 @@ const importWriteActs: readonly NoteLifecycleEvent[] = [
   "RESURRECT",
 ];
 
-export function isImportSelectedByDefault(
-  status: NoteLifecycleStatus,
-): boolean {
+function isImportSelectedByDefault(status: NoteLifecycleStatus): boolean {
   return importWriteActs.includes(
     decisionActFor("import", status) as NoteLifecycleEvent,
   );
@@ -117,6 +119,9 @@ function rationaleOutcome(item: ClassifiedNote): string {
 }
 
 function rowRationale(item: ClassifiedNote, isForced: boolean): string {
+  if (item.isDuplicated) {
+    return t("preview.duplicatedRow");
+  }
   return rationaleText(
     isForced,
     ankiWinsStrategy.getForcedOutcome(importRow(item)),
@@ -129,7 +134,7 @@ export function classifiedNoteId(item: ClassifiedNote): number {
 }
 
 export function classifiedDefaultSelected(item: ClassifiedNote): boolean {
-  return isImportSelectedByDefault(item.status);
+  return !item.isDuplicated && isImportSelectedByDefault(item.status);
 }
 
 export function importSearchableText(item: ClassifiedNote): string {
@@ -234,7 +239,9 @@ async function classifyNote(
   vaultNoteIndex: VaultNoteIndex,
   records: Record<number, NoteLifecycleRecord>,
 ): Promise<ClassifiedNote> {
-  const isInVaultIndex = vaultNoteIndex.has(note.noteId);
+  const vaultPath = soleVaultPath(vaultNoteIndex, note.noteId);
+  const isDuplicated = isNoteIdDuplicated(vaultNoteIndex, note.noteId);
+  const isInVaultIndex = vaultPath !== undefined;
   const block = isInVaultIndex
     ? await findVaultNoteBlock(vault, vaultNoteIndex, note.noteId)
     : null;
@@ -244,11 +251,12 @@ async function classifyNote(
     record: records[note.noteId],
   });
   return {
+    isDuplicated,
     isInVaultIndex,
     note,
     previewStatus: notePreviewStatusFor(status),
     status,
-    vaultPath: vaultNoteIndex.get(note.noteId),
+    vaultPath,
   };
 }
 
@@ -269,6 +277,7 @@ export function countNotesToResurrect(
 ): number {
   return classified.filter(
     (item) =>
+      !item.isDuplicated &&
       !isImportSelectedByDefault(item.status) &&
       !forcedNoteIds[item.note.noteId] &&
       item.previewStatus === "noFile",

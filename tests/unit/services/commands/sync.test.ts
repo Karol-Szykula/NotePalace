@@ -894,6 +894,8 @@ describe("formatSyncReport", () => {
         },
       ],
       deleted: 5,
+      duplicated: 0,
+      duplicates: [],
       enrolled: 7,
       purgedRecords: 6,
     };
@@ -915,5 +917,31 @@ describe("formatSyncReport", () => {
       }),
     );
     expect(text).toContain("Languages");
+  });
+
+  test("given duplicated ids when formatted then the report names them", () => {
+    // given
+    const report: SyncReport = {
+      decks: [],
+      deleted: 0,
+      duplicated: 1,
+      duplicates: [
+        {
+          noteId: 101,
+          occurrences: 2,
+          paths: ["Languages/A.md", "Languages/B.md"],
+        },
+      ],
+      enrolled: 0,
+      purgedRecords: 0,
+    };
+
+    // when
+    const text = formatSyncReport(report);
+
+    // then
+    expect(text).toContain(
+      "duplicated: 1 (101: Languages/A.md, Languages/B.md)",
+    );
   });
 });

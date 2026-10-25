@@ -4,10 +4,18 @@ import {
   parseNoteSafely,
   type YamlNote,
 } from "src/services/notes/document";
-import { deckForPath, isIgnoredPath } from "src/services/vault/vault";
+import {
+  addNoteOccurrence,
+  deckForPath,
+  duplicateNoteIds,
+  isIgnoredPath,
+  type DuplicateNoteId,
+  type VaultNoteIndex,
+} from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
 
 export interface BlockScan {
+  duplicates: DuplicateNoteId[];
   locations: BlockLocation[];
   unreadable: number;
 }
@@ -36,14 +44,30 @@ export async function scanVaultBlocks(
     locations.push(...scanned.locations);
     unreadable += scanned.unreadable;
   }
-  return { locations, unreadable };
+  return { duplicates: duplicatesFor(locations), locations, unreadable };
+}
+
+interface FileScan {
+  locations: BlockLocation[];
+  unreadable: number;
+}
+
+function duplicatesFor(locations: readonly BlockLocation[]): DuplicateNoteId[] {
+  const index: VaultNoteIndex = new Map();
+  for (const location of locations) {
+    const noteId = location.block.id;
+    if (noteId !== undefined) {
+      addNoteOccurrence(index, noteId, location.file.path);
+    }
+  }
+  return duplicateNoteIds(index);
 }
 
 async function scanFileBlocks(
   vault: Vault,
   file: TFile,
   yaml: YamlEngine,
-): Promise<BlockScan> {
+): Promise<FileScan> {
   const content = await vault.read(file);
   const deckName = deckForPath(file.path);
   const pattern = createNoteFencePattern();

@@ -11,13 +11,14 @@ import {
 import { syncActFor } from "src/services/notes/decision-table";
 import type { YamlEngine } from "src/services/yaml-engine";
 import {
-  isNoteIgnored,
+  isNoteSkipped,
   type SyncScope,
 } from "src/services/commands/sync/scope";
 import {
   fileHasNoteFence,
   removeNoteFromFile,
 } from "src/services/commands/sync/note-fence";
+import { soleVaultPath } from "src/services/vault/vault";
 
 export interface PlannedDeletion {
   noteId: number;
@@ -104,7 +105,7 @@ async function planVaultRemoval(
   record: NoteLifecycleRecord,
   noteId: number,
 ): Promise<string | null> {
-  const path = scope.index.get(noteId);
+  const path = soleVaultPath(scope.index, noteId);
   if (path === undefined) {
     return null;
   }
@@ -149,7 +150,7 @@ export async function planNoteDeletion(
   noteId: number,
 ): Promise<PlannedDeletion | null> {
   const record = scope.settings.noteLifecycle[noteId];
-  if (record === undefined || isNoteIgnored(scope, noteId)) {
+  if (record === undefined || isNoteSkipped(scope, noteId)) {
     return null;
   }
   return await planDeletion(scope, record, noteId);
@@ -166,7 +167,7 @@ export async function planAnkiDeletions(
   const deletions: PlannedDeletion[] = [];
   for (const [key, record] of Object.entries(records)) {
     const noteId = Number(key);
-    if (isNoteIgnored(scope, noteId)) {
+    if (isNoteSkipped(scope, noteId)) {
       continue;
     }
     if (
