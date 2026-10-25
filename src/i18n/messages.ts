@@ -57,6 +57,8 @@ const en = {
       "This note id is duplicated in: {paths}. Nothing was changed.",
     syncNoteInvalid:
       "This file holds more than one note-form block ({paths}). A file can hold only one note, so nothing was changed.",
+    singleNotePerFile:
+      "This file already holds a note-form block. A file can hold only one note.",
     permissionGranted: "Anki Connect permission granted",
     permissionNotGranted: "AnkiConnect permission not granted",
     ankiWorks: "Anki works",
@@ -328,6 +330,8 @@ const en = {
     edit: "Edit",
     front: "Front",
     invalidBlock: "Invalid note-form block",
+    multipleBlocks:
+      "This file holds {count} note-form blocks. A file can hold only one note, so none of them is used here. Remove the extra blocks.",
     renderError: "Error: could not render the field.",
     tags: "Tags",
     text: "Text",

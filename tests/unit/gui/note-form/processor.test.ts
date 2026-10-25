@@ -95,6 +95,38 @@ describe("createNoteFormHandler", () => {
     expect(screen.queryByLabelText("ID")).not.toBeInTheDocument();
   });
 
+  test("given a file holding two blocks when processed then renders the error instead of a form", async () => {
+    // given
+    const twoBlocks = [
+      "# Title",
+      "```note-form",
+      '{"front": "Q", "back": "A"}',
+      "```",
+      "```note-form",
+      '{"front": "R", "back": "B"}',
+      "```",
+    ].join("\n");
+    const app = App.createConfigured__({ files: { [notePath]: twoBlocks } });
+    const vault = app.vault as unknown as ObsidianVault;
+    const children: NoteFormChild[] = [];
+    const ctx = renderContext(children);
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const handle = createNoteFormHandler(
+      vault,
+      () => undefined,
+      renderText,
+      jsonEngine,
+    );
+
+    // when
+    await handle(blockSource, el, ctx);
+
+    // then
+    expect(el.textContent).toBe(t("noteForm.multipleBlocks", { count: 2 }));
+    expect(children).toHaveLength(0);
+  });
+
   test("given a cloze block when processed then mounts the cloze form", async () => {
     // given
     const vault = vaultWithNote();

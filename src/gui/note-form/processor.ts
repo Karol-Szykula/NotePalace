@@ -1,4 +1,4 @@
-import { MarkdownRenderChild } from "obsidian";
+import { MarkdownRenderChild, TFile } from "obsidian";
 import type { MarkdownPostProcessorContext, Vault } from "obsidian";
 import { createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -8,7 +8,10 @@ import { ClozeNoteForm } from "src/gui/note-form/ClozeNoteForm";
 import { bannerForStatus } from "src/gui/note-form/banners";
 import { noteFormClasses } from "src/gui/note-form/classes";
 import type { RenderMarkdown } from "src/gui/note-form/NoteFormFields";
-import { parseNoteForm } from "src/services/notes/document";
+import {
+  countNoteFormBlocks,
+  parseNoteForm,
+} from "src/services/notes/document";
 import { saveNoteFormEdit } from "src/gui/note-form/persister";
 import { noteShapeFor, type NoteFormLayout } from "src/entities/note-shapes";
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
@@ -48,11 +51,18 @@ function componentForLayout(layout: NoteFormLayout) {
   return layout === "cloze" ? ClozeNoteForm : BasicNoteForm;
 }
 
-function renderFormError(el: HTMLElement): void {
+function renderFormError(el: HTMLElement, message: string): void {
   const error = document.createElement("div");
   error.className = noteFormClasses.error;
-  error.textContent = t("noteForm.invalidBlock");
+  error.textContent = message;
   el.appendChild(error);
+}
+
+async function blocksInFile(vault: Vault, sourcePath: string): Promise<number> {
+  const file = vault.getAbstractFileByPath(sourcePath);
+  return file instanceof TFile
+    ? countNoteFormBlocks(await vault.cachedRead(file))
+    : 0;
 }
 
 export type NoteStatusResolver = (
@@ -80,9 +90,22 @@ export function createNoteFormHandler(
     el: HTMLElement,
     ctx: MarkdownPostProcessorContext,
   ): Promise<void> {
+    return renderNoteForm(source, el, ctx);
+  }
+
+  async function renderNoteForm(
+    source: string,
+    el: HTMLElement,
+    ctx: MarkdownPostProcessorContext,
+  ): Promise<void> {
+    const blocks = await blocksInFile(vault, ctx.sourcePath);
+    if (blocks > 1) {
+      renderFormError(el, t("noteForm.multipleBlocks", { count: blocks }));
+      return;
+    }
     const parsed = parseFormSource(source, el, yaml);
     if (!parsed) {
-      return Promise.resolve();
+      return;
     }
     const handleEdit = createEditHandler({
       ctx,
@@ -106,7 +129,6 @@ export function createNoteFormHandler(
         ? formNode
         : createElement("div", null, renderBanner(banner), formNode);
     ctx.addChild(new NoteFormChild(el, node));
-    return Promise.resolve();
   }
   return handleNoteForm;
 }
@@ -119,7 +141,7 @@ function parseFormSource(
   try {
     return parseNoteForm(source, yaml);
   } catch {
-    renderFormError(el);
+    renderFormError(el, t("noteForm.invalidBlock"));
     return null;
   }
 }

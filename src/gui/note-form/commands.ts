@@ -1,10 +1,13 @@
+import { Notice } from "obsidian";
 import type { App, Command, Vault } from "obsidian";
 import {
   basicModelName,
   clozeModelName,
   noteFormLanguage,
+  noticeTimeout,
 } from "src/conf/constants";
 import { noteShapeFor } from "src/entities/note-shapes";
+import { containsNoteForm } from "src/gui/note-form/auto-preview";
 import { t } from "src/i18n";
 
 const newFileBaseName = "Untitled";
@@ -60,6 +63,10 @@ export function registerNoteFormCommands(plugin: NoteFormCommandHost): void {
     id: "insert-note-form",
     name: t("commandNames.insertNoteForm"),
     editorCallback: (editor) => {
+      if (containsNoteForm(editor.getValue())) {
+        new Notice(t("notice.singleNotePerFile"), noticeTimeout);
+        return;
+      }
       editor.replaceSelection(noteFormBlock());
     },
   });
