@@ -4,6 +4,16 @@ The repository documents itself: names, the decision table and the tests say
 what the code does - comments do not. Intent lives in code, commit messages
 and issues, never in source prose.
 
+## Communication
+
+- Reply in the user's language, short and in plain words.
+- Lead with the answer; no preamble, no restating the question.
+- Explain by what the user sees and does, not by internal types and names,
+unless it is a strictly technical question
+- Be concise and direct.
+- Do not include conversational fluff or summaries unless asked.
+- Jump straight to code changes and brief explanations.
+
 ## Tests
 
 - The `tests/` root holds only the suites' homes and the shared support:
