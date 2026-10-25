@@ -50,16 +50,20 @@ export function deckForPath(filePath: string): string {
   return folders.length === 0 ? defaultDeckName : folders.join("::");
 }
 
+export function soleVaultPath(
+  index: VaultNoteIndex | undefined,
+  noteId: number,
+): string | undefined {
+  const entry = index?.get(noteId);
+  return entry?.occurrences === 1 ? entry.paths[0] : undefined;
+}
+
 export function noteFileAt(
   vault: Vault,
   index: VaultNoteIndex,
   noteId: number,
 ): TFile | null {
-  const entry = index.get(noteId);
-  if (entry === undefined || entry.occurrences > 1) {
-    return null;
-  }
-  const path = entry.paths[0];
+  const path = soleVaultPath(index, noteId);
   if (path === undefined) {
     return null;
   }
@@ -199,11 +203,7 @@ export async function findVaultNoteBlock(
   readContent: (file: TFile) => Promise<string> = (target) =>
     vault.read(target),
 ): Promise<YamlNote | null> {
-  const entry = index.get(noteId);
-  if (entry === undefined || entry.occurrences > 1) {
-    return null;
-  }
-  const path = entry.paths[0];
+  const path = soleVaultPath(index, noteId);
   if (path === undefined) {
     return null;
   }

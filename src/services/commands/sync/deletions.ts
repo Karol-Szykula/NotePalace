@@ -18,6 +18,7 @@ import {
   fileHasNoteFence,
   removeNoteFromFile,
 } from "src/services/commands/sync/note-fence";
+import { soleVaultPath } from "src/services/vault/vault";
 
 export interface PlannedDeletion {
   noteId: number;
@@ -104,8 +105,7 @@ async function planVaultRemoval(
   record: NoteLifecycleRecord,
   noteId: number,
 ): Promise<string | null> {
-  const entry = scope.index.get(noteId);
-  const path = entry?.occurrences === 1 ? entry.paths[0] : undefined;
+  const path = soleVaultPath(scope.index, noteId);
   if (path === undefined) {
     return null;
   }

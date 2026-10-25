@@ -22,7 +22,11 @@ import type {
 } from "src/services/notes/lifecycle";
 import { normalizeNoteText } from "src/services/notes/text";
 import type { VaultNoteIndex } from "src/services/vault/vault";
-import { findVaultNoteBlock } from "src/services/vault/vault";
+import {
+  findVaultNoteBlock,
+  isNoteIdDuplicated,
+  soleVaultPath,
+} from "src/services/vault/vault";
 import type { Vault } from "obsidian";
 import { noteTransferWizardClasses } from "@shared/classes";
 import { StatusChip, type ColumnDef } from "@shared/components";
@@ -235,9 +239,9 @@ async function classifyNote(
   vaultNoteIndex: VaultNoteIndex,
   records: Record<number, NoteLifecycleRecord>,
 ): Promise<ClassifiedNote> {
-  const entry = vaultNoteIndex.get(note.noteId);
-  const isDuplicated = (entry?.occurrences ?? 0) > 1;
-  const isInVaultIndex = entry !== undefined && !isDuplicated;
+  const vaultPath = soleVaultPath(vaultNoteIndex, note.noteId);
+  const isDuplicated = isNoteIdDuplicated(vaultNoteIndex, note.noteId);
+  const isInVaultIndex = vaultPath !== undefined;
   const block = isInVaultIndex
     ? await findVaultNoteBlock(vault, vaultNoteIndex, note.noteId)
     : null;
@@ -252,7 +256,7 @@ async function classifyNote(
     note,
     previewStatus: notePreviewStatusFor(status),
     status,
-    vaultPath: isInVaultIndex ? entry.paths[0] : undefined,
+    vaultPath,
   };
 }
 
