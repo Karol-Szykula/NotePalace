@@ -1,4 +1,4 @@
-import type { CliFlags, CliHandler } from "obsidian";
+import type { CliFlags, CliHandler, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import {
@@ -14,6 +14,7 @@ import {
 
 export interface StatusCliDeps {
   settings: ISettings;
+  vault: Vault;
 }
 
 export function statusCliFlags(): CliFlags {
@@ -26,9 +27,9 @@ export function statusCliFlags(): CliFlags {
 }
 
 export function createStatusCliHandler(deps: StatusCliDeps): CliHandler {
-  return withCliErrors((params) => {
+  return withCliErrors(async (params) => {
     const format = requestedFormat(params, "cli.status.invalidFormat");
-    const report = buildStatusReport(deps.settings);
+    const report = await buildStatusReport(deps.settings, deps.vault);
     return format === "json" ? jsonSuccess(report) : formatStatusReport(report);
   });
 }

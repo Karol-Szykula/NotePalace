@@ -1,12 +1,12 @@
 /**
  * @jest-environment jsdom
  *
- * The status CLI is an offline view of the ledger: it counts stored lifecycle
- * statuses and tracked decks without touching Anki, the vault or settings.
+ * The status CLI is an offline view of the ledger and the vault: it counts the
+ * stored lifecycle statuses and lists the decks the vault holds, without
+ * touching Anki or the settings.
  */
 import "obsidian-test-mocks/jest-setup";
-import type { CliData } from "obsidian";
-import type { DeckImportSnapshot } from "src/conf/settings";
+import type { CliData, Vault } from "obsidian";
 import { t } from "src/i18n";
 import {
   createStatusCliHandler,
@@ -21,21 +21,25 @@ import {
 } from "src/services/notes/lifecycle";
 import { createSettings } from "../../../helpers/settings";
 import { errorText, parseSuccess } from "../../../helpers/cli";
+import { vaultWith } from "../../../helpers/vault-with";
 
 function record(status: NoteLifecycleStatus): NoteLifecycleRecord {
   return { ...syncedCleanRecord(100, "hash", 1), status };
 }
 
-function snapshot(deckName: string): DeckImportSnapshot {
-  return { deckName, fieldMappings: {}, importedAt: 1 };
+function noteBlock(noteId: number): string {
+  return `\`\`\`note-form\nfront: Q\nid: ${noteId}\n\`\`\`\n`;
+}
+
+function vaultWithDecks(): Vault {
+  return vaultWith({
+    "Languages/Q-101.md": noteBlock(101),
+    "Medicine/Anatomy/Q-102.md": noteBlock(102),
+  });
 }
 
 function settingsWithRecords() {
   return createSettings({
-    deckImportSnapshots: {
-      Languages: snapshot("Languages"),
-      "Medicine::Anatomy": snapshot("Medicine::Anatomy"),
-    },
     noteLifecycle: {
       101: record("synced.clean"),
       102: record("synced.clean"),
@@ -64,7 +68,10 @@ describe("createStatusCliHandler", () => {
     // given
     const settings = settingsWithRecords();
     const settingsBefore = JSON.stringify(settings);
-    const handler = createStatusCliHandler({ settings });
+    const handler = createStatusCliHandler({
+      settings,
+      vault: vaultWithDecks(),
+    });
     const params: CliData = { format: "json" };
 
     // when
@@ -91,7 +98,7 @@ describe("createStatusCliHandler", () => {
     const settings = createSettings({
       noteLifecycle: { 101: record("synced.clean"), 102: legacy },
     });
-    const handler = createStatusCliHandler({ settings });
+    const handler = createStatusCliHandler({ settings, vault: vaultWith({}) });
     const params: CliData = { format: "json" };
 
     // when
@@ -111,7 +118,10 @@ describe("createStatusCliHandler", () => {
 
   test("given ledger records when run without format then returns the text report", async () => {
     // given
-    const handler = createStatusCliHandler({ settings: settingsWithRecords() });
+    const handler = createStatusCliHandler({
+      settings: settingsWithRecords(),
+      vault: vaultWithDecks(),
+    });
     const params: CliData = {};
 
     // when
@@ -135,7 +145,10 @@ describe("createStatusCliHandler", () => {
 
   test("given no tracked notes when run then reports zero notes and no decks", async () => {
     // given
-    const handler = createStatusCliHandler({ settings: createSettings() });
+    const handler = createStatusCliHandler({
+      settings: createSettings(),
+      vault: vaultWith({}),
+    });
     const params: CliData = {};
 
     // when
@@ -148,7 +161,10 @@ describe("createStatusCliHandler", () => {
 
   test("given an unknown format when run then returns an invalid-format error", async () => {
     // given
-    const handler = createStatusCliHandler({ settings: createSettings() });
+    const handler = createStatusCliHandler({
+      settings: createSettings(),
+      vault: vaultWith({}),
+    });
     const params: CliData = { format: "yaml" };
 
     // when

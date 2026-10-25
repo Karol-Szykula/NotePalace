@@ -20,7 +20,7 @@ import {
   basicAnkiNote,
   formBlock,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -46,7 +46,7 @@ describe("planSync with ignored directories", () => {
       [trackedPath]: `${formBlock("Q", "A", 101)}\n`,
       [ignoredPath]: `${formBlock("Other", "Other", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     settings.ignoredDirectories = "Archive";
@@ -71,7 +71,7 @@ describe("planSync with ignored directories", () => {
     const vault = vaultWith({
       [ignoredPath]: `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     settings.ignoredDirectories = "Archive";
@@ -93,7 +93,7 @@ describe("planSync with ignored directories", () => {
     const vault = vaultWith({
       [ignoredPath]: `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     settings.ignoredDirectories = "Archive";

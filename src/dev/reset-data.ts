@@ -5,7 +5,6 @@ import type { ISettings } from "src/conf/settings";
 import { deleteAllPacks } from "src/services/notes/packs";
 
 export interface ResetPluginDataReport {
-  deckImportSnapshots: number;
   fieldMappings: number;
   noteLifecycle: number;
   packs: number;
@@ -16,7 +15,6 @@ export async function resetPluginData(
   settings: ISettings,
 ): Promise<ResetPluginDataReport> {
   const report: ResetPluginDataReport = {
-    deckImportSnapshots: Object.keys(settings.deckImportSnapshots).length,
     fieldMappings: Object.keys(settings.fieldMappings).length,
     noteLifecycle: Object.keys(settings.noteLifecycle).length,
     packs: await deleteAllPacks(vault),
@@ -28,7 +26,6 @@ export async function resetPluginData(
 export function formatResetReport(report: ResetPluginDataReport): string {
   return t("dev.resetReport", {
     records: report.noteLifecycle,
-    snapshots: report.deckImportSnapshots,
     mappings: report.fieldMappings,
     packs: report.packs,
   });

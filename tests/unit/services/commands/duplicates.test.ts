@@ -26,7 +26,7 @@ import {
   basicAnkiNote,
   formBlock,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -120,7 +120,7 @@ describe("sync with a duplicated note id", () => {
       [firstPath]: `${formBlock("Q", "A", noteId)}\n`,
       [secondPath]: `${formBlock("Q", "A", noteId)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       [noteId]: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(noteId, 100)] });
@@ -140,7 +140,7 @@ describe("sync with a duplicated note id", () => {
     const vault = vaultWith({
       [firstPath]: `${formBlock("Q", "A", noteId)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       [noteId]: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(noteId, 100)] });

@@ -1,5 +1,5 @@
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
+import type { ISettings } from "src/conf/settings";
 import { computeContentHash } from "src/services/notes/content-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import {
@@ -161,14 +161,6 @@ function lifecycleRecords(synced: SyncedNotes): ISettings["noteLifecycle"] {
   return noteLifecycle;
 }
 
-function deckSnapshot(deckName: string): DeckImportSnapshot {
-  return {
-    deckName,
-    fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-    importedAt: 0,
-  };
-}
-
 async function hashSyncedNotes(
   noteLifecycle: ISettings["noteLifecycle"],
   synced: SyncedNotes,
@@ -179,15 +171,9 @@ async function hashSyncedNotes(
   }
 }
 
-export async function snapshotSettings(
-  deckName: string,
-  synced: SyncedNotes,
-): Promise<ISettings> {
+export async function syncedSettings(synced: SyncedNotes): Promise<ISettings> {
   const noteLifecycle = lifecycleRecords(synced);
-  const settings = createSettings({
-    deckImportSnapshots: { [deckName]: deckSnapshot(deckName) },
-    noteLifecycle,
-  });
+  const settings = createSettings({ noteLifecycle });
   await hashSyncedNotes(noteLifecycle, synced);
   return settings;
 }

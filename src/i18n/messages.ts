@@ -44,7 +44,6 @@ const en = {
     purgeUnreadable: ", {count} unreadable",
   },
   notice: {
-    noImportYet: "No wizard import yet. Run Import deck from Anki first.",
     ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
     syncFailed: "Sync failed: {error}",
     syncNoteNotLinked:
@@ -422,7 +421,6 @@ const en = {
       dryRun: "Preview the sync plan without writing",
       format: "Output format: text (default) or json",
       invalidFormat: "Unknown format: {format}. Use text or json.",
-      noImports: "No tracked decks. Run an import first.",
     },
   },
   commandNames: {
@@ -444,7 +442,7 @@ const en = {
     cancel: "Cancel",
     resetButton: "Reset everything",
     resetReport:
-      "Plugin data reset: {records} note records, {snapshots} deck snapshots, {mappings} field mappings, {packs} note packs. Anki and your notes in the vault are untouched.",
+      "Plugin data reset: {records} note records, {mappings} field mappings, {packs} note packs. Anki and your notes in the vault are untouched.",
   },
 } as const;
 

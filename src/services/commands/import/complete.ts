@@ -16,7 +16,6 @@ export interface CompleteImportParams {
   fieldMappings: Record<string, FieldMapping>;
   report: ImportExecutionReport;
   saveSettings: () => Promise<void>;
-  selectedDeckName: string;
   settings: ISettings;
   vault: Vault;
 }
@@ -46,7 +45,6 @@ export async function completeImport({
   fieldMappings,
   report,
   saveSettings,
-  selectedDeckName,
   settings,
   vault,
 }: CompleteImportParams): Promise<void> {
@@ -56,14 +54,6 @@ export async function completeImport({
     report.syncedHashes,
     Date.now(),
   );
-  settings.deckImportSnapshots = {
-    ...settings.deckImportSnapshots,
-    [selectedDeckName]: {
-      deckName: selectedDeckName,
-      fieldMappings,
-      importedAt: Date.now(),
-    },
-  };
   settings.fieldMappings = mergeFieldMappings(
     settings.fieldMappings,
     fieldMappings,

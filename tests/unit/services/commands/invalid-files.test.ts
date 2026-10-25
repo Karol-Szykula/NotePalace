@@ -25,7 +25,7 @@ import {
   basicAnkiNote,
   formBlock,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -132,7 +132,7 @@ describe("sync with a file holding more than one note", () => {
   test("given a note whose id sits in a file with two blocks when planned then the note is skipped", async () => {
     // given
     const vault = vaultWith({ [sharedPath]: sharedContent });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       [noteId]: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(noteId, 100)] });
@@ -149,7 +149,7 @@ describe("sync with a file holding more than one note", () => {
   test("given the active note in a file with two blocks when synced then the result names the file", async () => {
     // given
     const vault = vaultWith({ [sharedPath]: sharedContent });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       [noteId]: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(noteId, 100)] });

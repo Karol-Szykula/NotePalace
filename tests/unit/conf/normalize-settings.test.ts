@@ -11,7 +11,6 @@ describe("normalizeSettings", () => {
     // then
     expect(settings).toEqual({
       ankiConnectPermission: false,
-      deckImportSnapshots: {},
       fieldMappings: {},
       ignoredDirectories: "",
       noteLifecycle: {},
@@ -20,14 +19,13 @@ describe("normalizeSettings", () => {
 
   test("given stored records replaced by null when normalized then they become empty records", () => {
     // given
-    const stored: unknown = { noteLifecycle: null, deckImportSnapshots: null };
+    const stored: unknown = { noteLifecycle: null };
 
     // when
     const settings = normalizeSettings(stored);
 
     // then
     expect(settings.noteLifecycle).toEqual({});
-    expect(settings.deckImportSnapshots).toEqual({});
   });
 
   test("given stored values of the wrong type when normalized then the defaults win", () => {

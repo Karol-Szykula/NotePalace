@@ -25,7 +25,7 @@ import {
   formBlock,
   mutatingRequests,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -56,7 +56,7 @@ describe("createSyncCliHandler", () => {
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
       "Languages/Q-102.md": `${formBlock("Q", "A", 102)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       102: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({
@@ -92,7 +92,7 @@ describe("createSyncCliHandler", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({
@@ -142,7 +142,7 @@ describe("createSyncCliHandler", () => {
       "Languages/Q-105.md": `${formBlock("Q105", "A105", null)}\n`,
       "Languages/Q-106.md": `${formBlock("Old", "Old", 106)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       104: { back: "A", front: "Q", mod: 100 },
       105: { back: "A105", front: "Q105", mod: 100 },
       106: { back: "Old", front: "Old", mod: 100 },
@@ -201,7 +201,7 @@ describe("createSyncCliHandler", () => {
     const vault = vaultWith({
       "Languages/Q-105.md": `${formBlock("Q105", "A105", null)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       105: { back: "A105", front: "Q105", mod: 100 },
     });
     respondWithDecks({

@@ -7,7 +7,6 @@ import "obsidian-test-mocks/jest-setup";
 import { App } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import { defaultSettings } from "src/conf/defaults";
-import type { DeckImportSnapshot } from "src/conf/settings";
 import { loadPack, notePackVersion, savePack } from "src/services/notes/packs";
 import type { NotePack } from "src/services/notes/packs";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
@@ -18,14 +17,6 @@ import { createSettings } from "../../helpers/settings";
 function mockVault(files: Record<string, string> = {}): ObsidianVault {
   const app = App.createConfigured__({ files });
   return app.vault as unknown as ObsidianVault;
-}
-
-function languagesSnapshot(): DeckImportSnapshot {
-  return {
-    deckName: "Languages",
-    fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-    importedAt: 1,
-  };
 }
 
 function customPack(): NotePack {
@@ -45,11 +36,10 @@ function customPack(): NotePack {
 }
 
 describe("resetPluginData", () => {
-  test("given settings with records, snapshots and field mappings when reset then every setting is back to its default", async () => {
+  test("given settings with records and field mappings when reset then every setting is back to its default", async () => {
     // given
     const settings = createSettings({
       ankiConnectPermission: true,
-      deckImportSnapshots: { Languages: languagesSnapshot() },
       fieldMappings: { Basic: { Front: "Front" } },
       ignoredDirectories: "Archive",
 
@@ -103,7 +93,6 @@ describe("resetPluginData", () => {
 
     // then
     expect(report).toEqual({
-      deckImportSnapshots: 0,
       fieldMappings: 0,
       noteLifecycle: 0,
       packs: 0,
@@ -115,7 +104,6 @@ describe("resetPluginData", () => {
     const vault = mockVault();
     await savePack(vault, customPack());
     const settings = createSettings({
-      deckImportSnapshots: { Languages: languagesSnapshot() },
       fieldMappings: { Basic: { Front: "Front" } },
       noteLifecycle: {
         101: syncedCleanRecord(1, "hash-101"),
@@ -128,7 +116,6 @@ describe("resetPluginData", () => {
 
     // then
     expect(report).toEqual({
-      deckImportSnapshots: 1,
       fieldMappings: 1,
       noteLifecycle: 2,
       packs: 1,
@@ -140,7 +127,6 @@ describe("formatResetReport", () => {
   test("given a reset report when formatted then every cleared thing is named", () => {
     // given
     const report = {
-      deckImportSnapshots: 3,
       fieldMappings: 4,
       noteLifecycle: 12,
       packs: 5,
@@ -163,7 +149,6 @@ describe("formatResetReport", () => {
   test("given a reset report when formatted then it says Anki and the notes are untouched", () => {
     // given
     const report = {
-      deckImportSnapshots: 0,
       fieldMappings: 0,
       noteLifecycle: 0,
       packs: 0,

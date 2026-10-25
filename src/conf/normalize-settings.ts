@@ -1,4 +1,4 @@
-import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
+import type { ISettings } from "src/conf/settings";
 import { defaultSettings } from "src/conf/defaults";
 import { isRecord } from "src/conf/guards";
 
@@ -15,9 +15,6 @@ export function normalizeSettings(stored: unknown): ISettings {
       typeof stored["ankiConnectPermission"] === "boolean"
         ? stored["ankiConnectPermission"]
         : defaultSettings().ankiConnectPermission,
-    deckImportSnapshots: normalizedRecord<DeckImportSnapshot>(
-      stored["deckImportSnapshots"],
-    ),
     fieldMappings: normalizedRecord<Record<string, string>>(
       stored["fieldMappings"],
     ),

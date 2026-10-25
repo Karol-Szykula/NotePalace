@@ -26,7 +26,7 @@ import {
   formBlock,
   recordedRequests,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
   type RecordedRequest,
 } from "./sync-fixtures";
 
@@ -70,7 +70,7 @@ describe("executeSync", () => {
     // given
     const content = formBlock("Q", "A", 101);
     const vault = vaultWith({ "Languages/Q-101.md": `${content}\n` });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
@@ -101,15 +101,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = createSettings({
-      deckImportSnapshots: {
-        Languages: {
-          deckName: "Languages",
-          fieldMappings: { "My Model": { Question: "Front", Answer: "Back" } },
-          importedAt: 0,
-        },
-      },
-    });
+    const settings = createSettings({});
     settings.noteLifecycle[101] = syncedCleanRecord(
       100,
       await computeContentHash("Q", "A", "math", "My Model"),
@@ -145,15 +137,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = createSettings({
-      deckImportSnapshots: {
-        Languages: {
-          deckName: "Languages",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
-    });
+    const settings = createSettings({});
     respondWithDecks({
       Languages: [basicAnkiNote(101, 100, "Q", "A", ["math"])],
     });
@@ -178,15 +162,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
     });
-    const settings = createSettings({
-      deckImportSnapshots: {
-        Languages: {
-          deckName: "Languages",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
-    });
+    const settings = createSettings({});
     respondWithDecks({
       Languages: [basicAnkiNote(101, 100, "Q", "A", ["math"])],
     });
@@ -214,15 +190,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
     });
-    const settings = createSettings({
-      deckImportSnapshots: {
-        Languages: {
-          deckName: "Languages",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
-    });
+    const settings = createSettings({});
     respondWithDecks({
       Languages: [basicAnkiNote(101, 100, "Q", "A", ["math"])],
     });
@@ -246,15 +214,7 @@ describe("executeSync", () => {
     const filePath =
       "CCNA/Day 03 Flashcards - OSI Model, TCP-IP Suite/Q-101.md";
     const vault = vaultWith({ [filePath]: `${formBlock("Mine", "A", 101)}\n` });
-    const settings = createSettings({
-      deckImportSnapshots: {
-        [realDeck]: {
-          deckName: realDeck,
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
-    });
+    const settings = createSettings({});
     respondWithDecks({
       [realDeck]: [basicAnkiNote(101, 100, "Q", "A", ["math"])],
     });
@@ -302,15 +262,7 @@ describe("executeSync", () => {
       new Uint8Array([2]).buffer,
     );
     const vault = app.vault as unknown as ObsidianVault;
-    const settings = createSettings({
-      deckImportSnapshots: {
-        Languages: {
-          deckName: "Languages",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
-    });
+    const settings = createSettings({});
     respondWithDecks({
       Languages: [basicAnkiNote(101, 100, "Q", "A", ["math"])],
     });
@@ -332,15 +284,7 @@ describe("executeSync", () => {
   test("given an untracked note without any block when executed then still skips it", async () => {
     // given
     const vault = vaultWith({});
-    const settings = createSettings({
-      deckImportSnapshots: {
-        Languages: {
-          deckName: "Languages",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
-    });
+    const settings = createSettings({});
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
     // when
@@ -361,7 +305,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(101, 200, "Q2")] });
@@ -386,7 +330,7 @@ describe("executeSync", () => {
     // given
     const before = `${formBlock("Mine", "A", 101)}\n`;
     const vault = vaultWith({ "Languages/Q-101.md": before });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
@@ -419,7 +363,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     const ankiNewer = Math.floor(Date.now() / 1000) + 3600;
@@ -443,7 +387,7 @@ describe("executeSync", () => {
     // given
     const before = `${formBlock("Mine", "A", 101)}\n`;
     const vault = vaultWith({ "Languages/Q-101.md": before });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(101, 200, "Q2")] });
@@ -466,7 +410,7 @@ describe("executeSync", () => {
     // given
     const before = `${formBlock("Mine", "A", 101)}\n`;
     const vault = vaultWith({ "Languages/Q-101.md": before });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     const file = required(
@@ -493,7 +437,7 @@ describe("executeSync", () => {
   test("given a tracked note whose file is gone and no deletion time when executed then forgets the record without recreating", async () => {
     // given
     const vault = vaultWith({});
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
@@ -516,7 +460,7 @@ describe("executeSync", () => {
   test("given a deleted file with a newer Anki note when executed then resurrects it and clears the deletion", async () => {
     // given
     const vault = vaultWith({});
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     required(settings.noteLifecycle[101], "record").deletedAt = 100_000;
@@ -539,7 +483,7 @@ describe("executeSync", () => {
   test("given a deleted file with an older Anki note when executed then forgets the record", async () => {
     // given
     const vault = vaultWith({});
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     required(settings.noteLifecycle[101], "record").deletedAt = 300_000;
@@ -566,7 +510,7 @@ describe("executeSync", () => {
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
       "Languages/Q-102.md": `${formBlock("Q", "A", 102)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
       102: { back: "A", front: "Q", mod: 100 },
     });
@@ -593,7 +537,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     required(settings.noteLifecycle[101], "record").lastHash = "stale";
@@ -618,7 +562,7 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     required(settings.noteLifecycle[101], "record").deletedAt = 100_000;
@@ -651,7 +595,7 @@ describe("executeSync", () => {
     ].join("\n");
     const vault = vaultWith({ "Languages/Q-101.md": `${brokenBlock}\n` });
     const before = await readPath(vault, "Languages/Q-101.md");
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: [] });
@@ -677,13 +621,6 @@ describe("executeSync", () => {
     const before = `${formBlock("Q", "A", 101)}\n`;
     const vault = vaultWith({ "Other/Q-101.md": before });
     const settings = createSettings({
-      deckImportSnapshots: {
-        Grammar: {
-          deckName: "Grammar",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
       noteLifecycle: {
         101: syncedCleanRecord(
           100,
@@ -722,7 +659,7 @@ describe("executeSync", () => {
       "After",
     ].join("\n");
     const vault = vaultWith({ "Shared.md": `${shared}\n` });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
       102: { back: "A", front: "Q", mod: 100 },
     });
@@ -746,7 +683,7 @@ describe("executeSync", () => {
   test("given a never-imported note when executed then ignores it", async () => {
     // given
     const vault = vaultWith({});
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({
@@ -774,19 +711,11 @@ describe("executeSync", () => {
     const vault = vaultWith({
       "Cards/Old-101.md": `${formBlock("Old", "A", 101)}\n`,
     });
-    const base = await snapshotSettings("Alpha", {
+    const base = await syncedSettings({
       101: { back: "A", front: "Old", mod: 100 },
     });
     const settings = createSettings({
       ...base,
-      deckImportSnapshots: {
-        ...base.deckImportSnapshots,
-        Beta: {
-          deckName: "Beta",
-          fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-          importedAt: 0,
-        },
-      },
     });
     respondWithDecks({ Alpha: [], Beta: [basicAnkiNote(101, 200, "New")] });
 
