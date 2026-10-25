@@ -1,6 +1,5 @@
 import type { TFile } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import type { DeckImportSnapshot } from "src/conf/settings";
 import {
   classifyVaultBlock,
   resolveDeletedFile,
@@ -48,14 +47,14 @@ function isVaultNewer(
 }
 
 export async function enrollmentFor(
-  snapshot: DeckImportSnapshot,
+  context: SyncContext,
   note: AnkiNoteInfo,
   block: YamlNote,
 ): Promise<NoteLifecycleRecord> {
-  const mapping = snapshot.fieldMappings[note.modelName ?? "Unknown"] ?? {};
+  const pack = await context.packFor(note.modelName ?? "Unknown");
   return syncedCleanRecord(
     note.mod ?? 0,
-    await syncedContentHash(note, mapping, block),
+    await syncedContentHash(note, pack?.mapping ?? {}, block),
     Date.now(),
   );
 }
