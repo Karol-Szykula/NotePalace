@@ -23,7 +23,7 @@ import type {
 } from "src/services/commands/sync/scan";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncReport } from "src/services/commands/sync/report";
-import { duplicateNoteIds } from "src/services/vault/vault";
+import { duplicateNoteIds, type VaultScan } from "src/services/vault/vault";
 
 interface PlannedOperations {
   decks: PlannedDeck[];
@@ -81,7 +81,7 @@ async function planDecks(
 function reportFor(
   operations: PlannedOperations,
   deletions: PlannedDeletions,
-  scan: SyncScope["scan"],
+  scan: VaultScan,
 ): SyncReport {
   const duplicates = duplicateNoteIds(scan.tracked);
   return {

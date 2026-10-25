@@ -318,3 +318,22 @@ test("given a file holding two blocks when the preview renders then the banner n
     ),
   ).toBeInTheDocument();
 });
+
+test("given a valid block whose id also sits in a file with two blocks when the preview renders then its row is not selected", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  scenario.files["Languages/Shared.md"] =
+    `${noteBlock("Vault newer card", 104)}\n${noteBlock("Other card", 108)}\n`;
+
+  // when
+  await renderPreview(scenario);
+  const box = await screen.findByRole("checkbox", {
+    name: "Select Vault newer card",
+  });
+
+  // then
+  expect(box).not.toBeChecked();
+  expect(
+    screen.getByRole("group", { name: messagePattern("preview.invalidRow") }),
+  ).toBeInTheDocument();
+});

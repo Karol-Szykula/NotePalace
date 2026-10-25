@@ -90,8 +90,9 @@ function isExportSelectedByDefault(status: NoteLifecycleStatus): boolean {
 }
 
 export function exportBlockSelectedByDefault(item: ExportableBlock): boolean {
+  const isSkipped = item.isDuplicated || item.isInvalid;
   return (
-    !item.isDuplicated &&
+    !isSkipped &&
     (item.block.id === undefined || isExportSelectedByDefault(item.status))
   );
 }
@@ -105,6 +106,9 @@ function rationaleOutcome(item: ExportableBlock): string {
 }
 
 function rowRationale(item: ExportableBlock, isForced: boolean): string {
+  if (item.isInvalid) {
+    return t("preview.invalidRow");
+  }
   return rationaleText(
     isForced,
     obsidianWinsStrategy.getForcedOutcome(exportRow(item)),

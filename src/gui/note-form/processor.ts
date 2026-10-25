@@ -60,9 +60,14 @@ function renderFormError(el: HTMLElement, message: string): void {
 
 async function blocksInFile(vault: Vault, sourcePath: string): Promise<number> {
   const file = vault.getAbstractFileByPath(sourcePath);
-  return file instanceof TFile
-    ? countNoteFormBlocks(await vault.cachedRead(file))
-    : 0;
+  if (!(file instanceof TFile)) {
+    return 0;
+  }
+  try {
+    return countNoteFormBlocks(await vault.cachedRead(file));
+  } catch {
+    return 0;
+  }
 }
 
 export type NoteStatusResolver = (

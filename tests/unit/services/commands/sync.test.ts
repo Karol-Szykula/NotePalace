@@ -197,9 +197,8 @@ describe("executeSync", () => {
       pushed: 1,
       upToDate: 0,
     });
-    expect(await readPath(vault, "Languages/Q-101.md")).toBe(
-      `${formBlock("Mine", "A", 101)}\n`,
-    );
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toBe(`${formBlock("Mine", "A", 101)}\n`);
   });
 
   test("given a pushed note when sync runs again then the second run is up to date", async () => {
@@ -394,7 +393,8 @@ describe("executeSync", () => {
 
     // then
     expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 0 });
-    expect(await readPath(vault, "Languages/Q-101.md")).toBe(before);
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toBe(before);
     const updateRequest = recordedRequests().find(
       (request) => request.action === "multi",
     );
@@ -450,7 +450,8 @@ describe("executeSync", () => {
 
     // then
     expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 0 });
-    expect(await readPath(vault, "Languages/Q-101.md")).toBe(before);
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toBe(before);
   });
 
   test("given a note edited in both sides in the same second when executed then Obsidian wins", async () => {
@@ -477,7 +478,8 @@ describe("executeSync", () => {
 
     // then
     expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 0 });
-    expect(await readPath(vault, "Languages/Q-101.md")).toBe(before);
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toBe(before);
   });
 
   test("given a tracked note whose file is gone and no deletion time when executed then forgets the record without recreating", async () => {
@@ -658,7 +660,8 @@ describe("executeSync", () => {
     expect(report.deleted).toBe(0);
     expect(report.purgedRecords).toBe(1);
     expect(settings.noteLifecycle[101]).toBeUndefined();
-    expect(await readPath(vault, "Languages/Q-101.md")).toBe(before);
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toBe(before);
   });
 
   test("given a record in a deck outside the snapshots when executed then keeps it and its block", async () => {
@@ -698,7 +701,8 @@ describe("executeSync", () => {
     expect(report.deleted).toBe(0);
     expect(report.purgedRecords).toBe(0);
     expect(settings.noteLifecycle[101]).toBeDefined();
-    expect(await readPath(vault, "Other/Q-101.md")).toBe(before);
+    const reread = await readPath(vault, "Other/Q-101.md");
+    expect(reread).toBe(before);
   });
 
   test("given a deleted note in a file with two blocks when executed then nothing is deleted and its record stays", async () => {
@@ -727,7 +731,8 @@ describe("executeSync", () => {
     // then
     expect(report.deleted).toBe(0);
     expect(settings.noteLifecycle[101]).toBeDefined();
-    expect(await readPath(vault, "Shared.md")).toBe(`${shared}\n`);
+    const reread = await readPath(vault, "Shared.md");
+    expect(reread).toBe(`${shared}\n`);
   });
 
   test("given a never-imported note when executed then ignores it", async () => {
@@ -851,7 +856,8 @@ describe("fillMissingBlockIds", () => {
 
     // then
     expect(filled).toBe(0);
-    expect(await readPath(vault, "Languages/Q-101.md")).toBe(before);
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toBe(before);
   });
 
   test("given two id-less blocks matching one hash when filled then only one gets the id", async () => {
@@ -898,7 +904,8 @@ describe("fillMissingBlockIds", () => {
 
     // then
     expect(filled).toBe(0);
-    expect(await readPath(vault, path)).toBe(before);
+    const reread = await readPath(vault, path);
+    expect(reread).toBe(before);
   });
 });
 

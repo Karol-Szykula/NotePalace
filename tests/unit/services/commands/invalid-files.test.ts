@@ -69,7 +69,8 @@ describe("import into a file with more than one note", () => {
     // then
     expect(report.created).toBe(0);
     expect(report.overwritten).toBe(0);
-    expect(await readPath(vault, sharedPath)).toBe(sharedContent);
+    const reread = await readPath(vault, sharedPath);
+    expect(reread).toBe(sharedContent);
     expect(vault.getMarkdownFiles()).toHaveLength(1);
   });
 });
@@ -167,6 +168,7 @@ describe("sync with a file holding more than one note", () => {
 
     // then
     expect(result).toEqual({ kind: "invalid", paths: [sharedPath] });
-    expect(await readPath(vault, sharedPath)).toBe(sharedContent);
+    const reread = await readPath(vault, sharedPath);
+    expect(reread).toBe(sharedContent);
   });
 });

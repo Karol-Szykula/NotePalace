@@ -26,6 +26,7 @@ export interface ExportableBlock {
   readonly deckName: string;
   readonly filePath: string;
   readonly isDuplicated: boolean;
+  readonly isInvalid: boolean;
   readonly previewStatus: NotePreviewStatus;
   readonly rowKey: number;
   readonly status: NoteLifecycleStatus;
@@ -39,31 +40,37 @@ function exportableRowKey(blockId: number | undefined, index: number): number {
   return blockId ?? -(index + 1);
 }
 
+interface ClassifyBlocksParams {
+  readonly ankiNotes: Map<number, AnkiNoteInfo>;
+  readonly duplicatedIds: ReadonlySet<number>;
+  readonly inDeck: VaultBlockLocation[];
+  readonly invalidIds: ReadonlySet<number>;
+  readonly noteLifecycle: Record<number, NoteLifecycleRecord>;
+  readonly onProgress: (current: number, total: number) => void;
+}
+
 async function classifyBlocks(
-  inDeck: VaultBlockLocation[],
-  ankiNotes: Map<number, AnkiNoteInfo>,
-  noteLifecycle: Record<number, NoteLifecycleRecord>,
-  duplicatedIds: ReadonlySet<number>,
-  onProgress: (current: number, total: number) => void,
+  params: ClassifyBlocksParams,
 ): Promise<ExportableBlock[]> {
   const items: ExportableBlock[] = [];
-  for (const [index, location] of inDeck.entries()) {
+  for (const [index, location] of params.inDeck.entries()) {
     const id = location.block.id;
     const status = await classifyVaultBlock(
       location.block,
-      id === undefined ? undefined : ankiNotes.get(id),
-      id === undefined ? undefined : noteLifecycle[id],
+      id === undefined ? undefined : params.ankiNotes.get(id),
+      id === undefined ? undefined : params.noteLifecycle[id],
     );
     items.push({
       block: location.block,
       deckName: location.deckName,
       filePath: location.file.path,
-      isDuplicated: id !== undefined && duplicatedIds.has(id),
+      isDuplicated: id !== undefined && params.duplicatedIds.has(id),
+      isInvalid: id !== undefined && params.invalidIds.has(id),
       previewStatus: notePreviewStatusFor(status),
       rowKey: exportableRowKey(id, index),
       status,
     });
-    onProgress(index + 1, inDeck.length);
+    params.onProgress(index + 1, params.inDeck.length);
   }
   return items;
 }
@@ -99,13 +106,16 @@ export async function fetchExportBlocks(
     params.anki,
     indexedBlockIds(inDeck),
   );
-  const blocks = await classifyBlocks(
-    inDeck,
+  const blocks = await classifyBlocks({
     ankiNotes,
-    params.noteLifecycle,
-    new Set(scan.duplicates.map((duplicate) => duplicate.noteId)),
-    params.onProgress,
-  );
+    duplicatedIds: new Set(
+      scan.duplicates.map((duplicate) => duplicate.noteId),
+    ),
+    inDeck,
+    invalidIds: scan.invalidIds,
+    noteLifecycle: params.noteLifecycle,
+    onProgress: params.onProgress,
+  });
   return {
     blocks,
     duplicates: scan.duplicates,
