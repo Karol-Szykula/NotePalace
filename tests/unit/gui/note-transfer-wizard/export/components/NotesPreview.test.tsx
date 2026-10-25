@@ -296,3 +296,25 @@ test("given two files with the same note id when the preview renders then the ba
     expect(box).not.toBeChecked();
   }
 });
+
+test("given a file holding two blocks when the preview renders then the banner names it", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  scenario.files["Languages/Shared.md"] =
+    `${noteBlock("First card", 106)}\n${noteBlock("Second card", 107)}\n`;
+
+  // when
+  await renderPreview(scenario);
+
+  // then
+  expect(
+    await screen.findByText(
+      plural("preview.invalidFilesWarning", 1, {
+        files: t("preview.invalidFileDetail", {
+          blocks: 2,
+          path: "Languages/Shared.md",
+        }),
+      }),
+    ),
+  ).toBeInTheDocument();
+});

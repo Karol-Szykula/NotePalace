@@ -103,6 +103,11 @@ const en = {
         "Duplicated note ids: {ids}. They are skipped until one copy is removed.",
     },
     duplicatedRow: "duplicated note id: fix the vault copy first.",
+    invalidFilesWarning: {
+      one: "1 file holds more than one note and is skipped: {files}.",
+      other: "{count} files hold more than one note and are skipped: {files}.",
+    },
+    invalidFileDetail: "{path} ({blocks} blocks)",
     invalidRow:
       "this file holds more than one note-form block: remove the extra blocks.",
     notesToImport: "Notes to import: {selected}/{total}.",

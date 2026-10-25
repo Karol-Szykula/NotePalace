@@ -3,7 +3,10 @@ import { plural, t } from "src/i18n";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";
-import type { DuplicateNoteId } from "src/services/vault/vault";
+import type {
+  DuplicateNoteId,
+  InvalidVaultFile,
+} from "src/services/vault/vault";
 import { obsidianWinsStrategy } from "@shared/types/ObsidianWinsStrategy";
 import { recreateWarning } from "@shared/utils/preview";
 import {
@@ -14,9 +17,9 @@ import {
   exportRowDetails,
   previewPageSize,
   selectionNotice,
-  type ExportableBlock,
   type PreviewQuery,
 } from "./exportPreviewHelpers";
+import type { ExportableBlock } from "./exportBlocks";
 
 interface PreviewMessageProps {
   readonly className: string;
@@ -44,6 +47,7 @@ interface ExportPreviewTableProps {
   readonly filteredBlocks: ExportableBlock[];
   readonly forcedNoteIds: Record<number, boolean>;
   readonly highlightKey?: number | null;
+  readonly invalidFiles: InvalidVaultFile[];
   readonly notesSelectedToExport: Record<number, boolean>;
   readonly onForcedNoteIdsChange: (
     forcedNoteIds: Record<number, boolean>,
@@ -82,6 +86,7 @@ function buildExportTableProps(
     getRowDetails: (item) =>
       exportRowDetails(item, params.forcedNoteIds[item.rowKey] ?? false),
     getRowTitle: (item) => blockSummary(item.block),
+    invalidWarning: invalidWarning(params.invalidFiles),
     getStatus: (item) => item.status,
     isResurrectable: (item) => item.status === "vaultOnly.ankiDeleted",
     isSelectionLocked: (item) => item.block.id === undefined,
@@ -116,6 +121,24 @@ function duplicateWarning(
   }
   return plural("preview.duplicateWarning", duplicates.length, {
     ids: duplicates.map((duplicate) => duplicate.noteId).join(", "),
+  });
+}
+
+function invalidWarning(
+  invalidFiles: readonly InvalidVaultFile[],
+): string | undefined {
+  if (invalidFiles.length === 0) {
+    return undefined;
+  }
+  return plural("preview.invalidFilesWarning", invalidFiles.length, {
+    files: invalidFiles.map(invalidFileLabel).join(", "),
+  });
+}
+
+function invalidFileLabel(file: InvalidVaultFile): string {
+  return t("preview.invalidFileDetail", {
+    blocks: file.blocks,
+    path: file.path,
   });
 }
 

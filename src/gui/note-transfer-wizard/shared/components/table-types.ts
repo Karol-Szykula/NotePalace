@@ -28,6 +28,7 @@ export interface NotesTableProps<T> {
   readonly getRowDetails: (item: T) => NoteDetailsData;
   readonly getRowTitle: (item: T) => string;
   readonly getStatus: (item: T) => NoteLifecycleStatus;
+  readonly invalidWarning?: string | undefined;
   readonly isResurrectable: (item: T) => boolean;
   readonly isSelectionLocked?: (item: T) => boolean | undefined;
   readonly items: T[];

@@ -1,4 +1,5 @@
 import type {
+  InvalidVaultFile,
   VaultNoteEntry,
   VaultNoteIndex,
   VaultScan,
@@ -27,11 +28,15 @@ export function vaultIndex(
   );
 }
 
-export function vaultScan(entries: Record<number, IndexValue> = {}): VaultScan {
+export function vaultScan(
+  entries: Record<number, IndexValue> = {},
+  invalidFiles: InvalidVaultFile[] = [],
+  invalidIds: Record<number, IndexValue> = {},
+): VaultScan {
   return {
     ignored: vaultIndex(),
-    invalidFiles: [],
-    invalidIndex: vaultIndex(),
+    invalidFiles,
+    invalidIndex: vaultIndex(invalidIds),
     tracked: vaultIndex(entries),
   };
 }

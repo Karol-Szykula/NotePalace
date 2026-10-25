@@ -1,7 +1,11 @@
 import { type JSX } from "react";
 import { plural, t } from "src/i18n";
 import type { ClassifiedNote } from "src/services/commands/import/deck";
-import { duplicateNoteIds, type VaultScan } from "src/services/vault/vault";
+import {
+  duplicateNoteIds,
+  type InvalidVaultFile,
+  type VaultScan,
+} from "src/services/vault/vault";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";
@@ -77,6 +81,7 @@ function buildImportTableProps(
     getRowAriaLabel: (item) =>
       t("preview.selectRow", { summary: noteSummary(item.note) }),
     getRowClassName: importRowClassNameFor(params.highlightKey ?? null),
+    invalidWarning: invalidWarning(params.vaultScan),
     getRowDetails: (item) =>
       importRowDetails(item, params.forcedNoteIds[item.note.noteId] ?? false),
     getRowTitle: (item) => noteSummary(item.note),
@@ -111,6 +116,22 @@ function duplicateWarning(vaultScan: VaultScan): string | undefined {
   }
   return plural("preview.duplicateWarning", duplicates.length, {
     ids: duplicates.map((duplicate) => duplicate.noteId).join(", "),
+  });
+}
+
+function invalidWarning(vaultScan: VaultScan): string | undefined {
+  if (vaultScan.invalidFiles.length === 0) {
+    return undefined;
+  }
+  return plural("preview.invalidFilesWarning", vaultScan.invalidFiles.length, {
+    files: vaultScan.invalidFiles.map(invalidFileLabel).join(", "),
+  });
+}
+
+function invalidFileLabel(file: InvalidVaultFile): string {
+  return t("preview.invalidFileDetail", {
+    blocks: file.blocks,
+    path: file.path,
   });
 }
 

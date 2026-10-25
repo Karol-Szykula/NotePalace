@@ -537,3 +537,34 @@ test("given a duplicated note id when the preview renders then the banner names 
     ),
   ).toBeInTheDocument();
 });
+
+test("given a file holding two blocks when the preview renders then the banner names it", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  respondWithPreviewNotes();
+  scenario.vaultScan = vaultScan(
+    {
+      101: "Up to date-101.md",
+      102: "Anki newer-102.md",
+      104: "Vault newer-104.md",
+      105: "Both changed-105.md",
+    },
+    [{ blocks: 2, path: "Languages/Shared.md" }],
+    { 999: "Languages/Shared.md" },
+  );
+
+  // when
+  await renderPreview(scenario);
+
+  // then
+  expect(
+    await screen.findByText(
+      plural("preview.invalidFilesWarning", 1, {
+        files: t("preview.invalidFileDetail", {
+          blocks: 2,
+          path: "Languages/Shared.md",
+        }),
+      }),
+    ),
+  ).toBeInTheDocument();
+});
