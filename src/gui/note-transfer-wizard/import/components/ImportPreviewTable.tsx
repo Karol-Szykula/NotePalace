@@ -1,15 +1,15 @@
 import { type JSX } from "react";
-import { plural, t } from "src/i18n";
+import { t } from "src/i18n";
 import type { ClassifiedNote } from "src/services/commands/import/deck";
-import {
-  duplicateNoteIds,
-  type InvalidVaultFile,
-  type VaultScan,
-} from "src/services/vault/vault";
+import { duplicateNoteIds, type VaultScan } from "src/services/vault/vault";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";
 import { ankiWinsStrategy } from "@shared/types/AnkiWinsStrategy";
+import {
+  duplicateNoteIdsWarning,
+  invalidFilesWarning,
+} from "@shared/utils/preview";
 import {
   countNotesToResurrect,
   importRowClassNameFor,
@@ -67,7 +67,9 @@ function buildImportTableProps(
     allItems: params.classified,
     columns: params.columns,
     currentPage: params.currentPage,
-    duplicateWarning: duplicateWarning(params.vaultScan),
+    duplicateWarning: duplicateNoteIdsWarning(
+      duplicateNoteIds(params.vaultScan.tracked),
+    ),
     emptyMatchText:
       params.emptyMatchText ??
       t("preview.noSearchMatches", {
@@ -81,7 +83,7 @@ function buildImportTableProps(
     getRowAriaLabel: (item) =>
       t("preview.selectRow", { summary: noteSummary(item.note) }),
     getRowClassName: importRowClassNameFor(params.highlightKey ?? null),
-    invalidWarning: invalidWarning(params.vaultScan),
+    invalidWarning: invalidFilesWarning(params.vaultScan.invalidFiles),
     getRowDetails: (item) =>
       importRowDetails(item, params.forcedNoteIds[item.note.noteId] ?? false),
     getRowTitle: (item) => noteSummary(item.note),
@@ -107,32 +109,6 @@ function buildImportTableProps(
     },
     selectionNotice: selectionNotice(params.classified),
   };
-}
-
-function duplicateWarning(vaultScan: VaultScan): string | undefined {
-  const duplicates = duplicateNoteIds(vaultScan.tracked);
-  if (duplicates.length === 0) {
-    return undefined;
-  }
-  return plural("preview.duplicateWarning", duplicates.length, {
-    ids: duplicates.map((duplicate) => duplicate.noteId).join(", "),
-  });
-}
-
-function invalidWarning(vaultScan: VaultScan): string | undefined {
-  if (vaultScan.invalidFiles.length === 0) {
-    return undefined;
-  }
-  return plural("preview.invalidFilesWarning", vaultScan.invalidFiles.length, {
-    files: vaultScan.invalidFiles.map(invalidFileLabel).join(", "),
-  });
-}
-
-function invalidFileLabel(file: InvalidVaultFile): string {
-  return t("preview.invalidFileDetail", {
-    blocks: file.blocks,
-    path: file.path,
-  });
 }
 
 export function ImportPreviewTable({

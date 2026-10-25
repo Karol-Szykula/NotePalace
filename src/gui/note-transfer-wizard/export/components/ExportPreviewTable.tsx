@@ -1,5 +1,5 @@
 import { type JSX } from "react";
-import { plural, t } from "src/i18n";
+import { t } from "src/i18n";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import { NotesTable, type ColumnDef } from "@shared/components";
 import type { NotesTableProps } from "@shared/components/NotesTable";
@@ -8,7 +8,11 @@ import type {
   InvalidVaultFile,
 } from "src/services/vault/vault";
 import { obsidianWinsStrategy } from "@shared/types/ObsidianWinsStrategy";
-import { recreateWarning } from "@shared/utils/preview";
+import {
+  duplicateNoteIdsWarning,
+  invalidFilesWarning,
+  recreateWarning,
+} from "@shared/utils/preview";
 import {
   blockSummary,
   countBlocksToRecreate,
@@ -69,7 +73,7 @@ function buildExportTableProps(
     countText: (selectedCount, total) =>
       t("preview.notesToExport", { selected: selectedCount, total }),
     currentPage: params.currentPage,
-    duplicateWarning: duplicateWarning(params.duplicates),
+    duplicateWarning: duplicateNoteIdsWarning(params.duplicates),
     emptyMatchText:
       params.emptyMatchText ??
       t("preview.noSearchMatches", {
@@ -86,7 +90,7 @@ function buildExportTableProps(
     getRowDetails: (item) =>
       exportRowDetails(item, params.forcedNoteIds[item.rowKey] ?? false),
     getRowTitle: (item) => blockSummary(item.block),
-    invalidWarning: invalidWarning(params.invalidFiles),
+    invalidWarning: invalidFilesWarning(params.invalidFiles),
     getStatus: (item) => item.status,
     isResurrectable: (item) => item.status === "vaultOnly.ankiDeleted",
     isSelectionLocked: (item) => item.block.id === undefined,
@@ -111,35 +115,6 @@ function buildExportTableProps(
     },
     selectionNotice: selectionNotice(params.classified),
   };
-}
-
-function duplicateWarning(
-  duplicates: readonly DuplicateNoteId[],
-): string | undefined {
-  if (duplicates.length === 0) {
-    return undefined;
-  }
-  return plural("preview.duplicateWarning", duplicates.length, {
-    ids: duplicates.map((duplicate) => duplicate.noteId).join(", "),
-  });
-}
-
-function invalidWarning(
-  invalidFiles: readonly InvalidVaultFile[],
-): string | undefined {
-  if (invalidFiles.length === 0) {
-    return undefined;
-  }
-  return plural("preview.invalidFilesWarning", invalidFiles.length, {
-    files: invalidFiles.map(invalidFileLabel).join(", "),
-  });
-}
-
-function invalidFileLabel(file: InvalidVaultFile): string {
-  return t("preview.invalidFileDetail", {
-    blocks: file.blocks,
-    path: file.path,
-  });
 }
 
 export function ExportPreviewTable({
