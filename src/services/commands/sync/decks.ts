@@ -214,26 +214,41 @@ function deckPlanFor(scope: SyncScope, scan: DeckScan): DeckPlan {
   };
 }
 
-export async function planDeck(
-  scope: SyncScope,
-  deckName: string,
-  trackedIds: readonly number[],
+export interface PlanDeckParams {
+  readonly deckName: string;
+  readonly notesById: ReadonlyMap<number, AnkiNoteInfo>;
+  readonly resurrected: readonly AnkiNoteInfo[];
+  readonly scope: SyncScope;
+  readonly trackedIds: readonly number[];
+}
+
+async function addResurrected(
+  scan: DeckScan,
   resurrected: readonly AnkiNoteInfo[],
-  notesById: ReadonlyMap<number, AnkiNoteInfo>,
-): Promise<DeckPlan> {
-  const scan = createDeckScan(scope, deckName);
-  for (const noteId of trackedIds) {
-    const note = notesById.get(noteId);
-    if (note !== undefined) {
-      await scanTrackedNote(scan, note, scope.scan.tracked);
-    }
-  }
+): Promise<void> {
   for (const note of resurrected) {
+    const pack = await scan.context.packFor(note.modelName ?? "Unknown");
+    if (pack === undefined) {
+      scan.counts.skippedUnmapped += 1;
+      continue;
+    }
+    scan.fieldMappings[pack.modelName] = pack.mapping;
     scan.eligible.push(note);
     scan.decisions[note.noteId] = true;
   }
+}
+
+export async function planDeck(params: PlanDeckParams): Promise<DeckPlan> {
+  const scan = createDeckScan(params.scope, params.deckName);
+  for (const noteId of params.trackedIds) {
+    const note = params.notesById.get(noteId);
+    if (note !== undefined) {
+      await scanTrackedNote(scan, note, params.scope.scan.tracked);
+    }
+  }
+  await addResurrected(scan, params.resurrected);
   finishScan(scan);
-  return deckPlanFor(scope, scan);
+  return deckPlanFor(params.scope, scan);
 }
 
 export async function planNote(

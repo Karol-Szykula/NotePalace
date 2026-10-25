@@ -476,7 +476,13 @@ describe("executeSync", () => {
 
     // then
     expect(report.decks[0]).toMatchObject({ missing: 0, refreshed: 1 });
-    expect(vault.getMarkdownFiles()).toHaveLength(1);
+    const [file] = vault.getMarkdownFiles();
+    if (file === undefined) {
+      throw new Error("the note was not resurrected");
+    }
+    const reread = await readPath(vault, file.path);
+    expect(reread).toContain('"front":"Q"');
+    expect(reread).toContain('"back":"A"');
     expect(settings.noteLifecycle[101]?.deletedAt).toBeUndefined();
   });
 

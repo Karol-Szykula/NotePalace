@@ -111,9 +111,9 @@ async function planMissingFiles(
       forgotten.push(noteId);
     }
   }
-  const named = await withDeckNames(scope.anki, resurrected);
+  const resurrectedWithDecks = await withDeckNames(scope.anki, resurrected);
   const resurrectedByDeck = new Map<string, AnkiNoteInfo[]>();
-  for (const note of named) {
+  for (const note of resurrectedWithDecks) {
     const deckName = note.deckName ?? defaultDeckName;
     resurrectedByDeck.set(deckName, [
       ...(resurrectedByDeck.get(deckName) ?? []),
@@ -121,6 +121,31 @@ async function planMissingFiles(
     ]);
   }
   return { forgets: forgotten, resurrectedByDeck };
+}
+
+async function planPlannedDecks(
+  scope: SyncScope,
+  notesById: ReadonlyMap<number, AnkiNoteInfo>,
+  missing: MissingFilePlan,
+  operations: PlannedOperations,
+): Promise<void> {
+  const trackedByDeck = trackedIdsByDeck(scope);
+  const deckNames = new Set([
+    ...trackedByDeck.keys(),
+    ...missing.resurrectedByDeck.keys(),
+  ]);
+  for (const deckName of deckNames) {
+    addDeckPlan(
+      operations,
+      await planDeck({
+        deckName,
+        notesById,
+        resurrected: missing.resurrectedByDeck.get(deckName) ?? [],
+        scope,
+        trackedIds: trackedByDeck.get(deckName) ?? [],
+      }),
+    );
+  }
 }
 
 function reportFor(
@@ -160,24 +185,8 @@ export async function planSync(
     plannedNoteIds(scope, settings),
   );
   const missing = await planMissingFiles(scope, notesById);
-  const trackedByDeck = trackedIdsByDeck(scope);
-  const deckNames = new Set([
-    ...trackedByDeck.keys(),
-    ...missing.resurrectedByDeck.keys(),
-  ]);
   const operations = emptyOperations();
-  for (const deckName of deckNames) {
-    addDeckPlan(
-      operations,
-      await planDeck(
-        scope,
-        deckName,
-        trackedByDeck.get(deckName) ?? [],
-        missing.resurrectedByDeck.get(deckName) ?? [],
-        notesById,
-      ),
-    );
-  }
+  await planPlannedDecks(scope, notesById, missing, operations);
   operations.forgets.push(...missing.forgets);
   operations.purgedFromMissing += missing.forgets.length;
   const deletions = await planAnkiDeletions(
