@@ -27,11 +27,7 @@ import {
   type PlanCounts,
 } from "src/services/commands/import/report";
 import { deckFolder } from "src/services/vault/paths";
-import {
-  duplicateNoteIds,
-  findVaultNoteBlock,
-  isNoteIdDuplicated,
-} from "src/services/vault/vault";
+import { duplicateNoteIds, findVaultNoteBlock } from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
 
 export interface PlannedImport {
@@ -164,9 +160,6 @@ async function importDecision(
     skippedNewerInVault: 0,
   };
   for (const note of packable) {
-    if (isNoteIdDuplicated(request.vaultNoteIndex, note.noteId)) {
-      continue;
-    }
     const { hasBlock, status } = await statusForImport(
       vault,
       request,
