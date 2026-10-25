@@ -45,7 +45,7 @@ export async function scanExportScope(
   const scan = await scanVaultBlocks(vault, ignoredDirectories, yaml, (file) =>
     isFileInScope(scope, file),
   );
-  if (scan.locations.length === 0) {
+  if (scan.locations.length === 0 && scan.invalidFiles.length === 0) {
     throw new CliError(
       "no_blocks",
       t("cli.export.noBlocks", { scope: scopeLabel(scope) }),

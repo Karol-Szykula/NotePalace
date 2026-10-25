@@ -3,6 +3,7 @@ import type { ExportReport } from "src/services/commands/export/contract";
 import {
   countPart,
   duplicatePart,
+  invalidPart,
   reportText,
 } from "src/services/commands/report";
 
@@ -24,6 +25,7 @@ function optionalReportParts(report: ExportReport): (string | undefined)[] {
     countPart(report.skippedDeleted, "report.skippedDeleted"),
     countPart(report.forced, "report.forced"),
     duplicatePart(report.duplicates),
+    invalidPart(report.invalidFiles),
   ];
 }
 

@@ -1,6 +1,9 @@
 import { plural, t } from "src/i18n";
-import { duplicatePart } from "src/services/commands/report";
-import type { DuplicateNoteId } from "src/services/vault/vault";
+import { duplicatePart, invalidPart } from "src/services/commands/report";
+import type {
+  DuplicateNoteId,
+  InvalidVaultFile,
+} from "src/services/vault/vault";
 
 export interface SyncDeckReport {
   deckName: string;
@@ -17,6 +20,8 @@ export interface SyncReport {
   duplicated: number;
   duplicates: DuplicateNoteId[];
   enrolled: number;
+  invalid: number;
+  invalidFiles: InvalidVaultFile[];
   purgedRecords: number;
 }
 
@@ -76,9 +81,12 @@ export function formatSyncReport(report: SyncReport): string {
     purgedRecords: report.purgedRecords,
   });
   const duplicate = duplicatePart(report.duplicates);
+  const invalid = invalidPart(report.invalidFiles);
   const lines = [summary, ...report.decks.map(deckLine)];
-  if (duplicate !== undefined) {
-    lines.push(duplicate);
+  for (const part of [duplicate, invalid]) {
+    if (part !== undefined) {
+      lines.push(part);
+    }
   }
   return lines.join("\n");
 }

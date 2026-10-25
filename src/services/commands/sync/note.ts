@@ -105,6 +105,8 @@ async function deletedNoteResult(
     duplicated: 0,
     duplicates: [],
     enrolled: 0,
+    invalid: 0,
+    invalidFiles: [],
     purgedRecords: 1,
   };
   const plan: SyncPlan = {
@@ -141,6 +143,8 @@ async function presentNoteResult(
     duplicated: 0,
     duplicates: [],
     enrolled: notePlan.enrollments.length,
+    invalid: 0,
+    invalidFiles: [],
     purgedRecords: notePlan.purged,
   };
   const plan: SyncPlan = {

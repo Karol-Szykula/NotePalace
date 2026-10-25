@@ -1,5 +1,8 @@
 import { t, type MessageKey } from "src/i18n";
-import type { DuplicateNoteId } from "src/services/vault/vault";
+import type {
+  DuplicateNoteId,
+  InvalidVaultFile,
+} from "src/services/vault/vault";
 
 export function countPart(count: number, key: MessageKey): string | undefined {
   return count > 0 ? t(key, { count }) : undefined;
@@ -20,18 +23,27 @@ export function duplicatePart(
 function duplicateDetail(duplicate: DuplicateNoteId): string {
   return t("report.duplicateDetail", {
     id: duplicate.noteId,
-    paths: duplicatePaths(duplicate),
+    paths: duplicate.paths.join(", "),
   });
 }
 
-function duplicatePaths(duplicate: DuplicateNoteId): string {
-  if (duplicate.paths.length === 1 && duplicate.occurrences > 1) {
-    return t("report.duplicateOccurrences", {
-      count: duplicate.occurrences,
-      path: duplicate.paths[0] ?? "",
-    });
+export function invalidPart(
+  invalidFiles: readonly InvalidVaultFile[],
+): string | undefined {
+  if (invalidFiles.length === 0) {
+    return undefined;
   }
-  return duplicate.paths.join(", ");
+  return t("report.invalidFiles", {
+    count: invalidFiles.length,
+    details: invalidFiles.map(invalidFileDetail).join("; "),
+  });
+}
+
+function invalidFileDetail(file: InvalidVaultFile): string {
+  return t("report.invalidFileDetail", {
+    blocks: file.blocks,
+    path: file.path,
+  });
 }
 
 export function reportText(

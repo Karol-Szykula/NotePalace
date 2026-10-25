@@ -6,6 +6,7 @@ import type {
 import {
   countPart,
   duplicatePart,
+  invalidPart,
   reportText,
 } from "src/services/commands/report";
 import type { DuplicateNoteId } from "src/services/vault/vault";
@@ -38,6 +39,7 @@ export function predictedImportReport({
   skippedUnmapped,
   vanished,
 }: PlanReportParams): ImportExecutionReport {
+  const invalidFiles = request.vaultScan?.invalidFiles ?? [];
   return {
     cancelled: false,
     changedSincePreview: counts.changedSincePreview,
@@ -46,6 +48,8 @@ export function predictedImportReport({
     duplicates,
     folders: folderCount,
     forced: counts.forced,
+    invalid: invalidFiles.length,
+    invalidFiles,
     mediaFiles: 0,
     mediaNotImported: 0,
     overwritten: counts.overwritten,
@@ -85,6 +89,7 @@ function optionalReportParts(
     countPart(report.skippedNewerInVault, "report.skippedNewerInVault"),
     countPart(report.skippedLeftToSync, "report.skippedLeftToSync"),
     duplicatePart(report.duplicates),
+    invalidPart(report.invalidFiles),
   ];
 }
 

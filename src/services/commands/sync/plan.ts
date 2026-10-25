@@ -81,14 +81,17 @@ async function planDecks(
 function reportFor(
   operations: PlannedOperations,
   deletions: PlannedDeletions,
-  duplicates: SyncReport["duplicates"],
+  scan: SyncScope["scan"],
 ): SyncReport {
+  const duplicates = duplicateNoteIds(scan.tracked);
   return {
     decks: operations.decks.map((deck) => deck.report),
     deleted: deletions.deletions.filter((item) => item.path !== null).length,
     duplicated: duplicates.length,
     duplicates,
     enrolled: operations.enrollments.length,
+    invalid: scan.invalidFiles.length,
+    invalidFiles: scan.invalidFiles,
     purgedRecords: deletions.purgedRecords + operations.purgedFromMissing,
   };
 }
@@ -108,7 +111,6 @@ export async function planSync(
     vault,
     yaml,
   });
-  const duplicates = duplicateNoteIds(scope.scan.tracked);
   const operations = await planDecks(scope, snapshots);
   const deletions = await planAnkiDeletions(
     scope,
@@ -121,6 +123,6 @@ export async function planSync(
     deletions: deletions.deletions,
     enrollments: operations.enrollments,
     forgets: operations.forgets,
-    report: reportFor(operations, deletions, duplicates),
+    report: reportFor(operations, deletions, scope.scan),
   };
 }

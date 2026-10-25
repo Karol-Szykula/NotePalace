@@ -919,6 +919,8 @@ describe("formatSyncReport", () => {
       deleted: 5,
       duplicated: 0,
       duplicates: [],
+      invalid: 0,
+      invalidFiles: [],
       enrolled: 7,
       purgedRecords: 6,
     };
@@ -955,6 +957,8 @@ describe("formatSyncReport", () => {
           paths: ["Languages/A.md", "Languages/B.md"],
         },
       ],
+      invalid: 0,
+      invalidFiles: [],
       enrolled: 0,
       purgedRecords: 0,
     };

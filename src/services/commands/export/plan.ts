@@ -86,6 +86,8 @@ function emptyExportReport(): ExportReport {
     duplicates: [],
     enrolled: 0,
     forced: 0,
+    invalid: 0,
+    invalidFiles: [],
     mediaFiles: 0,
     skipped: 0,
     skippedConflicts: 0,
@@ -253,6 +255,8 @@ export async function planExport(
   };
   plan.report.duplicates = scan.duplicates;
   plan.report.duplicated = scan.duplicates.length;
+  plan.report.invalidFiles = scan.invalidFiles;
+  plan.report.invalid = scan.invalidFiles.length;
   const context: BlockPlanContext = {
     ankiNotes: await fetchNotesByIdMap(anki, indexedBlockIds(scan.locations)),
     duplicatedIds: new Set(scan.duplicates.map((item) => item.noteId)),

@@ -112,6 +112,8 @@ describe("createSyncCliHandler", () => {
       deleted: 0,
       duplicated: 0,
       duplicates: [],
+      invalid: 0,
+      invalidFiles: [],
       enrolled: 0,
       purgedRecords: 0,
     };

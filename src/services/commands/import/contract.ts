@@ -5,7 +5,11 @@ import type {
   NoteLifecycleStatus,
   NotePreviewStatus,
 } from "src/services/notes/lifecycle";
-import type { DuplicateNoteId, VaultScan } from "src/services/vault/vault";
+import type {
+  DuplicateNoteId,
+  InvalidVaultFile,
+  VaultScan,
+} from "src/services/vault/vault";
 
 export interface ClassifiedNote {
   isDuplicated: boolean;
@@ -72,6 +76,8 @@ export interface ImportExecutionReport {
   duplicates: DuplicateNoteId[];
   folders: number;
   forced: number;
+  invalid: number;
+  invalidFiles: InvalidVaultFile[];
   mediaFiles: number;
   mediaNotImported: number;
   overwritten: number;
