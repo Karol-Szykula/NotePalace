@@ -124,6 +124,64 @@ function createNoteIdTracker(): NoteIdTracker {
   return { forgetPath, movePath, setAll, setPath };
 }
 
+interface ReadToken {
+  path: string;
+  revision: number;
+}
+
+interface PathRevisions {
+  begin(path: string): ReadToken;
+  invalidate(path: string): void;
+  isCurrent(token: ReadToken): boolean;
+}
+
+function createPathRevisions(): PathRevisions {
+  const revisions = new Map<string, number>();
+
+  function invalidate(path: string): void {
+    revisions.set(path, (revisions.get(path) ?? 0) + 1);
+  }
+
+  return {
+    begin(path) {
+      invalidate(path);
+      return { path, revision: revisions.get(path) ?? 0 };
+    },
+    invalidate,
+    isCurrent(token) {
+      return (revisions.get(token.path) ?? 0) === token.revision;
+    },
+  };
+}
+
+function trackAfterRead(
+  vault: Vault,
+  file: TFile,
+  revisions: PathRevisions,
+  apply: (path: string, ids: Set<number>) => void,
+): void {
+  const path = file.path;
+  const token = revisions.begin(path);
+  void readNoteIds(vault, file).then((ids) => {
+    if (revisions.isCurrent(token)) {
+      apply(path, ids);
+    }
+  });
+}
+
+async function primeTracker(
+  vault: Vault,
+  settings: ISettings,
+  tracker: NoteIdTracker,
+): Promise<void> {
+  const entries = new Map<string, Set<number>>();
+  const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
+  for (const file of files) {
+    entries.set(file.path, await readNoteIds(vault, file));
+  }
+  tracker.setAll(entries);
+}
+
 function releaseWatchers(vault: Vault, refs: EventRef[]): void {
   for (const ref of refs) {
     vault.offref(ref);
@@ -142,10 +200,11 @@ function createDeletionHandlers(
   save: () => void,
 ) {
   const tracker = createNoteIdTracker();
+  const revisions = createPathRevisions();
 
   function remember(file: TFile): void {
-    void readNoteIds(vault, file).then((ids) =>
-      tracker.setPath(file.path, ids),
+    trackAfterRead(vault, file, revisions, (path, ids) =>
+      tracker.setPath(path, ids),
     );
   }
 
@@ -164,23 +223,26 @@ function createDeletionHandlers(
       return;
     }
     if (isIgnored(file)) {
+      revisions.invalidate(file.path);
       tracker.forgetPath(file.path);
       return;
     }
-    void readNoteIds(vault, file).then((ids) => {
-      markDeleted(settings, save, tracker.setPath(file.path, ids));
-    });
+    trackAfterRead(vault, file, revisions, (path, ids) =>
+      markDeleted(settings, save, tracker.setPath(path, ids)),
+    );
   }
 
   function onDeleted(file: TAbstractFile): void {
+    revisions.invalidate(file.path);
     const removed = tracker.forgetPath(file.path);
-    if (isIgnored(file)) {
-      return;
+    if (!isIgnored(file)) {
+      markDeleted(settings, save, removed);
     }
-    markDeleted(settings, save, removed);
   }
 
   function onRenamed(file: TAbstractFile, oldPath: string): void {
+    revisions.invalidate(oldPath);
+    revisions.invalidate(file.path);
     if (!isMarkdownFile(file) || isIgnored(file)) {
       tracker.forgetPath(oldPath);
       return;
@@ -190,13 +252,8 @@ function createDeletionHandlers(
     }
   }
 
-  async function prime(): Promise<void> {
-    const entries = new Map<string, Set<number>>();
-    const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
-    for (const file of files) {
-      entries.set(file.path, await readNoteIds(vault, file));
-    }
-    tracker.setAll(entries);
+  function prime(): Promise<void> {
+    return primeTracker(vault, settings, tracker);
   }
 
   return { onCreated, onDeleted, onModified, onRenamed, prime };

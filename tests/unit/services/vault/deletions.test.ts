@@ -34,6 +34,19 @@ async function flush(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+}
+
+function deferred<T>(): Deferred<T> {
+  let settle: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((resolve) => {
+    settle = resolve;
+  });
+  return { promise, resolve: settle };
+}
+
 interface Watched {
   readonly save: jest.Mock;
   readonly settings: ISettings;
@@ -177,6 +190,29 @@ describe("watchNoteDeletions", () => {
     // then
     expect(settings.noteLifecycle[101]?.deletedAt).toBeUndefined();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  test("given a created file deleted before its read resolves when the last remaining copy is deleted then the record is marked deleted", async () => {
+    // given
+    const firstPath = "Languages/A-101.md";
+    const secondPath = "Languages/B-101.md";
+    const content = `${noteBlock("A", 101)}\n`;
+    const { save, settings, vault } = await watchWith({}, [101]);
+    const pending = deferred<string>();
+    jest.spyOn(vault, "cachedRead").mockReturnValueOnce(pending.promise);
+    const first = await vault.create(firstPath, content);
+
+    // when
+    await vault.delete(first);
+    pending.resolve(content);
+    await flush();
+    const second = await vault.create(secondPath, content);
+    await flush();
+    await vault.delete(second);
+
+    // then
+    expect(settings.noteLifecycle[101]?.deletedAt).toBeGreaterThan(0);
+    expect(save).toHaveBeenCalled();
   });
 
   test("given a disposed watch when a file is deleted then nothing is marked deleted", async () => {
