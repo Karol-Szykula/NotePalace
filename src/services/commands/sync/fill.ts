@@ -80,18 +80,18 @@ async function assignmentsInContent(
   return assignments;
 }
 
-export async function planBlockIdFills(
+interface TrackedNotes {
+  contents: Map<string, string>;
+  takenIds: Set<number>;
+}
+
+async function readTrackedNotes(
   vault: Vault,
-  settings: ISettings,
-  yaml: YamlEngine = obsidianYamlEngine,
-): Promise<BlockIdFill[]> {
-  const candidates = hashCandidates(settings);
-  if (candidates.size === 0) {
-    return [];
-  }
-  const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
+  ignoredDirectories: string,
+): Promise<TrackedNotes> {
   const contents = new Map<string, string>();
   const takenIds = new Set<number>();
+  const files = noteFilesInVault(vault, ignoredDirectories).tracked;
   for (const file of files) {
     const content = await vault.read(file);
     contents.set(file.path, content);
@@ -99,14 +99,28 @@ export async function planBlockIdFills(
       takenIds.add(noteId);
     }
   }
+  return { contents, takenIds };
+}
+
+function freeCandidates(
+  candidates: ReadonlyMap<string, number[]>,
+  takenIds: ReadonlySet<number>,
+): Map<string, number[]> {
+  const free = new Map<string, number[]>();
   for (const [hash, noteIds] of candidates) {
-    const free = noteIds.filter((noteId) => !takenIds.has(noteId));
-    if (free.length === 0) {
-      candidates.delete(hash);
-    } else {
-      candidates.set(hash, free);
+    const available = noteIds.filter((noteId) => !takenIds.has(noteId));
+    if (available.length > 0) {
+      free.set(hash, available);
     }
   }
+  return free;
+}
+
+async function fillsInContents(
+  contents: ReadonlyMap<string, string>,
+  candidates: Map<string, number[]>,
+  yaml: YamlEngine,
+): Promise<BlockIdFill[]> {
   const fills: BlockIdFill[] = [];
   for (const [path, content] of contents) {
     const assignments = await assignmentsInContent(content, yaml, candidates);
@@ -116,6 +130,26 @@ export async function planBlockIdFills(
     }
   }
   return fills;
+}
+
+export async function planBlockIdFills(
+  vault: Vault,
+  settings: ISettings,
+  yaml: YamlEngine = obsidianYamlEngine,
+): Promise<BlockIdFill[]> {
+  const candidates = hashCandidates(settings);
+  if (candidates.size === 0) {
+    return [];
+  }
+  const { contents, takenIds } = await readTrackedNotes(
+    vault,
+    settings.ignoredDirectories,
+  );
+  return await fillsInContents(
+    contents,
+    freeCandidates(candidates, takenIds),
+    yaml,
+  );
 }
 
 function assignmentsByHash(
