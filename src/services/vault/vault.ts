@@ -38,7 +38,7 @@ export interface VaultScan {
   tracked: VaultNoteIndex;
 }
 
-export const defaultDeckName = "Default";
+const defaultDeckName = "Default";
 
 export function isIgnoredPath(
   filePath: string,

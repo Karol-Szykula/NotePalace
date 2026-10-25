@@ -4,7 +4,6 @@ import type {
   AnkiNotePayload,
 } from "src/entities/anki-note";
 import { logger } from "src/services/logger";
-import { defaultDeckName } from "src/services/vault/vault";
 import {
   invokeAnkiAction,
   invokeAnkiActionAllowPartial,
@@ -133,14 +132,13 @@ export class Anki {
     }
 
     // Update deck
-    const cards = notes.flatMap((note) => note.cards);
-    if (cards.length > 0) {
+    for (const [deckName, cards] of cardsByDeck(notes)) {
+      if (cards.length === 0) {
+        continue;
+      }
       updateActions.push({
         action: "changeDeck",
-        params: {
-          cards,
-          deck: notes[0]?.deckName ?? defaultDeckName,
-        },
+        params: { cards, deck: deckName },
       });
     }
 
@@ -277,4 +275,14 @@ export class Anki {
   public async requestPermission() {
     return this.invoke<{ permission: string }>("requestPermission", 6);
   }
+}
+
+function cardsByDeck(notes: AnkiNote[]): Map<string, number[]> {
+  const byDeck = new Map<string, number[]>();
+  for (const note of notes) {
+    const cards = byDeck.get(note.deckName) ?? [];
+    cards.push(...note.cards);
+    byDeck.set(note.deckName, cards);
+  }
+  return byDeck;
 }
