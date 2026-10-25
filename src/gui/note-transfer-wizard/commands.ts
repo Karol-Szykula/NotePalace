@@ -132,10 +132,6 @@ async function openScopedExport(host: TransferCommandHost): Promise<void> {
 }
 
 async function runSync(host: TransferCommandHost): Promise<void> {
-  if (Object.keys(host.settings.deckImportSnapshots).length === 0) {
-    new Notice(t("notice.noImportYet"), noticeTimeout);
-    return;
-  }
   if (!(await ensureAnkiReachable(host))) {
     return;
   }

@@ -80,7 +80,6 @@ export function useImportCompletion(
       fieldMappings: deps.fieldMappings,
       report,
       saveSettings: deps.saveSettings,
-      selectedDeckName: deps.selectedDeckName,
       settings: deps.settings,
       vault: deps.vault,
     }).catch((error: unknown) => {

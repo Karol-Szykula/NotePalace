@@ -3,7 +3,6 @@ import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import type { Anki } from "src/services/anki/anki";
 import {
-  CliError,
   dryRunFlag,
   formatFlag,
   isDryRun,
@@ -45,12 +44,6 @@ function renderReport(report: SyncReport, format: OutputFormat): string {
   return format === "json" ? jsonSuccess(report) : formatSyncReport(report);
 }
 
-function requireTrackedDecks(settings: ISettings): void {
-  if (Object.keys(settings.deckImportSnapshots).length === 0) {
-    throw new CliError("no_imports", t("cli.sync.noImports"));
-  }
-}
-
 export function syncCliFlags(): CliFlags {
   return {
     [dryRunFlag]: { description: t("cli.sync.dryRun") },
@@ -65,7 +58,6 @@ export function createSyncCliHandler(deps: SyncCliDeps): CliHandler {
   const yaml = deps.yaml ?? obsidianYamlEngine;
   return withCliErrors(async (params) => {
     const format = requestedFormat(params, "cli.sync.invalidFormat");
-    requireTrackedDecks(deps.settings);
     const plan = await planSync(deps.anki, deps.vault, deps.settings, yaml);
     if (isDryRun(params)) {
       return renderPlan(plan, format);

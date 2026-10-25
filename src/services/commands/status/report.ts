@@ -1,9 +1,11 @@
+import type { Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
 import {
   NOTE_LIFECYCLE_STATUSES,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
+import { collectVaultScan, deckForPath } from "src/services/vault/vault";
 
 export interface StatusReport {
   counts: Record<NoteLifecycleStatus, number>;
@@ -18,7 +20,10 @@ function emptyCounts(): Record<NoteLifecycleStatus, number> {
   return counts;
 }
 
-export function buildStatusReport(settings: ISettings): StatusReport {
+export async function buildStatusReport(
+  settings: ISettings,
+  vault: Vault,
+): Promise<StatusReport> {
   const counts = emptyCounts();
   for (const record of Object.values(settings.noteLifecycle)) {
     if (!(record.status in counts)) {
@@ -26,12 +31,15 @@ export function buildStatusReport(settings: ISettings): StatusReport {
     }
     counts[record.status] += 1;
   }
-  return {
-    counts,
-    decks: Object.keys(settings.deckImportSnapshots).sort((first, second) =>
-      first.localeCompare(second),
+  const scan = await collectVaultScan(vault, settings.ignoredDirectories);
+  const decks = [
+    ...new Set(
+      [...scan.tracked.values()].flatMap((entry) =>
+        entry.paths.map((path) => deckForPath(path)),
+      ),
     ),
-  };
+  ].sort((first, second) => first.localeCompare(second));
+  return { counts, decks };
 }
 
 function trackedNotes(report: StatusReport): number {

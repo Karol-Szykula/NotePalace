@@ -17,7 +17,7 @@ import {
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { createSettings } from "../../../helpers/settings";
-import { errorText, parseFailure, parseSuccess } from "../../../helpers/cli";
+import { errorText, parseSuccess } from "../../../helpers/cli";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
 import {
@@ -25,7 +25,7 @@ import {
   formBlock,
   mutatingRequests,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -56,7 +56,7 @@ describe("createSyncCliHandler", () => {
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
       "Languages/Q-102.md": `${formBlock("Q", "A", 102)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       102: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({
@@ -92,7 +92,7 @@ describe("createSyncCliHandler", () => {
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({
@@ -142,7 +142,7 @@ describe("createSyncCliHandler", () => {
       "Languages/Q-105.md": `${formBlock("Q105", "A105", null)}\n`,
       "Languages/Q-106.md": `${formBlock("Old", "Old", 106)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       104: { back: "A", front: "Q", mod: 100 },
       105: { back: "A105", front: "Q105", mod: 100 },
       106: { back: "Old", front: "Old", mod: 100 },
@@ -201,7 +201,7 @@ describe("createSyncCliHandler", () => {
     const vault = vaultWith({
       "Languages/Q-105.md": `${formBlock("Q105", "A105", null)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       105: { back: "A105", front: "Q105", mod: 100 },
     });
     respondWithDecks({
@@ -227,8 +227,9 @@ describe("createSyncCliHandler", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  test("given no tracked decks when run with json then returns no-imports", async () => {
+  test("given an empty vault and no imported deck when run with json then returns an empty report", async () => {
     // given
+    respondWithDecks({});
     const params: CliData = { format: "json" };
     const handler = createSyncCliHandler({
       anki: new Anki(),
@@ -242,9 +243,9 @@ describe("createSyncCliHandler", () => {
     const output = await handler(params);
 
     // then
-    expect(parseFailure(output).error).toEqual({
-      code: "no_imports",
-      message: t("cli.sync.noImports"),
+    expect(parseSuccess<SyncReport>(output)).toMatchObject({
+      decks: [],
+      purgedRecords: 0,
     });
   });
 

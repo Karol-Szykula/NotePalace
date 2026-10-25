@@ -11,6 +11,8 @@ import { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
 import { syncNote } from "src/services/commands/sync/note";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
+import { computeContentHash } from "src/services/notes/content-hash";
+import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { createSettings } from "../../../helpers/settings";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
@@ -19,7 +21,7 @@ import {
   formBlock,
   mutatingRequests,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -56,7 +58,7 @@ test("given a clean note when synced then it is up to date and Anki is not writt
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
   });
-  const settings = await snapshotSettings("Languages", {
+  const settings = await syncedSettings({
     101: { back: "A", front: "Q", mod: 100 },
   });
   respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
@@ -83,7 +85,7 @@ test("given the same id in two files when synced then the duplicate is reported 
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     "Languages/Copy-101.md": `${formBlock("Q", "A", 101)}\n`,
   });
-  const settings = await snapshotSettings("Languages", {
+  const settings = await syncedSettings({
     101: { back: "A", front: "Q", mod: 100 },
   });
   respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
@@ -104,7 +106,7 @@ test("given a vault-newer note when synced then only that note is pushed", async
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q edited", "A", 101)}\n`,
   });
-  const settings = await snapshotSettings("Languages", {
+  const settings = await syncedSettings({
     101: { back: "A", front: "Q", mod: 100 },
   });
   respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
@@ -126,7 +128,7 @@ test("given an Anki-newer note when synced then only that note is refreshed", as
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
   });
-  const settings = await snapshotSettings("Languages", {
+  const settings = await syncedSettings({
     101: { back: "A", front: "Q", mod: 100 },
   });
   respondWithDecks({ Languages: [basicAnkiNote(101, 200)] });
@@ -149,15 +151,7 @@ test("given a linked note without a record when synced then enrolls it", async (
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
   });
-  const settings = createSettings({
-    deckImportSnapshots: {
-      Languages: {
-        deckName: "Languages",
-        fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-        importedAt: 0,
-      },
-    },
-  });
+  const settings = createSettings();
   respondWithDecks({
     Languages: [basicAnkiNote(101, 100, "Q", "A", ["math"])],
   });
@@ -180,7 +174,7 @@ test("given a note deleted from Anki when synced then its block and record are r
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
   });
-  const settings = await snapshotSettings("Languages", {
+  const settings = await syncedSettings({
     101: { back: "A", front: "Q", mod: 100 },
   });
   respondWithDecks({ Languages: [] });
@@ -209,28 +203,36 @@ test("given a block without an id when synced then it is not linked", async () =
   expect(mutatingRequests()).toEqual([]);
 });
 
-test("given an untracked deck when synced then it is left alone", async () => {
+test("given a folder with no imported deck when synced then the note syncs without a deck list", async () => {
   // given
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
   });
-  const settings = createSettings();
+  const settings = createSettings({
+    noteLifecycle: {
+      101: syncedCleanRecord(
+        100,
+        await computeContentHash("Q", "A", "math", "Basic"),
+        0,
+      ),
+    },
+  });
   respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
   // when
   const result = await syncAt(vault, settings, 101);
 
   // then
-  expect(result).toEqual({ kind: "untracked" });
+  expect(result.kind).toBe("synced");
   expect(mutatingRequests()).toEqual([]);
 });
 
-test("given a note in another known untracked deck when synced then it is untracked", async () => {
+test("given a note Anki keeps in another deck when synced then the folder decides the deck", async () => {
   // given
   const vault = vaultWith({
-    "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
+    "Languages/Q-101.md": `${formBlock("Q edited", "A", 101)}\n`,
   });
-  const settings = await snapshotSettings("Languages", {
+  const settings = await syncedSettings({
     101: { back: "A", front: "Q", mod: 100 },
   });
   respondWithDecks({ Untracked: [basicAnkiNote(101, 100)] });
@@ -239,6 +241,6 @@ test("given a note in another known untracked deck when synced then it is untrac
   const result = await syncAt(vault, settings, 101);
 
   // then
-  expect(result).toEqual({ kind: "untracked" });
-  expect(mutatingRequests()).toEqual([]);
+  expect(result.kind).toBe("synced");
+  expect(mutatingRequests()).toContain("changeDeck");
 });

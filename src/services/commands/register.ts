@@ -75,7 +75,7 @@ export function registerCliCommands(host: CliCommandHost): void {
     "notepalace:status",
     t("cli.status.description"),
     statusCliFlags(),
-    createStatusCliHandler({ settings: deps.settings }),
+    createStatusCliHandler({ settings: deps.settings, vault: deps.vault }),
   );
   host.registerCliHandler(
     "notepalace:decks",

@@ -22,7 +22,7 @@ import {
   formBlock,
   mutatingRequests,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -38,7 +38,7 @@ describe("planSync", () => {
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
       "Languages/Q-102.md": `${formBlock("Q", "A", 102)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       102: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({
@@ -80,7 +80,7 @@ describe("planSync", () => {
       "Languages/Q-104.md": `${formBlock("Q", "A", 104)}\n`,
       "Languages/Q-105.md": `${formBlock("Q105", "A105", null)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       104: { back: "A", front: "Q", mod: 100 },
       105: { back: "A105", front: "Q105", mod: 100 },
     });
@@ -123,7 +123,7 @@ describe("applySync", () => {
       basicAnkiNote(102, 200, "Q2", "A", ["math"]),
     ];
     const plannedVault = vaultWith(files);
-    const plannedSettings = await snapshotSettings("Languages", {
+    const plannedSettings = await syncedSettings({
       102: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: notes });
@@ -147,7 +147,7 @@ describe("applySync", () => {
 
     // then
     const directVault = vaultWith(files);
-    const directSettings = await snapshotSettings("Languages", {
+    const directSettings = await syncedSettings({
       102: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({ Languages: notes });
@@ -168,7 +168,7 @@ describe("applySync", () => {
     const vault = vaultWith({
       "Languages/Q-105.md": `${formBlock("Q105", "A105", null)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       105: { back: "A105", front: "Q105", mod: 100 },
     });
     respondWithDecks({

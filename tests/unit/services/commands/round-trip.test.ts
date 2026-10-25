@@ -127,24 +127,11 @@ function enrollSyncedNotes(
   }
 }
 
-function recordDeckImportSnapshot(settings: ISettings, deckName: string): void {
-  settings.deckImportSnapshots = {
-    ...settings.deckImportSnapshots,
-    [deckName]: {
-      deckName,
-      fieldMappings: { Basic: { Back: "Back", Front: "Front" } },
-      importedAt: 0,
-    },
-  };
-}
-
 function completeImportState(
   settings: ISettings,
-  deckName: string,
   report: ImportExecutionReport,
 ): void {
   enrollSyncedNotes(settings, report);
-  recordDeckImportSnapshot(settings, deckName);
 }
 
 describe("export then import round trip", () => {
@@ -279,7 +266,7 @@ describe("export then import round trip", () => {
     const report = await importDeck(vault, settings, { [noteId]: true }, [
       noteId,
     ]);
-    completeImportState(settings, "Languages", report);
+    completeImportState(settings, report);
 
     // when
     const syncReport = await executeSync(

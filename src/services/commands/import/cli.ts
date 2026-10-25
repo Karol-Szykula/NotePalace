@@ -171,7 +171,6 @@ async function saveImport(
     fieldMappings: request.fieldMappings,
     report,
     saveSettings: deps.save,
-    selectedDeckName: request.deckName,
     settings: deps.settings,
     vault: deps.vault,
   });

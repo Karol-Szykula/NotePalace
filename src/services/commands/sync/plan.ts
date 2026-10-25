@@ -1,8 +1,12 @@
 import type { TFile, Vault } from "obsidian";
-import { t } from "src/i18n";
-import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
+import type { AnkiNoteInfo } from "src/entities/anki-note";
+import type { ISettings } from "src/conf/settings";
 import type { Anki } from "src/services/anki/anki";
-import { createSyncScope } from "src/services/commands/sync/scope";
+import { fetchNotesByIdMap, withDeckNames } from "src/services/anki/read";
+import {
+  createSyncScope,
+  type SyncScope,
+} from "src/services/commands/sync/scope";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import {
   planAnkiDeletions,
@@ -17,28 +21,24 @@ import {
   type DeckPlan,
   type PlannedDeck,
 } from "src/services/commands/sync/decks";
-import type {
-  PlannedEnrollment,
-  SyncScope,
+import {
+  decideMissingFile,
+  type PlannedEnrollment,
 } from "src/services/commands/sync/scan";
+import { isNoteSkipped } from "src/services/commands/sync/scope";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncReport } from "src/services/commands/sync/report";
-import { duplicateNoteIds, type VaultScan } from "src/services/vault/vault";
+import {
+  deckForPath,
+  defaultDeckName,
+  duplicateNoteIds,
+} from "src/services/vault/vault";
 
 interface PlannedOperations {
   decks: PlannedDeck[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
-  liveIds: Set<number>;
   purgedFromMissing: number;
-}
-
-function requireSnapshots(settings: ISettings): DeckImportSnapshot[] {
-  const snapshots = Object.values(settings.deckImportSnapshots);
-  if (snapshots.length === 0) {
-    throw new Error(t("notice.noImportYet"));
-  }
-  return snapshots;
 }
 
 function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
@@ -52,46 +52,116 @@ function emptyOperations(): PlannedOperations {
     decks: [],
     enrollments: [],
     forgets: [],
-    liveIds: new Set<number>(),
     purgedFromMissing: 0,
   };
 }
 
 function addDeckPlan(operations: PlannedOperations, plan: DeckPlan): void {
-  for (const noteId of plan.liveIds) {
-    operations.liveIds.add(noteId);
-  }
   operations.decks.push(plan.planned);
   operations.enrollments.push(...plan.enrollments);
   operations.forgets.push(...plan.forgets);
   operations.purgedFromMissing += plan.purged;
 }
 
-async function planDecks(
-  scope: SyncScope,
-  snapshots: readonly DeckImportSnapshot[],
-): Promise<PlannedOperations> {
-  const operations = emptyOperations();
-  for (const snapshot of snapshots) {
-    addDeckPlan(operations, await planDeck(scope, snapshot));
+function plannedNoteIds(scope: SyncScope, settings: ISettings): number[] {
+  return [
+    ...new Set([
+      ...scope.scan.tracked.keys(),
+      ...Object.keys(settings.noteLifecycle).map(Number),
+    ]),
+  ];
+}
+
+function trackedIdsByDeck(scope: SyncScope): Map<string, number[]> {
+  const byDeck = new Map<string, number[]>();
+  for (const [noteId, entry] of scope.scan.tracked) {
+    const path = entry.paths[0];
+    if (path === undefined) {
+      continue;
+    }
+    const deckName = deckForPath(path);
+    byDeck.set(deckName, [...(byDeck.get(deckName) ?? []), noteId]);
   }
-  return operations;
+  return byDeck;
+}
+
+interface MissingFilePlan {
+  forgets: number[];
+  resurrectedByDeck: Map<string, AnkiNoteInfo[]>;
+}
+
+async function planMissingFiles(
+  scope: SyncScope,
+  notesById: ReadonlyMap<number, AnkiNoteInfo>,
+): Promise<MissingFilePlan> {
+  const forgotten: number[] = [];
+  const resurrected: AnkiNoteInfo[] = [];
+  for (const [key, record] of Object.entries(scope.settings.noteLifecycle)) {
+    const noteId = Number(key);
+    if (scope.scan.tracked.has(noteId) || isNoteSkipped(scope, noteId)) {
+      continue;
+    }
+    const note = notesById.get(noteId);
+    if (note === undefined) {
+      continue;
+    }
+    if (decideMissingFile(note, record) === "RESURRECT") {
+      resurrected.push(note);
+    } else {
+      forgotten.push(noteId);
+    }
+  }
+  const resurrectedWithDecks = await withDeckNames(scope.anki, resurrected);
+  const resurrectedByDeck = new Map<string, AnkiNoteInfo[]>();
+  for (const note of resurrectedWithDecks) {
+    const deckName = note.deckName ?? defaultDeckName;
+    resurrectedByDeck.set(deckName, [
+      ...(resurrectedByDeck.get(deckName) ?? []),
+      note,
+    ]);
+  }
+  return { forgets: forgotten, resurrectedByDeck };
+}
+
+async function planPlannedDecks(
+  scope: SyncScope,
+  notesById: ReadonlyMap<number, AnkiNoteInfo>,
+  missing: MissingFilePlan,
+  operations: PlannedOperations,
+): Promise<void> {
+  const trackedByDeck = trackedIdsByDeck(scope);
+  const deckNames = new Set([
+    ...trackedByDeck.keys(),
+    ...missing.resurrectedByDeck.keys(),
+  ]);
+  for (const deckName of deckNames) {
+    addDeckPlan(
+      operations,
+      await planDeck({
+        deckName,
+        notesById,
+        resurrected: missing.resurrectedByDeck.get(deckName) ?? [],
+        scope,
+        trackedIds: trackedByDeck.get(deckName) ?? [],
+      }),
+    );
+  }
 }
 
 function reportFor(
   operations: PlannedOperations,
   deletions: PlannedDeletions,
-  scan: VaultScan,
+  duplicates: SyncReport["duplicates"],
+  invalidFiles: SyncReport["invalidFiles"],
 ): SyncReport {
-  const duplicates = duplicateNoteIds(scan.tracked);
   return {
     decks: operations.decks.map((deck) => deck.report),
     deleted: deletions.deletions.filter((item) => item.path !== null).length,
     duplicated: duplicates.length,
     duplicates,
     enrolled: operations.enrollments.length,
-    invalid: scan.invalidFiles.length,
-    invalidFiles: scan.invalidFiles,
+    invalid: invalidFiles.length,
+    invalidFiles,
     purgedRecords: deletions.purgedRecords + operations.purgedFromMissing,
   };
 }
@@ -102,7 +172,6 @@ export async function planSync(
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<SyncPlan> {
-  const snapshots = requireSnapshots(settings);
   const blockIdFills = await planBlockIdFills(vault, settings, yaml);
   const scope = await createSyncScope({
     anki,
@@ -111,10 +180,18 @@ export async function planSync(
     vault,
     yaml,
   });
-  const operations = await planDecks(scope, snapshots);
+  const notesById = await fetchNotesByIdMap(
+    scope.anki,
+    plannedNoteIds(scope, settings),
+  );
+  const missing = await planMissingFiles(scope, notesById);
+  const operations = emptyOperations();
+  await planPlannedDecks(scope, notesById, missing, operations);
+  operations.forgets.push(...missing.forgets);
+  operations.purgedFromMissing += missing.forgets.length;
   const deletions = await planAnkiDeletions(
     scope,
-    operations.liveIds,
+    new Set(notesById.keys()),
     new Set(operations.forgets),
   );
   return {
@@ -123,6 +200,11 @@ export async function planSync(
     deletions: deletions.deletions,
     enrollments: operations.enrollments,
     forgets: operations.forgets,
-    report: reportFor(operations, deletions, scope.scan),
+    report: reportFor(
+      operations,
+      deletions,
+      duplicateNoteIds(scope.scan.tracked),
+      scope.scan.invalidFiles,
+    ),
   };
 }

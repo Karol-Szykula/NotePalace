@@ -153,9 +153,6 @@ describe("createImportCliHandler", () => {
       lastMod: 100,
       status: "synced.clean",
     });
-    expect(settings.deckImportSnapshots[deckName]).toMatchObject({
-      deckName,
-    });
     expect(settings.fieldMappings).toEqual({
       Basic: { Back: "Back", Front: "Front" },
     });

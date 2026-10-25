@@ -5,7 +5,6 @@ export function createSettings(overrides: Partial<ISettings> = {}): ISettings {
     ankiConnectPermission: false,
     ignoredDirectories: "",
     fieldMappings: {},
-    deckImportSnapshots: {},
     noteLifecycle: {},
     ...overrides,
   };

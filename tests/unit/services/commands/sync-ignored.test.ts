@@ -20,7 +20,7 @@ import {
   basicAnkiNote,
   formBlock,
   respondWithDecks,
-  snapshotSettings,
+  syncedSettings,
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
@@ -46,7 +46,7 @@ describe("planSync with ignored directories", () => {
       [trackedPath]: `${formBlock("Q", "A", 101)}\n`,
       [ignoredPath]: `${formBlock("Other", "Other", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     settings.ignoredDirectories = "Archive";
@@ -71,7 +71,7 @@ describe("planSync with ignored directories", () => {
     const vault = vaultWith({
       [ignoredPath]: `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     settings.ignoredDirectories = "Archive";
@@ -81,16 +81,10 @@ describe("planSync with ignored directories", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.decks[0]?.pushes).toEqual([]);
-    expect(plan.decks[0]?.importRequest).toBeNull();
-    expect(plan.decks[0]?.report).toMatchObject({
-      missing: 0,
-      pushed: 0,
-      refreshed: 0,
-      upToDate: 0,
-    });
+    expect(plan.decks).toEqual([]);
     expect(plan.deletions).toEqual([]);
     expect(plan.forgets).toEqual([]);
+    expect(Object.keys(settings.noteLifecycle)).toEqual(["101"]);
   });
 
   test("given a record whose only file is ignored and the note is gone when planned then it is not purged", async () => {
@@ -99,7 +93,7 @@ describe("planSync with ignored directories", () => {
     const vault = vaultWith({
       [ignoredPath]: `${formBlock("Q", "A", 101)}\n`,
     });
-    const settings = await snapshotSettings("Languages", {
+    const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
     settings.ignoredDirectories = "Archive";
