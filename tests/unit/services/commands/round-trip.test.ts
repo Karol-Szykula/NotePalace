@@ -16,7 +16,7 @@ import {
 } from "src/services/commands/import/deck";
 import { executeSync } from "src/services/commands/sync";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
-import { collectVaultNoteIndex } from "src/services/vault/vault";
+import { collectVaultScan } from "src/services/vault/vault";
 import { createSettings } from "../../../helpers/settings";
 import type { ISettings } from "src/conf/settings";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
@@ -86,7 +86,7 @@ async function importDeck(
   ankiWinsNoteIds: number[] = [],
   deckName = "Languages",
 ): Promise<ImportExecutionReport> {
-  const vaultNoteIndex = await collectVaultNoteIndex(vault, "");
+  const vaultScan = await collectVaultScan(vault, "");
   return await executeImport(
     new Anki(),
     vault,
@@ -98,7 +98,7 @@ async function importDeck(
       noteLifecycle: settings.noteLifecycle,
       notes: ankiState.notes,
       targetFolder: "",
-      vaultNoteIndex,
+      vaultScan,
       previewStatuses: undefined,
     },
     jsonEngine,

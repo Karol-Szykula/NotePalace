@@ -9,7 +9,7 @@ import type {
   NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
 import type { FieldMapping as FieldMap } from "src/entities/field-mapping";
-import type { VaultNoteIndex } from "src/services/vault/vault";
+import type { VaultScan } from "src/services/vault/vault";
 import {
   executeImport,
   type ImportExecutionReport,
@@ -31,7 +31,7 @@ export interface ImportExecutionProps {
   readonly onFinish: (report: ImportExecutionReport) => void;
   readonly previewStatuses?: Record<number, NoteLifecycleStatus> | undefined;
   readonly vault: Vault;
-  readonly vaultNoteIndex?: VaultNoteIndex | undefined;
+  readonly vaultScan?: VaultScan | undefined;
 }
 
 interface ImportRunContext {
@@ -45,7 +45,7 @@ interface ImportRunContext {
   onProgress: (processed: number, total: number) => void;
   previewStatuses: Record<number, NoteLifecycleStatus> | undefined;
   vault: Vault;
-  vaultNoteIndex: VaultNoteIndex | undefined;
+  vaultScan: VaultScan | undefined;
 }
 
 interface ImportExecutionState {
@@ -90,7 +90,7 @@ async function runImportExecution(
     notes: context.notes,
     onProgress: context.onProgress,
     targetFolder: "",
-    vaultNoteIndex: context.vaultNoteIndex,
+    vaultScan: context.vaultScan,
   });
 }
 
@@ -106,7 +106,7 @@ function useImportExecution({
   onFinish,
   previewStatuses,
   vault,
-  vaultNoteIndex,
+  vaultScan,
 }: ImportExecutionProps): ImportExecutionState {
   const [phase, setPhase] = useState<ExecutionPhase>("running");
   const [progress, setProgress] = useState("");
@@ -133,7 +133,7 @@ function useImportExecution({
         onProgress: handleProgress,
         previewStatuses,
         vault,
-        vaultNoteIndex,
+        vaultScan,
       });
       setReport(finished);
       setPhase("done");

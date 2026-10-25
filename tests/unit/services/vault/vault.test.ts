@@ -7,8 +7,7 @@ import "obsidian-test-mocks/jest-setup";
 import { App } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import {
-  collectVaultNoteIndex,
-  collectVaultNoteIndexes,
+  collectVaultScan,
   deckForPath,
   duplicateNoteIds,
   ensureFolderExists,
@@ -105,7 +104,7 @@ describe("extractFileNoteIndex", () => {
   });
 });
 
-describe("collectVaultNoteIndex", () => {
+describe("collectVaultScan", () => {
   const noteFileName = "Note.md";
   const noteId = 1111111111111;
   const nestedNoteFileName = "Nested/Card.md";
@@ -122,10 +121,9 @@ describe("collectVaultNoteIndex", () => {
     });
 
     // when
-    const vaultNoteIndex = await collectVaultNoteIndex(
-      app.vault as unknown as ObsidianVault,
-      "",
-    );
+    const vaultNoteIndex = (
+      await collectVaultScan(app.vault as unknown as ObsidianVault, "")
+    ).tracked;
 
     // then
     expect(vaultNoteIndex).toEqual(
@@ -150,10 +148,9 @@ describe("collectVaultNoteIndex", () => {
     });
 
     // when
-    const vaultNoteIndex = await collectVaultNoteIndex(
-      app.vault as unknown as ObsidianVault,
-      "Archive",
-    );
+    const vaultNoteIndex = (
+      await collectVaultScan(app.vault as unknown as ObsidianVault, "Archive")
+    ).tracked;
 
     // then
     expect(vaultNoteIndex).toEqual(vaultIndex({ [trackedId]: trackedPath }));
@@ -173,7 +170,7 @@ describe("collectVaultNoteIndex", () => {
     });
 
     // when
-    const indexes = await collectVaultNoteIndexes(
+    const indexes = await collectVaultScan(
       app.vault as unknown as ObsidianVault,
       "Archive",
     );
@@ -208,10 +205,9 @@ describe("duplicate note ids", () => {
     });
 
     // when
-    const index = await collectVaultNoteIndex(
-      app.vault as unknown as ObsidianVault,
-      "",
-    );
+    const index = (
+      await collectVaultScan(app.vault as unknown as ObsidianVault, "")
+    ).tracked;
 
     // then
     expect(index.get(noteId)).toEqual({
@@ -224,7 +220,7 @@ describe("duplicate note ids", () => {
     expect(isNoteIdDuplicated(index, noteId)).toBe(true);
   });
 
-  test("given two blocks with the same id in one file when scanned then it is a duplicate", async () => {
+  test("given two blocks with the same id in one file when scanned then the file is invalid and the id is not indexed", async () => {
     // given
     const noteId = 8888888888888;
     const filePath = "Languages/Same.md";
@@ -233,19 +229,41 @@ describe("duplicate note ids", () => {
     });
 
     // when
-    const index = await collectVaultNoteIndex(
+    const scan = await collectVaultScan(
       app.vault as unknown as ObsidianVault,
       "",
     );
 
     // then
-    expect(index.get(noteId)).toEqual({
+    expect(scan.invalidFiles).toEqual([{ blocks: 2, path: filePath }]);
+    expect(scan.invalidIndex.get(noteId)).toEqual({
       occurrences: 2,
       paths: [filePath],
     });
-    expect(duplicateNoteIds(index)).toEqual([
-      { noteId, occurrences: 2, paths: [filePath] },
-    ]);
+    expect(scan.tracked.has(noteId)).toBe(false);
+    expect(duplicateNoteIds(scan.tracked)).toEqual([]);
+  });
+
+  test("given two blocks with different ids in one file when scanned then the file is invalid and neither id is indexed", async () => {
+    // given
+    const firstId = 8888888888888;
+    const secondId = 8888888888889;
+    const filePath = "Languages/Two.md";
+    const app = App.createConfigured__({
+      files: { [filePath]: `${block(firstId)}${block(secondId)}` },
+    });
+
+    // when
+    const scan = await collectVaultScan(
+      app.vault as unknown as ObsidianVault,
+      "",
+    );
+
+    // then
+    expect(scan.invalidFiles).toEqual([{ blocks: 2, path: filePath }]);
+    expect(scan.invalidIndex.has(firstId)).toBe(true);
+    expect(scan.invalidIndex.has(secondId)).toBe(true);
+    expect(scan.tracked.size).toBe(0);
   });
 
   test("given one copy remains when scanned then it is not a duplicate", async () => {
@@ -257,10 +275,9 @@ describe("duplicate note ids", () => {
     });
 
     // when
-    const index = await collectVaultNoteIndex(
-      app.vault as unknown as ObsidianVault,
-      "",
-    );
+    const index = (
+      await collectVaultScan(app.vault as unknown as ObsidianVault, "")
+    ).tracked;
 
     // then
     expect(duplicateNoteIds(index)).toEqual([]);

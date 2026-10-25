@@ -10,17 +10,19 @@ import type { Anki } from "src/services/anki/anki";
 import type { Vault } from "obsidian";
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
-import type { DuplicateNoteId } from "src/services/vault/vault";
+import type {
+  DuplicateNoteId,
+  InvalidVaultFile,
+} from "src/services/vault/vault";
 import type { ColumnDef } from "@shared/components";
 import { comparePreviewRank } from "@shared/utils/preview";
 import { matchesSearch } from "@shared/utils/notes-search";
+import { fetchExportBlocks, type ExportableBlock } from "./exportBlocks";
 import {
   blockSearchableText,
   buildCardColumns,
   exportBlockSelectedByDefault,
-  fetchExportBlocks,
   previewPageSize,
-  type ExportableBlock,
   type NotesPreviewProps,
 } from "./exportPreviewHelpers";
 
@@ -40,6 +42,7 @@ interface ExportBlocksParams {
 interface ExportBlocksResult {
   readonly classified: ExportableBlock[] | null;
   readonly duplicates: DuplicateNoteId[];
+  readonly invalidFiles: InvalidVaultFile[];
   readonly loadError: string;
   readonly progress: string;
 }
@@ -47,6 +50,7 @@ interface ExportBlocksResult {
 function useExportBlocks(params: ExportBlocksParams): ExportBlocksResult {
   const [classified, setClassified] = useState<ExportableBlock[] | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateNoteId[]>([]);
+  const [invalidFiles, setInvalidFiles] = useState<InvalidVaultFile[]>([]);
   const [progress, setProgress] = useState("");
   const [loadError, setLoadError] = useState("");
 
@@ -72,6 +76,7 @@ function useExportBlocks(params: ExportBlocksParams): ExportBlocksResult {
           const ordered = [...result.blocks].sort(comparePreviewRank);
           setClassified(ordered);
           setDuplicates(result.duplicates);
+          setInvalidFiles(result.invalidFiles);
           params.onStatusesLoaded(
             Object.fromEntries(
               ordered
@@ -95,7 +100,7 @@ function useExportBlocks(params: ExportBlocksParams): ExportBlocksResult {
     params.vault,
   ]);
 
-  return { classified, duplicates, loadError, progress };
+  return { classified, duplicates, invalidFiles, loadError, progress };
 }
 
 interface ExportFilteringParams {
@@ -133,6 +138,7 @@ interface ExportPreviewState {
   readonly columns: ColumnDef<ExportableBlock>[];
   readonly duplicates: DuplicateNoteId[];
   readonly filteredBlocks: ExportableBlock[];
+  readonly invalidFiles: InvalidVaultFile[];
   readonly loadError: string;
   readonly progress: string;
   readonly query: PreviewQuery;
@@ -172,6 +178,7 @@ export function useExportPreview(props: NotesPreviewProps): ExportPreviewState {
     columns,
     duplicates: blocks.duplicates,
     filteredBlocks,
+    invalidFiles: blocks.invalidFiles,
     loadError: blocks.loadError,
     progress: blocks.progress,
     query,

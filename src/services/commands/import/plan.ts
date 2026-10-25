@@ -118,8 +118,13 @@ async function statusForImport(
   note: AnkiNoteInfo,
   yaml: YamlEngine,
 ): Promise<ClassifiedImport> {
-  const block = request.vaultNoteIndex
-    ? await findVaultNoteBlock(vault, request.vaultNoteIndex, note.noteId, yaml)
+  const block = request.vaultScan
+    ? await findVaultNoteBlock(
+        vault,
+        request.vaultScan.tracked,
+        note.noteId,
+        yaml,
+      )
     : null;
   const record = request.noteLifecycle[note.noteId];
   return {
@@ -255,13 +260,14 @@ export async function planImport(
 ): Promise<ImportPlan> {
   const selected = selectedNotes(request);
   const working = await enrichedWorkingNotes(anki, request, selected);
-  const duplicates =
-    request.vaultNoteIndex === undefined
-      ? []
-      : duplicateNoteIds(request.vaultNoteIndex);
-  const duplicatedIds = new Set(duplicates.map((item) => item.noteId));
+  const scan = request.vaultScan;
+  const duplicates = scan === undefined ? [] : duplicateNoteIds(scan.tracked);
+  const unusableIds = new Set(duplicates.map((item) => item.noteId));
+  for (const noteId of scan?.invalidIndex.keys() ?? []) {
+    unusableIds.add(noteId);
+  }
   const importable = working.notes.filter(
-    (note) => !duplicatedIds.has(note.noteId),
+    (note) => !unusableIds.has(note.noteId),
   );
   const { packable, skippedUnmapped } = await packableNotes(
     importable,

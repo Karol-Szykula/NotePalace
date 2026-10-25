@@ -18,7 +18,7 @@ import {
   type NotesPreviewProps,
 } from "src/gui/note-transfer-wizard/import/components/NotesPreview";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
-import { vaultIndex } from "../../../../../helpers/vault-index";
+import { vaultScan } from "../../../../../helpers/vault-index";
 
 AnkiConnectMock.install();
 
@@ -79,7 +79,7 @@ function renderScopedPreview(fronts: string[], options: ScopeOptions = {}) {
     onTotalPagesChange: jest.fn(),
     totalPages: 1,
     vault: app.vault as unknown as ObsidianVault,
-    vaultNoteIndex: vaultIndex(),
+    vaultScan: vaultScan(),
   };
   render(<NotesPreview {...props} />);
 }

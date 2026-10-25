@@ -296,3 +296,44 @@ test("given two files with the same note id when the preview renders then the ba
     expect(box).not.toBeChecked();
   }
 });
+
+test("given a file holding two blocks when the preview renders then the banner names it", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  scenario.files["Languages/Shared.md"] =
+    `${noteBlock("First card", 106)}\n${noteBlock("Second card", 107)}\n`;
+
+  // when
+  await renderPreview(scenario);
+
+  // then
+  expect(
+    await screen.findByText(
+      plural("preview.invalidFilesWarning", 1, {
+        files: t("preview.invalidFileDetail", {
+          blocks: 2,
+          path: "Languages/Shared.md",
+        }),
+      }),
+    ),
+  ).toBeInTheDocument();
+});
+
+test("given a valid block whose id also sits in a file with two blocks when the preview renders then its row is not selected", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  scenario.files["Languages/Shared.md"] =
+    `${noteBlock("Vault newer card", 104)}\n${noteBlock("Other card", 108)}\n`;
+
+  // when
+  await renderPreview(scenario);
+  const box = await screen.findByRole("checkbox", {
+    name: "Select Vault newer card",
+  });
+
+  // then
+  expect(box).not.toBeChecked();
+  expect(
+    screen.getByRole("group", { name: messagePattern("preview.invalidRow") }),
+  ).toBeInTheDocument();
+});

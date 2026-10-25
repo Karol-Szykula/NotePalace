@@ -285,6 +285,25 @@ describe("createExportCliHandler", () => {
     ]);
   });
 
+  test("given a file with two blocks when run as JSON then the report carries the invalid fields", async () => {
+    // given
+    responder.respondWith();
+    const sharedPath = `${folder}/Shared.md`;
+    const vault = vaultWith({
+      [sharedPath]: `${noteBlock("A", linkedId)}${noteBlock("B", 999)}`,
+    });
+    const { handler } = handlerWith(createSettings(), vault);
+    const params: CliData = { format: "json", path: folder };
+
+    // when
+    const output = await handler(params);
+
+    // then
+    const report = parseSuccess<ExportReport>(output);
+    expect(report.invalid).toBe(1);
+    expect(report.invalidFiles).toEqual([{ blocks: 2, path: sharedPath }]);
+  });
+
   test("given a real folder run without format then returns the text report", async () => {
     // given
     responder.respondWith();
@@ -304,6 +323,8 @@ describe("createExportCliHandler", () => {
         created: 1,
         duplicated: 0,
         duplicates: [],
+        invalid: 0,
+        invalidFiles: [],
         enrolled: 0,
         forced: 0,
         mediaFiles: 0,

@@ -12,7 +12,7 @@ import {
   useImportSelection,
   useImportSyncState,
   useImportWizardPages,
-  useVaultNoteIndexLoader,
+  useVaultScanLoader,
 } from "src/gui/note-transfer-wizard/import/use-import-wizard";
 import { WizardShell, type WizardPage } from "@shared/components";
 import { noteTransferWizardClasses } from "@shared/classes";
@@ -99,7 +99,7 @@ export function NotesImportWizard({
   const selection = useImportSelection(activeScope);
   const fieldMapping = useImportFieldMappings();
   const preview = useImportPreviewPagination();
-  const vaultNoteIndex = useVaultNoteIndexLoader(vault, settings);
+  const vaultScan = useVaultScanLoader(vault, settings);
   const { deckNotes, handleNotesLoaded, previewStatuses } = useDeckPreview();
   const syncState = useImportSyncState(settings.noteLifecycle);
   const completion = useImportCompletion({
@@ -122,7 +122,7 @@ export function NotesImportWizard({
     settings,
     syncState,
     vault,
-    vaultNoteIndex,
+    vaultScan,
   });
 
   const notesSelectedToImportCount = countSelected(

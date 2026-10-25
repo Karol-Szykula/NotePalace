@@ -15,8 +15,8 @@ import type { Vault as ObsidianVault } from "obsidian";
 import { App } from "obsidian-test-mocks/obsidian";
 import { computeContentHash } from "src/services/notes/content-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
-import type { VaultNoteIndex } from "src/services/vault/vault";
-import { vaultIndex } from "../../../../../helpers/vault-index";
+import type { VaultScan } from "src/services/vault/vault";
+import { vaultScan } from "../../../../../helpers/vault-index";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 import { AnkiConnectMock } from "../../../../../mocks/anki-connect";
 import { messagePattern } from "src/gui/note-transfer-wizard/shared/utils/summary-patterns";
@@ -55,7 +55,7 @@ interface PreviewScenario {
   forcedNoteIds?: Record<number, boolean>;
   noteLifecycle: Record<number, NoteLifecycleRecord>;
   notes: PreviewNote[];
-  vaultNoteIndex: VaultNoteIndex;
+  vaultScan: VaultScan;
 }
 
 function previewNotes(): PreviewNote[] {
@@ -128,7 +128,7 @@ async function defaultPreviewScenario(): Promise<PreviewScenario> {
     },
     noteLifecycle: await previewRecords(),
     notes: previewNotes(),
-    vaultNoteIndex: vaultIndex({
+    vaultScan: vaultScan({
       101: "Up to date-101.md",
       102: "Anki newer-102.md",
       104: "Vault newer-104.md",
@@ -163,7 +163,7 @@ async function renderPreview(scenarioOverride?: PreviewScenario) {
       onTotalPagesChange={onTotalPagesChange}
       totalPages={1}
       vault={vault}
-      vaultNoteIndex={scenario.vaultNoteIndex}
+      vaultScan={scenario.vaultScan}
     />,
   );
   return {
@@ -272,7 +272,7 @@ describe("NotesPreview", () => {
       },
       noteLifecycle: {},
       notes: [previewNote(107, 100, blockWithId)],
-      vaultNoteIndex: vaultIndex({ 107: "Enrolled-107.md" }),
+      vaultScan: vaultScan({ 107: "Enrolled-107.md" }),
     });
 
     // when
@@ -336,7 +336,7 @@ describe("NotesPreview", () => {
       files: {},
       noteLifecycle: { 201: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: vaultIndex(),
+      vaultScan: vaultScan(),
     };
     await renderPreview(scenario);
 
@@ -357,7 +357,7 @@ describe("NotesPreview", () => {
       files: { "Languages/Other-202.md": "plain text without a block\n" },
       noteLifecycle: { 202: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: vaultIndex({ 202: "Languages/Other-202.md" }),
+      vaultScan: vaultScan({ 202: "Languages/Other-202.md" }),
     };
     await renderPreview(scenario);
 
@@ -378,7 +378,7 @@ describe("NotesPreview", () => {
       files: {},
       noteLifecycle: { 201: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: vaultIndex(),
+      vaultScan: vaultScan(),
     };
     await renderPreview(scenario);
 
@@ -418,7 +418,7 @@ describe("NotesPreview", () => {
       forcedNoteIds: { 201: true },
       noteLifecycle: { 201: syncedCleanRecord(100, "stale", 0) },
       notes,
-      vaultNoteIndex: vaultIndex(),
+      vaultScan: vaultScan(),
     };
     await renderPreview(scenario);
 
@@ -520,7 +520,7 @@ test("given a duplicated note id when the preview renders then the banner names 
   // given
   const scenario = await defaultPreviewScenario();
   respondWithPreviewNotes();
-  scenario.vaultNoteIndex = vaultIndex({
+  scenario.vaultScan = vaultScan({
     101: ["Up to date-101.md", "Copy-101.md"],
     102: "Anki newer-102.md",
     104: "Vault newer-104.md",
@@ -534,6 +534,37 @@ test("given a duplicated note id when the preview renders then the banner names 
   expect(
     await screen.findByText(
       plural("preview.duplicateWarning", 1, { ids: "101" }),
+    ),
+  ).toBeInTheDocument();
+});
+
+test("given a file holding two blocks when the preview renders then the banner names it", async () => {
+  // given
+  const scenario = await defaultPreviewScenario();
+  respondWithPreviewNotes();
+  scenario.vaultScan = vaultScan(
+    {
+      101: "Up to date-101.md",
+      102: "Anki newer-102.md",
+      104: "Vault newer-104.md",
+      105: "Both changed-105.md",
+    },
+    [{ blocks: 2, path: "Languages/Shared.md" }],
+    { 999: "Languages/Shared.md" },
+  );
+
+  // when
+  await renderPreview(scenario);
+
+  // then
+  expect(
+    await screen.findByText(
+      plural("preview.invalidFilesWarning", 1, {
+        files: t("preview.invalidFileDetail", {
+          blocks: 2,
+          path: "Languages/Shared.md",
+        }),
+      }),
     ),
   ).toBeInTheDocument();
 });

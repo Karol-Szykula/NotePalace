@@ -29,15 +29,17 @@ const en = {
     skippedLeftToSync: "left to Sync (no file): {count}",
     duplicated: "duplicated: {count} ({details})",
     duplicateDetail: "{id}: {paths}",
-    duplicateOccurrences: "{path} ×{count}",
+    invalidFiles: "files holding more than one note: {count} ({details})",
+    invalidFileDetail: "{path} ({blocks} blocks)",
     purgeDuplicated: ", {count} duplicated",
+    purgeInvalid: ", {count} in files with several notes",
     cancelled: " (cancelled)",
     exporting: "Exporting\u2026",
     exportingProgress: "Exporting\u2026 {processed}/{total}",
     importing: "Importing\u2026",
     importingProgress: "Importing\u2026 {processed}/{total}",
     purgeLedger:
-      "Ledger: forgot {forgotten} records (the import wizard will offer the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{unreadable}.",
+      "Ledger: forgot {forgotten} records (the import wizard will offer the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{invalid}{unreadable}.",
     purgeOutOfScope: ", {count} in ignored folders",
     purgeUnreadable: ", {count} unreadable",
   },
@@ -53,6 +55,10 @@ const en = {
       "Sync current note: its deck is not tracked. Import or sync the deck first.",
     syncNoteDuplicated:
       "This note id is duplicated in: {paths}. Nothing was changed.",
+    syncNoteInvalid:
+      "This file holds more than one note-form block ({paths}). A file can hold only one note, so nothing was changed.",
+    singleNotePerFile:
+      "This file already holds a note-form block. A file can hold only one note.",
     permissionGranted: "Anki Connect permission granted",
     permissionNotGranted: "AnkiConnect permission not granted",
     ankiWorks: "Anki works",
@@ -97,6 +103,13 @@ const en = {
         "Duplicated note ids: {ids}. They are skipped until one copy is removed.",
     },
     duplicatedRow: "duplicated note id: fix the vault copy first.",
+    invalidFilesWarning: {
+      one: "1 file holds more than one note and is skipped: {files}.",
+      other: "{count} files hold more than one note and are skipped: {files}.",
+    },
+    invalidFileDetail: "{path} ({blocks} blocks)",
+    invalidRow:
+      "this file holds more than one note-form block: remove the extra blocks.",
     notesToImport: "Notes to import: {selected}/{total}.",
     notesToExport: "Notes to export: {selected}/{total}.",
     selectionNotice: "Nothing is selected yet: {reasons}. {action}",
@@ -322,6 +335,10 @@ const en = {
     edit: "Edit",
     front: "Front",
     invalidBlock: "Invalid note-form block",
+    multipleBlocks:
+      "This file holds {count} note-form blocks. A file can hold only one note, so none of them is used here. Remove the extra blocks.",
+    unreadableFile:
+      "Error: could not read this file, so the note-form block is not shown.",
     renderError: "Error: could not render the field.",
     tags: "Tags",
     text: "Text",

@@ -3,6 +3,7 @@ import { listClasses } from "../classes/common";
 
 interface TableNoticesProps {
   readonly duplicateWarning?: string | undefined;
+  readonly invalidWarning?: string | undefined;
   readonly notesLeftToDecide: number;
   readonly resurrectableLeft: boolean;
   readonly resurrectionWarning?: string | undefined;
@@ -11,6 +12,7 @@ interface TableNoticesProps {
 
 export function TableNotices({
   duplicateWarning,
+  invalidWarning,
   notesLeftToDecide,
   resurrectableLeft,
   resurrectionWarning,
@@ -18,6 +20,9 @@ export function TableNotices({
 }: TableNoticesProps): JSX.Element {
   return (
     <>
+      {invalidWarning && (
+        <p className={listClasses.listToolbarBanner}>{invalidWarning}</p>
+      )}
       {duplicateWarning && (
         <p className={listClasses.listToolbarBanner}>{duplicateWarning}</p>
       )}

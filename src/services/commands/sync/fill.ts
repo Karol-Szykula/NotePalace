@@ -8,6 +8,7 @@ import {
   serializeYamlNote,
   type YamlNote,
 } from "src/services/notes/document";
+import { countNoteFormBlocks } from "src/services/notes/document";
 import { extractYamlNoteIds, noteFilesInVault } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
@@ -94,9 +95,11 @@ async function readTrackedNotes(
   const files = noteFilesInVault(vault, ignoredDirectories).tracked;
   for (const file of files) {
     const content = await vault.read(file);
-    contents.set(file.path, content);
     for (const noteId of extractYamlNoteIds(content)) {
       takenIds.add(noteId);
+    }
+    if (countNoteFormBlocks(content) === 1) {
+      contents.set(file.path, content);
     }
   }
   return { contents, takenIds };

@@ -99,7 +99,7 @@ describe("buildImportRequest", () => {
       Basic: { Back: "Back", Front: "Front" },
     });
     expect(request.noteLifecycle).toBe(settings.noteLifecycle);
-    expect(request.vaultNoteIndex?.get(101)).toEqual({
+    expect(request.vaultScan?.tracked.get(101)).toEqual({
       occurrences: 1,
       paths: [`${deckName}/Question-101.md`],
     });
@@ -124,7 +124,7 @@ describe("buildImportRequest", () => {
     });
 
     // then
-    expect(request.vaultNoteIndex?.has(ignoredId)).toBe(false);
+    expect(request.vaultScan?.tracked.has(ignoredId)).toBe(false);
   });
 
   test("given force when built then marks every note as an Anki win", async () => {

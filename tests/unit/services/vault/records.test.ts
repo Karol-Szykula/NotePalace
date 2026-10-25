@@ -165,6 +165,20 @@ describe("forgetRecordsWithoutFiles", () => {
     expect(await readAllFiles(vault)).toEqual(before);
   });
 
+  test("given a record whose file holds two blocks when the ledger is purged then it is kept and counted as invalid", async () => {
+    // given
+    const files = {
+      "Languages/Shared-501.md": `${formBlock("A", 501)}\n${formBlock("B", 502)}\n`,
+    };
+
+    // when
+    const { report, settings } = await purgeWith(files, [501]);
+
+    // then
+    expect(report).toMatchObject({ forgotten: 0, invalid: 1 });
+    expect(Object.keys(settings.noteLifecycle)).toEqual(["501"]);
+  });
+
   test("given a record whose id appears in two files when the ledger is purged then it is kept and counted as duplicated", async () => {
     // given
     const files = {
@@ -209,6 +223,7 @@ describe("formatPurgeLedgerReport", () => {
     const report = {
       duplicated: 0,
       forgotten: 12,
+      invalid: 0,
       kept: 28,
       outOfScope: 3,
       unreadable: 1,
@@ -222,6 +237,7 @@ describe("formatPurgeLedgerReport", () => {
       t("report.purgeLedger", {
         duplicated: "",
         forgotten: 12,
+        invalid: "",
         kept: 28,
         outOfScope: t("report.purgeOutOfScope", { count: 3 }),
         unreadable: t("report.purgeUnreadable", { count: 1 }),

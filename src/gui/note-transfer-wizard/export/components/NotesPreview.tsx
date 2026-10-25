@@ -46,6 +46,7 @@ export function NotesPreview(props: NotesPreviewProps): JSX.Element {
       filteredBlocks={preview.filteredBlocks}
       forcedNoteIds={props.forcedNoteIds}
       highlightKey={props.highlightKey ?? null}
+      invalidFiles={preview.invalidFiles}
       notesSelectedToExport={props.notesSelectedToExport}
       onForcedNoteIdsChange={props.onForcedNoteIdsChange}
       onNotesSelectedToExportChange={props.onNotesSelectedToExportChange}

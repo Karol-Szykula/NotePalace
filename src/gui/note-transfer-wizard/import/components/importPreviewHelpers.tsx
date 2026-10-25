@@ -21,11 +21,11 @@ import type {
   NotePreviewStatus,
 } from "src/services/notes/lifecycle";
 import { normalizeNoteText } from "src/services/notes/text";
-import type { VaultNoteIndex } from "src/services/vault/vault";
 import {
   findVaultNoteBlock,
   isNoteIdDuplicated,
   soleVaultPath,
+  type VaultScan,
 } from "src/services/vault/vault";
 import type { Vault } from "obsidian";
 import { noteTransferWizardClasses } from "@shared/classes";
@@ -66,7 +66,7 @@ export interface NotesPreviewProps {
   readonly onTotalPagesChange: (totalPages: number) => void;
   readonly totalPages: number;
   readonly vault: Vault;
-  readonly vaultNoteIndex: VaultNoteIndex;
+  readonly vaultScan: VaultScan;
 }
 
 export type { PreviewQuery } from "@shared/hooks/usePreviewQuery";
@@ -119,6 +119,9 @@ function rationaleOutcome(item: ClassifiedNote): string {
 }
 
 function rowRationale(item: ClassifiedNote, isForced: boolean): string {
+  if (item.isInvalid) {
+    return t("preview.invalidRow");
+  }
   if (item.isDuplicated) {
     return t("preview.duplicatedRow");
   }
@@ -134,7 +137,8 @@ export function classifiedNoteId(item: ClassifiedNote): number {
 }
 
 export function classifiedDefaultSelected(item: ClassifiedNote): boolean {
-  return !item.isDuplicated && isImportSelectedByDefault(item.status);
+  const isSkipped = item.isDuplicated || item.isInvalid;
+  return !isSkipped && isImportSelectedByDefault(item.status);
 }
 
 export function importSearchableText(item: ClassifiedNote): string {
@@ -233,17 +237,23 @@ async function contentHashFor(
   );
 }
 
+interface NoteClassificationContext {
+  readonly records: Record<number, NoteLifecycleRecord>;
+  readonly vault: Vault;
+  readonly vaultScan: VaultScan;
+}
+
 async function classifyNote(
   note: AnkiNoteInfo,
-  vault: Vault,
-  vaultNoteIndex: VaultNoteIndex,
-  records: Record<number, NoteLifecycleRecord>,
+  context: NoteClassificationContext,
 ): Promise<ClassifiedNote> {
-  const vaultPath = soleVaultPath(vaultNoteIndex, note.noteId);
-  const isDuplicated = isNoteIdDuplicated(vaultNoteIndex, note.noteId);
+  const { records, vault, vaultScan } = context;
+  const vaultPath = soleVaultPath(vaultScan.tracked, note.noteId);
+  const isInvalid = vaultScan.invalidIndex.has(note.noteId);
+  const isDuplicated = isNoteIdDuplicated(vaultScan.tracked, note.noteId);
   const isInVaultIndex = vaultPath !== undefined;
   const block = isInVaultIndex
-    ? await findVaultNoteBlock(vault, vaultNoteIndex, note.noteId)
+    ? await findVaultNoteBlock(vault, vaultScan.tracked, note.noteId)
     : null;
   const status = classifyNoteLifecycle({
     anki: note,
@@ -253,6 +263,7 @@ async function classifyNote(
   return {
     isDuplicated,
     isInVaultIndex,
+    isInvalid,
     note,
     previewStatus: notePreviewStatusFor(status),
     status,
@@ -262,13 +273,9 @@ async function classifyNote(
 
 export async function classifyNotes(
   rawNotes: AnkiNoteInfo[],
-  vault: Vault,
-  vaultNoteIndex: VaultNoteIndex,
-  records: Record<number, NoteLifecycleRecord>,
+  context: NoteClassificationContext,
 ): Promise<ClassifiedNote[]> {
-  return await Promise.all(
-    rawNotes.map((note) => classifyNote(note, vault, vaultNoteIndex, records)),
-  );
+  return await Promise.all(rawNotes.map((note) => classifyNote(note, context)));
 }
 
 export function countNotesToResurrect(

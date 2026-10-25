@@ -77,6 +77,8 @@ describe("formatImportReport", () => {
           paths: ["Languages/A.md", "Languages/B.md"],
         },
       ],
+      invalid: 1,
+      invalidFiles: [{ blocks: 3, path: "Languages/Shared.md" }],
       folders: 2,
       forced: 4,
       mediaFiles: 5,
@@ -110,6 +112,13 @@ describe("formatImportReport", () => {
           paths: "Languages/A.md, Languages/B.md",
         }),
       }),
+      t("report.invalidFiles", {
+        count: 1,
+        details: t("report.invalidFileDetail", {
+          blocks: 3,
+          path: "Languages/Shared.md",
+        }),
+      }),
     ].join(", ");
 
     // when
@@ -127,6 +136,8 @@ describe("formatImportReport", () => {
       created: 0,
       duplicated: 0,
       duplicates: [],
+      invalid: 0,
+      invalidFiles: [],
       folders: 1,
       forced: 0,
       mediaFiles: 0,
@@ -169,6 +180,8 @@ describe("formatExportReport", () => {
           paths: ["Languages/A.md", "Languages/B.md"],
         },
       ],
+      invalid: 1,
+      invalidFiles: [{ blocks: 2, path: "Languages/Shared.md" }],
       enrolled: 2,
       forced: 4,
       mediaFiles: 5,
@@ -198,6 +211,13 @@ describe("formatExportReport", () => {
         details: t("report.duplicateDetail", {
           id: 101,
           paths: "Languages/A.md, Languages/B.md",
+        }),
+      }),
+      t("report.invalidFiles", {
+        count: 1,
+        details: t("report.invalidFileDetail", {
+          blocks: 2,
+          path: "Languages/Shared.md",
         }),
       }),
     ].join(", ");

@@ -36,6 +36,7 @@ interface NoteSyncContext {
 export type NoteSyncResult =
   | { kind: "deleted"; report: SyncReport }
   | { kind: "duplicated"; paths: string[] }
+  | { kind: "invalid"; paths: string[] }
   | { kind: "not-linked" }
   | { kind: "synced"; report: SyncReport }
   | { kind: "untracked" };
@@ -71,14 +72,28 @@ async function noteWithDeck(
   return named ?? note;
 }
 
+function skippedNoteResult(
+  scope: SyncScope,
+  noteId: number,
+): NoteSyncResult | null {
+  const invalid = scope.scan.invalidIndex.get(noteId);
+  if (invalid !== undefined) {
+    return { kind: "invalid", paths: invalid.paths };
+  }
+  const duplicate = duplicateNoteForId(scope.scan.tracked, noteId);
+  return duplicate === undefined
+    ? null
+    : { kind: "duplicated", paths: duplicate.paths };
+}
+
 async function deletedNoteResult(
   context: NoteSyncContext,
   noteId: number,
 ): Promise<NoteSyncResult> {
   const scope = await scopeFor(context);
-  const duplicate = duplicateNoteForId(scope.index, noteId);
-  if (duplicate !== undefined) {
-    return { kind: "duplicated", paths: duplicate.paths };
+  const skipped = skippedNoteResult(scope, noteId);
+  if (skipped !== null) {
+    return skipped;
   }
   const deletion = await planNoteDeletion(scope, noteId);
   if (deletion === null) {
@@ -90,6 +105,8 @@ async function deletedNoteResult(
     duplicated: 0,
     duplicates: [],
     enrolled: 0,
+    invalid: 0,
+    invalidFiles: [],
     purgedRecords: 1,
   };
   const plan: SyncPlan = {
@@ -115,9 +132,9 @@ async function presentNoteResult(
     return { kind: "untracked" };
   }
   const scope = await scopeFor(context);
-  const duplicate = duplicateNoteForId(scope.index, note.noteId);
-  if (duplicate !== undefined) {
-    return { kind: "duplicated", paths: duplicate.paths };
+  const skipped = skippedNoteResult(scope, note.noteId);
+  if (skipped !== null) {
+    return skipped;
   }
   const notePlan = await planNote(scope, snapshot, note);
   const report: SyncReport = {
@@ -126,6 +143,8 @@ async function presentNoteResult(
     duplicated: 0,
     duplicates: [],
     enrolled: notePlan.enrollments.length,
+    invalid: 0,
+    invalidFiles: [],
     purgedRecords: notePlan.purged,
   };
   const plan: SyncPlan = {

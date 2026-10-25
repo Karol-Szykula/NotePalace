@@ -187,7 +187,7 @@ async function scanDeck(
 ): Promise<DeckScan> {
   const scan = createDeckScan(scope, snapshot);
   for (const note of notes) {
-    await scanDeckNote(scan, snapshot, note, scope.index);
+    await scanDeckNote(scan, snapshot, note, scope.scan.tracked);
   }
   return scan;
 }
@@ -213,7 +213,7 @@ function importRequestFor(
     noteLifecycle: scan.context.ledger,
     notes: scan.eligible,
     targetFolder: "",
-    vaultNoteIndex: scope.index,
+    vaultScan: scope.scan,
   });
 }
 
@@ -253,7 +253,7 @@ export async function planNote(
   note: AnkiNoteInfo,
 ): Promise<DeckPlan> {
   const scan = createDeckScan(scope, snapshot);
-  await scanDeckNote(scan, snapshot, note, scope.index);
+  await scanDeckNote(scan, snapshot, note, scope.scan.tracked);
   finishScan(scan);
   return deckPlanFor(scope, snapshot, scan, [note]);
 }

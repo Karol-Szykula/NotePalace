@@ -165,6 +165,12 @@ function noticeForNoteSync(result: Awaited<ReturnType<typeof syncNote>>): void {
         noticeTimeout,
       );
       return;
+    case "invalid":
+      new Notice(
+        t("notice.syncNoteInvalid", { paths: result.paths.join(", ") }),
+        noticeTimeout,
+      );
+      return;
     case "deleted":
     case "synced":
       new Notice(formatSyncReport(result.report), noticeTimeout);

@@ -98,12 +98,18 @@ A live run returns a `SyncReport`:
   "duplicated": 0,
   "duplicates": [],
   "enrolled": 0,
+  "invalid": 0,
+  "invalidFiles": [],
   "purgedRecords": 0
 }
 ```
 
 `duplicates` is `{ noteId, occurrences, paths }[]`; `duplicated` is the number
 of duplicated ids. Duplicated notes are skipped until one copy is removed.
+
+`invalidFiles` is `{ path, blocks }[]`; `invalid` is the number of files that
+hold more than one note-form block. Their notes are skipped until one block is
+removed.
 
 A `dry-run` returns the sync plan instead. Its top-level fields are:
 
@@ -119,9 +125,10 @@ A `dry-run` returns the sync plan instead. Its top-level fields are:
 
 A live run returns an `ImportExecutionReport` with:
 `cancelled`, `changedSincePreview`, `created`, `duplicated`, `duplicates`,
-`folders`, `forced`, `mediaFiles`, `mediaNotImported`, `overwritten`, `skipped`,
-`skippedLeftToSync`, `skippedNewerInVault`, `skippedUnmapped`,
-`syncedHashes`, `syncedNotes` and `vanishedFromDeck`.
+`folders`, `forced`, `invalid`, `invalidFiles`, `mediaFiles`,
+`mediaNotImported`, `overwritten`, `skipped`,
+`skippedLeftToSync`, `skippedNewerInVault`, `skippedUnmapped`, `syncedHashes`,
+`syncedNotes` and `vanishedFromDeck`.
 
 A `dry-run` returns:
 
@@ -140,8 +147,8 @@ A `dry-run` returns:
 
 A live run returns an `ExportReport` with:
 `changedSincePreview`, `created`, `duplicated`, `duplicates`, `enrolled`,
-`forced`, `mediaFiles`, `skipped`, `skippedConflicts`, `skippedDeleted`,
-`skippedForSync`,
+`forced`, `invalid`, `invalidFiles`, `mediaFiles`, `skipped`,
+`skippedConflicts`, `skippedDeleted`, `skippedForSync`,
 `skippedModelMismatch`, `skippedUnmapped`, `skippedUnreadable`, `unchanged`
 and `updated`.
 

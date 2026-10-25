@@ -73,7 +73,7 @@ async function freshFilePath(
   );
   const indexedPath = await resolveExistingNotePath(
     vault,
-    request.vaultNoteIndex,
+    request.vaultScan?.tracked,
     item.note.noteId,
     takenPaths,
   );

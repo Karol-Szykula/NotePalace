@@ -1,5 +1,8 @@
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
-import type { DuplicateNoteId } from "src/services/vault/vault";
+import type {
+  DuplicateNoteId,
+  InvalidVaultFile,
+} from "src/services/vault/vault";
 
 export interface ExportReport {
   changedSincePreview: number;
@@ -8,6 +11,8 @@ export interface ExportReport {
   duplicates: DuplicateNoteId[];
   enrolled: number;
   forced: number;
+  invalid: number;
+  invalidFiles: InvalidVaultFile[];
   mediaFiles: number;
   skipped: number;
   skippedConflicts: number;

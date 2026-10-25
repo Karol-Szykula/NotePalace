@@ -2,29 +2,33 @@ import type { Vault } from "obsidian";
 import { t } from "src/i18n";
 import type { ISettings } from "src/conf/settings";
 import {
-  collectVaultNoteIndexes,
+  collectVaultScan,
   findVaultNoteBlock,
-  type VaultNoteIndexes,
+  type VaultScan,
 } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 export interface PurgeLedgerReport {
   duplicated: number;
   forgotten: number;
+  invalid: number;
   kept: number;
   outOfScope: number;
   unreadable: number;
 }
 
 type RecordVerdict =
-  "duplicated" | "forgotten" | "kept" | "outOfScope" | "unreadable";
+  "duplicated" | "forgotten" | "invalid" | "kept" | "outOfScope" | "unreadable";
 
 async function recordVerdict(
   vault: Vault,
-  indexes: VaultNoteIndexes,
+  indexes: VaultScan,
   noteId: number,
   yaml: YamlEngine,
 ): Promise<RecordVerdict> {
+  if (indexes.invalidIndex.has(noteId)) {
+    return "invalid";
+  }
   const entry = indexes.tracked.get(noteId);
   if (entry === undefined) {
     return indexes.ignored.has(noteId) ? "outOfScope" : "forgotten";
@@ -41,13 +45,11 @@ export async function forgetRecordsWithoutFiles(
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<PurgeLedgerReport> {
-  const indexes = await collectVaultNoteIndexes(
-    vault,
-    settings.ignoredDirectories,
-  );
+  const indexes = await collectVaultScan(vault, settings.ignoredDirectories);
   const records = settings.noteLifecycle;
   const forgotten: number[] = [];
   let duplicated = 0;
+  let invalid = 0;
   let kept = 0;
   let outOfScope = 0;
   let unreadable = 0;
@@ -55,6 +57,8 @@ export async function forgetRecordsWithoutFiles(
     const verdict = await recordVerdict(vault, indexes, Number(key), yaml);
     if (verdict === "duplicated") {
       duplicated += 1;
+    } else if (verdict === "invalid") {
+      invalid += 1;
     } else if (verdict === "kept") {
       kept += 1;
     } else if (verdict === "outOfScope") {
@@ -73,6 +77,7 @@ export async function forgetRecordsWithoutFiles(
   return {
     duplicated,
     forgotten: forgotten.length,
+    invalid,
     kept,
     outOfScope,
     unreadable,
@@ -88,6 +93,10 @@ export function formatPurgeLedgerReport(report: PurgeLedgerReport): string {
     report.duplicated > 0
       ? t("report.purgeDuplicated", { count: report.duplicated })
       : "";
+  const invalid =
+    report.invalid > 0
+      ? t("report.purgeInvalid", { count: report.invalid })
+      : "";
   const unreadable =
     report.unreadable > 0
       ? t("report.purgeUnreadable", { count: report.unreadable })
@@ -95,6 +104,7 @@ export function formatPurgeLedgerReport(report: PurgeLedgerReport): string {
   return t("report.purgeLedger", {
     duplicated,
     forgotten: report.forgotten,
+    invalid,
     kept: report.kept,
     outOfScope,
     unreadable,

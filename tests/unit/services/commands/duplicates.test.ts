@@ -20,7 +20,7 @@ import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { createSettings } from "../../../helpers/settings";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
-import { vaultIndex } from "../../../helpers/vault-index";
+import { vaultScan } from "../../../helpers/vault-index";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import {
   basicAnkiNote,
@@ -65,7 +65,7 @@ describe("import with a duplicated note id", () => {
       notes: [basicAnkiNote(noteId, 100)],
       previewStatuses: undefined,
       targetFolder: "",
-      vaultNoteIndex: vaultIndex({ [noteId]: [firstPath, secondPath] }),
+      vaultScan: vaultScan({ [noteId]: [firstPath, secondPath] }),
     };
 
     // when

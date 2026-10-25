@@ -41,6 +41,7 @@ export function NotesTableContent<T>({
       />
       <TableNotices
         duplicateWarning={props.duplicateWarning}
+        invalidWarning={props.invalidWarning}
         notesLeftToDecide={rows.notesLeftToDecide.length}
         resurrectableLeft={rows.resurrectableLeft}
         resurrectionWarning={props.resurrectionWarning}
