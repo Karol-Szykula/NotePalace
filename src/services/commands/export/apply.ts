@@ -108,6 +108,11 @@ export async function createPlannedNotes(
     }
     plan.report.created += 1;
     plan.idWrites.push({ location: candidate.location, noteId });
+    plan.report.exported.push({
+      action: "created",
+      file: candidate.location.file.path,
+      noteId,
+    });
     plan.synced.push({ hash: candidate.hash, noteId });
   });
 }
@@ -117,8 +122,23 @@ export async function pushPlannedNotes(
   plan: ExportPlan,
 ): Promise<void> {
   await pushNotesToAnki(anki, plan.pushes);
-  for (const { hash, source } of plan.pushes) {
+  for (const { file, hash, source } of plan.pushes) {
     plan.report.updated += 1;
+    plan.report.exported.push({
+      action: "updated",
+      file,
+      noteId: source.noteId,
+    });
     plan.synced.push({ hash, noteId: source.noteId });
+  }
+}
+
+export function reportEnrollments(plan: ExportPlan): void {
+  for (const { location, noteId } of plan.enrollments) {
+    plan.report.exported.push({
+      action: "enrolled",
+      file: location.file.path,
+      noteId,
+    });
   }
 }

@@ -1,4 +1,4 @@
-import { mediaNameAllocator } from "src/services/commands/push";
+import { mediaNameAllocator } from "src/services/vault/media";
 
 describe("mediaNameAllocator", () => {
   test("given one source when allocated twice then it keeps a single name", () => {

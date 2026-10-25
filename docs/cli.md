@@ -147,10 +147,14 @@ A `dry-run` returns:
 
 A live run returns an `ExportReport` with:
 `changedSincePreview`, `created`, `duplicated`, `duplicates`, `enrolled`,
-`forced`, `invalid`, `invalidFiles`, `mediaFiles`, `skipped`,
+`exported`, `forced`, `invalid`, `invalidFiles`, `mediaFiles`, `skipped`,
 `skippedConflicts`, `skippedDeleted`, `skippedForSync`,
 `skippedModelMismatch`, `skippedUnmapped`, `skippedUnreadable`, `unchanged`
 and `updated`.
+
+`exported` is `{ action, file, noteId }[]` with `action` one of `created`,
+`updated` or `enrolled`; it names every note the run touched and the vault file
+it came from.
 
 A `dry-run` returns:
 

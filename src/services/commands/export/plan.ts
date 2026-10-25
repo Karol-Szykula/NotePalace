@@ -8,8 +8,6 @@ import {
   buildCreatedNote,
   buildPushedNote,
   mediaFileCount,
-  mediaNameAllocator,
-  type MediaNameAllocator,
   type PushedNote,
   type SyncedBaseline,
 } from "src/services/commands/push";
@@ -31,6 +29,10 @@ import type {
 } from "src/services/commands/export/scan";
 import { indexedBlockIds } from "src/services/commands/export/scan";
 import { classifyVaultBlock } from "src/services/notes/lifecycle-classify";
+import {
+  mediaNameAllocator,
+  type MediaNameAllocator,
+} from "src/services/vault/media";
 import type {
   ExportReport,
   ExecuteExportRequest,
@@ -85,6 +87,7 @@ function emptyExportReport(): ExportReport {
     duplicated: 0,
     duplicates: [],
     enrolled: 0,
+    exported: [],
     forced: 0,
     invalid: 0,
     invalidFiles: [],

@@ -12,6 +12,7 @@ import {
   assurePlannedModels,
   createPlannedNotes,
   pushPlannedNotes,
+  reportEnrollments,
   uploadPlannedMedia,
   writeBackIds,
 } from "src/services/commands/export/apply";
@@ -36,7 +37,7 @@ function appliedPlanFor(plan: ExportPlan): ExportPlan {
     ...plan,
     creates: [...plan.creates],
     idWrites: [...plan.idWrites],
-    report: { ...plan.report, created: 0, updated: 0 },
+    report: { ...plan.report, created: 0, exported: [], updated: 0 },
     synced: [...plan.synced],
   };
 }
@@ -55,6 +56,7 @@ export async function applyExportPlan(
   await pushPlannedNotes(anki, appliedPlan);
   await recordSyncedBaselines(anki, settings, syncedBaselines(appliedPlan));
   await writeBackIds(vault, appliedPlan.idWrites, yaml);
+  reportEnrollments(appliedPlan);
   return appliedPlan.report;
 }
 
