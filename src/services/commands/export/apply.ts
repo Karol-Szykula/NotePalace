@@ -11,20 +11,38 @@ import type {
 } from "src/services/commands/export/plan";
 import { plannedNotes } from "src/services/commands/export/plan";
 
-async function ensurePlannedDecks(anki: Anki, plan: ExportPlan): Promise<void> {
+export async function ensurePlannedDecks(
+  anki: Anki,
+  plan: ExportPlan,
+): Promise<void> {
+  if (plan.creates.length === 0 && plan.pushes.length === 0) {
+    return;
+  }
   const knownNames = await anki.getDeckNames();
   const known = new Set(knownNames);
   const index = deckNameIndex(knownNames);
   for (const candidate of plan.creates) {
     candidate.note.deckName = resolveDeckName(index, candidate.note.deckName);
   }
-  for (const deckName of decksForCreates(plan)) {
+  for (const pushed of plan.pushes) {
+    pushed.note.deckName = resolveDeckName(index, pushed.note.deckName);
+  }
+  for (const deckName of plannedDecks(plan)) {
     if (known.has(deckName)) {
       continue;
     }
     await anki.createDeck(deckName);
     known.add(deckName);
   }
+}
+
+function plannedDecks(plan: ExportPlan): string[] {
+  return [
+    ...new Set([
+      ...plan.creates.map((candidate) => candidate.note.deckName),
+      ...plan.pushes.map((pushed) => pushed.note.deckName),
+    ]),
+  ];
 }
 
 export async function writeBackIds(
@@ -61,10 +79,6 @@ export async function uploadPlannedMedia(
   await uploadNoteMedia(anki, plannedNotes(plan));
 }
 
-function decksForCreates(plan: ExportPlan): string[] {
-  return [...new Set(plan.creates.map((candidate) => candidate.note.deckName))];
-}
-
 function modelsForCreates(plan: ExportPlan): string[] {
   return [
     ...new Set(plan.creates.map((candidate) => candidate.note.modelName)),
@@ -96,7 +110,6 @@ export async function createPlannedNotes(
   if (plan.creates.length === 0) {
     return;
   }
-  await ensurePlannedDecks(anki, plan);
   const noteIds = await anki.addNotes(
     plan.creates.map((candidate) => candidate.note),
   );

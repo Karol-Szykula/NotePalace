@@ -119,8 +119,6 @@ export class Anki {
     // This means that the delta from the current tags on Anki and the generated one should be added/removed
     // That's what the current approach does, but in the future if the API it is made more consistent
     //  then mergeTags(...) is not needed anymore
-    const ids: number[] = [];
-
     for (const note of notes) {
       updateActions.push({
         action: "updateNoteFields",
@@ -132,17 +130,19 @@ export class Anki {
       updateActions = updateActions.concat(
         this.mergeTags(note.oldTags, note.tags, note.noteId),
       );
-      ids.push(note.noteId);
     }
 
     // Update deck
-    updateActions.push({
-      action: "changeDeck",
-      params: {
-        cards: ids,
-        deck: notes[0]?.deckName ?? defaultDeckName,
-      },
-    });
+    const cards = notes.flatMap((note) => note.cards);
+    if (cards.length > 0) {
+      updateActions.push({
+        action: "changeDeck",
+        params: {
+          cards,
+          deck: notes[0]?.deckName ?? defaultDeckName,
+        },
+      });
+    }
 
     return this.invoke<unknown>("multi", 6, { actions: updateActions });
   }

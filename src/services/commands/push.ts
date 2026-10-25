@@ -170,15 +170,20 @@ interface NoteDraft {
   note: CustomMappedNote;
 }
 
-async function draftNote(
-  vault: Vault,
-  target: PushTarget,
-  pack: NotePack,
-  allocator: MediaNameAllocator,
-  noteId: number | undefined,
-): Promise<NoteDraft> {
+interface DraftNoteParams {
+  allocator: MediaNameAllocator;
+  cards: number[];
+  noteId: number | undefined;
+  pack: NotePack;
+  target: PushTarget;
+  vault: Vault;
+}
+
+async function draftNote(params: DraftNoteParams): Promise<NoteDraft> {
+  const { allocator, cards, noteId, pack, target, vault } = params;
   const media = await mediaAwareBlock(vault, target, allocator);
   const note = new CustomMappedNote({
+    cards,
     deckName: target.deckName,
     fields: ankiFieldsFor(media.block, pack),
     mediaNames: media.mediaNames,
@@ -198,13 +203,14 @@ export async function buildPushedNote(
   source: AnkiNoteInfo,
   allocator: MediaNameAllocator,
 ): Promise<PushedNote> {
-  const { hash, note } = await draftNote(
-    vault,
-    target,
-    pack,
+  const { hash, note } = await draftNote({
     allocator,
-    source.noteId,
-  );
+    cards: source.cards ?? [],
+    noteId: source.noteId,
+    pack,
+    target,
+    vault,
+  });
   note.oldTags = source.tags;
   return { file: target.file.path, hash, note, source };
 }
@@ -215,7 +221,14 @@ export async function buildCreatedNote(
   pack: NotePack,
   allocator: MediaNameAllocator,
 ): Promise<NoteDraft> {
-  return await draftNote(vault, target, pack, allocator, undefined);
+  return await draftNote({
+    allocator,
+    cards: [],
+    noteId: undefined,
+    pack,
+    target,
+    vault,
+  });
 }
 
 function notesByDeck(pushed: PushedNote[]): Map<string, PushedNote[]> {

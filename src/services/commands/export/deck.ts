@@ -11,6 +11,7 @@ import { planExport, type ExportPlan } from "src/services/commands/export/plan";
 import {
   assurePlannedModels,
   createPlannedNotes,
+  ensurePlannedDecks,
   pushPlannedNotes,
   reportEnrollments,
   uploadPlannedMedia,
@@ -51,6 +52,7 @@ export async function applyExportPlan(
 ): Promise<ExportReport> {
   const appliedPlan = appliedPlanFor(plan);
   await assurePlannedModels(anki, appliedPlan);
+  await ensurePlannedDecks(anki, appliedPlan);
   await uploadPlannedMedia(anki, appliedPlan);
   await createPlannedNotes(anki, appliedPlan);
   await pushPlannedNotes(anki, appliedPlan);

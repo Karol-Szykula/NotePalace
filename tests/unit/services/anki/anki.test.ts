@@ -36,6 +36,7 @@ function multiSubActions(): SubAction[] {
 
 function createNote(): BasicNote {
   return new BasicNote({
+    cards: [50, 51],
     deckName: "Test deck",
     fields: { Front: "Question", Back: "Answer" },
     noteId: 5,
@@ -513,7 +514,7 @@ describe("Anki - updateNotes", () => {
       tags: removedTag,
     });
     expect(required(actions[3], "action").params).toMatchObject({
-      cards: [note.noteId],
+      cards: [50, 51],
       deck: note.deckName,
     });
   });
