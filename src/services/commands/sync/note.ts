@@ -1,5 +1,5 @@
 import type { TFile, Vault } from "obsidian";
-import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
+import type { ISettings } from "src/conf/settings";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { Anki } from "src/services/anki/anki";
 import { fetchNotesByIds, withDeckNames } from "src/services/anki/read";
@@ -12,7 +12,7 @@ import {
   createSyncScope,
   type SyncScope,
 } from "src/services/commands/sync/scope";
-import { sanitizeDeckName } from "src/services/vault/paths";
+import { resolveDeckName } from "src/services/vault/paths";
 import { deckForPath, duplicateNoteForId } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
@@ -48,16 +48,6 @@ function scopeFor(context: NoteSyncContext): Promise<SyncScope> {
     vault: context.vault,
     yaml: context.yaml,
   });
-}
-
-function snapshotForDeck(
-  settings: ISettings,
-  deckName: string,
-): DeckImportSnapshot | undefined {
-  const wanted = sanitizeDeckName(deckName);
-  return Object.values(settings.deckImportSnapshots).find(
-    (snapshot) => sanitizeDeckName(snapshot.deckName) === wanted,
-  );
 }
 
 async function noteWithDeck(
@@ -124,19 +114,20 @@ async function presentNoteResult(
   context: NoteSyncContext,
   note: AnkiNoteInfo,
 ): Promise<NoteSyncResult> {
-  const snapshot = snapshotForDeck(
-    context.settings,
-    note.deckName ?? deckForPath(context.file.path),
-  );
-  if (snapshot === undefined) {
-    return { kind: "untracked" };
-  }
   const scope = await scopeFor(context);
   const skipped = skippedNoteResult(scope, note.noteId);
   if (skipped !== null) {
     return skipped;
   }
-  const notePlan = await planNote(scope, snapshot, note);
+  const pack = await scope.packFor(note.modelName ?? "Unknown");
+  if (pack === undefined) {
+    return { kind: "untracked" };
+  }
+  const deckName = resolveDeckName(
+    scope.deckIndex,
+    deckForPath(context.file.path),
+  );
+  const notePlan = await planNote(scope, deckName, note);
   const report: SyncReport = {
     decks: [notePlan.planned.report],
     deleted: 0,

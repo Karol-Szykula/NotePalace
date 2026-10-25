@@ -1,7 +1,5 @@
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import type { DeckImportSnapshot, ISettings } from "src/conf/settings";
 import type { FieldMapping } from "src/entities/field-mapping";
-import { fetchDeckNotes } from "src/services/anki/read";
 import {
   buildImportExecutionRequest,
   type ExecuteImportRequest,
@@ -41,16 +39,15 @@ import {
 } from "src/services/vault/vault";
 
 export interface PlannedDeck {
+  deckName: string;
   importRequest: ExecuteImportRequest | null;
   pushes: PushedNote[];
   report: SyncDeckReport;
-  snapshot: DeckImportSnapshot;
 }
 
 export interface DeckPlan {
   enrollments: PlannedEnrollment[];
   forgets: number[];
-  liveIds: number[];
   planned: PlannedDeck;
   purged: number;
 }
@@ -66,17 +63,14 @@ interface DeckScan {
   purged: number;
 }
 
-function createDeckScan(
-  scope: SyncScope,
-  snapshot: DeckImportSnapshot,
-): DeckScan {
+function createDeckScan(scope: SyncScope, deckName: string): DeckScan {
   return {
     context: {
       ...scope,
       ledger: { ...scope.settings.noteLifecycle },
       pushes: [],
     },
-    counts: emptyDeckReport(snapshot.deckName),
+    counts: emptyDeckReport(deckName),
     decisions: {},
     eligible: [],
     enrollments: [],
@@ -168,7 +162,7 @@ async function scanPresentNote(
   collectStep(scan.counts, scan.eligible, scan.decisions, note, step);
 }
 
-async function scanDeckNote(
+async function scanTrackedNote(
   scan: DeckScan,
   note: AnkiNoteInfo,
   index: VaultNoteIndex,
@@ -182,18 +176,6 @@ async function scanDeckNote(
   await scanPresentNote(scan, note, index);
 }
 
-async function scanDeck(
-  scope: SyncScope,
-  snapshot: DeckImportSnapshot,
-  notes: readonly AnkiNoteInfo[],
-): Promise<DeckScan> {
-  const scan = createDeckScan(scope, snapshot);
-  for (const note of notes) {
-    await scanDeckNote(scan, note, scope.scan.tracked);
-  }
-  return scan;
-}
-
 function finishScan(scan: DeckScan): void {
   scan.counts.pushed = scan.context.pushes.length;
   scan.counts.refreshed = scan.eligible.length;
@@ -201,7 +183,6 @@ function finishScan(scan: DeckScan): void {
 
 function importRequestFor(
   scope: SyncScope,
-  snapshot: DeckImportSnapshot,
   scan: DeckScan,
 ): ExecuteImportRequest | null {
   if (scan.eligible.length === 0) {
@@ -210,7 +191,7 @@ function importRequestFor(
   return buildImportExecutionRequest({
     ankiWinsNoteIds: scan.eligible.map((note) => note.noteId),
     decisions: scan.decisions,
-    deckName: snapshot.deckName,
+    deckName: scan.counts.deckName,
     fieldMappings: scan.fieldMappings,
     noteLifecycle: scan.context.ledger,
     notes: scan.eligible,
@@ -219,21 +200,15 @@ function importRequestFor(
   });
 }
 
-function deckPlanFor(
-  scope: SyncScope,
-  snapshot: DeckImportSnapshot,
-  scan: DeckScan,
-  notes: readonly AnkiNoteInfo[],
-): DeckPlan {
+function deckPlanFor(scope: SyncScope, scan: DeckScan): DeckPlan {
   return {
     enrollments: scan.enrollments,
     forgets: scan.forgetIds,
-    liveIds: notes.map((note) => note.noteId),
     planned: {
-      importRequest: importRequestFor(scope, snapshot, scan),
+      deckName: scan.counts.deckName,
+      importRequest: importRequestFor(scope, scan),
       pushes: scan.context.pushes,
       report: scan.counts,
-      snapshot,
     },
     purged: scan.purged,
   };
@@ -241,33 +216,35 @@ function deckPlanFor(
 
 export async function planDeck(
   scope: SyncScope,
-  snapshot: DeckImportSnapshot,
+  deckName: string,
+  trackedIds: readonly number[],
+  resurrected: readonly AnkiNoteInfo[],
+  notesById: ReadonlyMap<number, AnkiNoteInfo>,
 ): Promise<DeckPlan> {
-  const notes = await fetchDeckNotes(scope.anki, snapshot.deckName);
-  const scan = await scanDeck(scope, snapshot, notes);
+  const scan = createDeckScan(scope, deckName);
+  for (const noteId of trackedIds) {
+    const note = notesById.get(noteId);
+    if (note !== undefined) {
+      await scanTrackedNote(scan, note, scope.scan.tracked);
+    }
+  }
+  for (const note of resurrected) {
+    scan.eligible.push(note);
+    scan.decisions[note.noteId] = true;
+  }
   finishScan(scan);
-  return deckPlanFor(scope, snapshot, scan, notes);
+  return deckPlanFor(scope, scan);
 }
 
 export async function planNote(
   scope: SyncScope,
-  snapshot: DeckImportSnapshot,
+  deckName: string,
   note: AnkiNoteInfo,
 ): Promise<DeckPlan> {
-  const scan = createDeckScan(scope, snapshot);
-  await scanDeckNote(scan, note, scope.scan.tracked);
+  const scan = createDeckScan(scope, deckName);
+  await scanTrackedNote(scan, note, scope.scan.tracked);
   finishScan(scan);
-  return deckPlanFor(scope, snapshot, scan, [note]);
-}
-
-function recordSnapshot(
-  settings: ISettings,
-  snapshot: PlannedDeck["snapshot"],
-): void {
-  settings.deckImportSnapshots[snapshot.deckName] = {
-    ...snapshot,
-    importedAt: Date.now(),
-  };
+  return deckPlanFor(scope, scan);
 }
 
 function baselinesFor(pushes: readonly PushedNote[]): SyncedBaseline[] {
@@ -281,7 +258,6 @@ async function applyPushes(
   scope: SyncApplyScope,
   planned: PlannedDeck,
 ): Promise<void> {
-  recordSnapshot(scope.settings, planned.snapshot);
   await pushNotesToAnki(scope.anki, planned.pushes);
   await recordSyncedBaselines(
     scope.anki,
@@ -309,7 +285,6 @@ async function applyImport(
     report.syncedHashes,
     Date.now(),
   );
-  recordSnapshot(scope.settings, planned.snapshot);
 }
 
 export async function applyDeck(

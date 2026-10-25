@@ -141,9 +141,9 @@ describe("sync with a file holding more than one note", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.decks[0]?.pushes).toHaveLength(0);
-    expect(plan.decks[0]?.importRequest).toBeNull();
+    expect(plan.decks).toEqual([]);
     expect(plan.deletions).toHaveLength(0);
+    expect(await readPath(vault, sharedPath)).toBe(sharedContent);
   });
 
   test("given the active note in a file with two blocks when synced then the result names the file", async () => {

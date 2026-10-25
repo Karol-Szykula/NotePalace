@@ -17,7 +17,7 @@ import {
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { createSettings } from "../../../helpers/settings";
-import { errorText, parseFailure, parseSuccess } from "../../../helpers/cli";
+import { errorText, parseSuccess } from "../../../helpers/cli";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
 import {
@@ -227,8 +227,9 @@ describe("createSyncCliHandler", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  test("given no tracked decks when run with json then returns no-imports", async () => {
+  test("given an empty vault and no imported deck when run with json then returns an empty report", async () => {
     // given
+    respondWithDecks({});
     const params: CliData = { format: "json" };
     const handler = createSyncCliHandler({
       anki: new Anki(),
@@ -242,9 +243,9 @@ describe("createSyncCliHandler", () => {
     const output = await handler(params);
 
     // then
-    expect(parseFailure(output).error).toEqual({
-      code: "no_imports",
-      message: t("cli.sync.noImports"),
+    expect(parseSuccess<SyncReport>(output)).toMatchObject({
+      decks: [],
+      purgedRecords: 0,
     });
   });
 

@@ -81,16 +81,10 @@ describe("planSync with ignored directories", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.decks[0]?.pushes).toEqual([]);
-    expect(plan.decks[0]?.importRequest).toBeNull();
-    expect(plan.decks[0]?.report).toMatchObject({
-      missing: 0,
-      pushed: 0,
-      refreshed: 0,
-      upToDate: 0,
-    });
+    expect(plan.decks).toEqual([]);
     expect(plan.deletions).toEqual([]);
     expect(plan.forgets).toEqual([]);
+    expect(Object.keys(settings.noteLifecycle)).toEqual(["101"]);
   });
 
   test("given a record whose only file is ignored and the note is gone when planned then it is not purged", async () => {

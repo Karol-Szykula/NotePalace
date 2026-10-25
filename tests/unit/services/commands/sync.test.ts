@@ -45,17 +45,25 @@ async function readPath(vault: ObsidianVault, path: string): Promise<string> {
 }
 
 describe("executeSync", () => {
-  test("given no snapshots when executed then asks for the wizard first", async () => {
+  test("given no imported deck when executed then syncs the note the vault holds", async () => {
     // given
-    const vault = vaultWith({});
+    const vault = vaultWith({
+      "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
+    });
     const settings = createSettings();
-    respondWithDecks({});
+    respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
     // when
-    const run = executeSync(new Anki(), vault, settings, jsonEngine);
+    const report: SyncReport = await executeSync(
+      new Anki(),
+      vault,
+      settings,
+      jsonEngine,
+    );
 
     // then
-    await expect(run).rejects.toThrow("wizard");
+    expect(report.decks).toHaveLength(1);
+    expect(vault.getMarkdownFiles()).toHaveLength(1);
   });
 
   test("given unchanged notes when executed then counts them up to date", async () => {
@@ -500,7 +508,7 @@ describe("executeSync", () => {
 
     // then
     expect(report).toMatchObject({ purgedRecords: 1 });
-    expect(report.decks[0]).toMatchObject({ missing: 0, refreshed: 0 });
+    expect(report.decks).toEqual([]);
     expect(vault.getMarkdownFiles()).toHaveLength(0);
     expect(settings.noteLifecycle[101]).toBeUndefined();
   });
@@ -547,7 +555,7 @@ describe("executeSync", () => {
 
     // then
     expect(report).toMatchObject({ purgedRecords: 1 });
-    expect(report.decks[0]).toMatchObject({ missing: 0, refreshed: 0 });
+    expect(report.decks).toEqual([]);
     expect(vault.getMarkdownFiles()).toHaveLength(0);
     expect(settings.noteLifecycle[101]).toBeUndefined();
   });
@@ -755,11 +763,7 @@ describe("executeSync", () => {
 
     // then
     expect(report).toMatchObject({ purgedRecords: 1 });
-    expect(report.decks[0]).toMatchObject({
-      missing: 0,
-      refreshed: 0,
-      upToDate: 0,
-    });
+    expect(report.decks).toEqual([]);
     expect(vault.getMarkdownFiles()).toHaveLength(0);
     expect(settings.noteLifecycle[101]).toBeUndefined();
     expect(settings.noteLifecycle[103]).toBeUndefined();
@@ -796,34 +800,12 @@ describe("executeSync", () => {
 
     // then
     expect(report.deleted).toBe(0);
-    const beta = report.decks.find((deck) => deck.deckName === "Beta");
-    expect(beta).toMatchObject({ refreshed: 1 });
+    const cards = report.decks.find((deck) => deck.deckName === "Cards");
+    expect(cards).toMatchObject({ refreshed: 1 });
     const reread = await readPath(vault, "Cards/New-101.md");
     expect(reread).toContain('"front":"New"');
   });
 
-  test("given a run when executed then refreshes the snapshot timestamp", async () => {
-    // given
-    const vault = vaultWith({
-      "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
-    });
-    const settings = await snapshotSettings("Languages", {
-      101: { back: "A", front: "Q", mod: 100 },
-    });
-    respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
-
-    // when
-    await executeSync(new Anki(), vault, settings, jsonEngine);
-
-    // then
-    expect(
-      required(settings.deckImportSnapshots["Languages"], "snapshot")
-        .importedAt,
-    ).toBeGreaterThan(0);
-  });
-});
-
-describe("fillMissingBlockIds", () => {
   test("given an id-less block matching a known hash when filled then writes the id back", async () => {
     // given
     const vault = vaultWith({

@@ -11,6 +11,8 @@ import { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
 import { syncNote } from "src/services/commands/sync/note";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
+import { computeContentHash } from "src/services/notes/content-hash";
+import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { createSettings } from "../../../helpers/settings";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
@@ -209,26 +211,34 @@ test("given a block without an id when synced then it is not linked", async () =
   expect(mutatingRequests()).toEqual([]);
 });
 
-test("given an untracked deck when synced then it is left alone", async () => {
+test("given a folder with no imported deck when synced then the note syncs without a deck list", async () => {
   // given
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
   });
-  const settings = createSettings();
+  const settings = createSettings({
+    noteLifecycle: {
+      101: syncedCleanRecord(
+        100,
+        await computeContentHash("Q", "A", "math", "Basic"),
+        0,
+      ),
+    },
+  });
   respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
   // when
   const result = await syncAt(vault, settings, 101);
 
   // then
-  expect(result).toEqual({ kind: "untracked" });
+  expect(result.kind).toBe("synced");
   expect(mutatingRequests()).toEqual([]);
 });
 
-test("given a note in another known untracked deck when synced then it is untracked", async () => {
+test("given a note Anki keeps in another deck when synced then the folder decides the deck", async () => {
   // given
   const vault = vaultWith({
-    "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
+    "Languages/Q-101.md": `${formBlock("Q edited", "A", 101)}\n`,
   });
   const settings = await snapshotSettings("Languages", {
     101: { back: "A", front: "Q", mod: 100 },
@@ -239,6 +249,6 @@ test("given a note in another known untracked deck when synced then it is untrac
   const result = await syncAt(vault, settings, 101);
 
   // then
-  expect(result).toEqual({ kind: "untracked" });
-  expect(mutatingRequests()).toEqual([]);
+  expect(result.kind).toBe("synced");
+  expect(mutatingRequests()).toContain("changeDeck");
 });
