@@ -58,7 +58,10 @@ function renderFormError(el: HTMLElement, message: string): void {
   el.appendChild(error);
 }
 
-async function blocksInFile(vault: Vault, sourcePath: string): Promise<number> {
+async function blocksInFile(
+  vault: Vault,
+  sourcePath: string,
+): Promise<number | null> {
   const file = vault.getAbstractFileByPath(sourcePath);
   if (!(file instanceof TFile)) {
     return 0;
@@ -66,7 +69,7 @@ async function blocksInFile(vault: Vault, sourcePath: string): Promise<number> {
   try {
     return countNoteFormBlocks(await vault.cachedRead(file));
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -104,6 +107,10 @@ export function createNoteFormHandler(
     ctx: MarkdownPostProcessorContext,
   ): Promise<void> {
     const blocks = await blocksInFile(vault, ctx.sourcePath);
+    if (blocks === null) {
+      renderFormError(el, t("noteForm.unreadableFile"));
+      return;
+    }
     if (blocks > 1) {
       renderFormError(el, t("noteForm.multipleBlocks", { count: blocks }));
       return;

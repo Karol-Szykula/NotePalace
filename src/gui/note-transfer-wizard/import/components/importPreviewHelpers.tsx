@@ -237,12 +237,17 @@ async function contentHashFor(
   );
 }
 
+interface NoteClassificationContext {
+  readonly records: Record<number, NoteLifecycleRecord>;
+  readonly vault: Vault;
+  readonly vaultScan: VaultScan;
+}
+
 async function classifyNote(
   note: AnkiNoteInfo,
-  vault: Vault,
-  vaultScan: VaultScan,
-  records: Record<number, NoteLifecycleRecord>,
+  context: NoteClassificationContext,
 ): Promise<ClassifiedNote> {
+  const { records, vault, vaultScan } = context;
   const vaultPath = soleVaultPath(vaultScan.tracked, note.noteId);
   const isInvalid = vaultScan.invalidIndex.has(note.noteId);
   const isDuplicated = isNoteIdDuplicated(vaultScan.tracked, note.noteId);
@@ -268,13 +273,9 @@ async function classifyNote(
 
 export async function classifyNotes(
   rawNotes: AnkiNoteInfo[],
-  vault: Vault,
-  vaultScan: VaultScan,
-  records: Record<number, NoteLifecycleRecord>,
+  context: NoteClassificationContext,
 ): Promise<ClassifiedNote[]> {
-  return await Promise.all(
-    rawNotes.map((note) => classifyNote(note, vault, vaultScan, records)),
-  );
+  return await Promise.all(rawNotes.map((note) => classifyNote(note, context)));
 }
 
 export function countNotesToResurrect(

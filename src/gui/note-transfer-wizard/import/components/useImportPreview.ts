@@ -100,12 +100,11 @@ function useClassifiedImportNotes(
       if (!params.rawNotes) {
         return;
       }
-      const items = await classifyNotes(
-        params.rawNotes,
-        params.vault,
-        params.vaultScan,
-        params.noteLifecycle,
-      );
+      const items = await classifyNotes(params.rawNotes, {
+        records: params.noteLifecycle,
+        vault: params.vault,
+        vaultScan: params.vaultScan,
+      });
       if (isLive()) {
         setClassified([...items].sort(comparePreviewRank));
         params.onNotesLoaded(

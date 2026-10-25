@@ -127,6 +127,29 @@ describe("createNoteFormHandler", () => {
     expect(children).toHaveLength(0);
   });
 
+  test("given a file that cannot be read when processed then renders the read error instead of a form", async () => {
+    // given
+    const vault = vaultWithNote();
+    const children: NoteFormChild[] = [];
+    const ctx = renderContext(children);
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    jest.spyOn(vault, "cachedRead").mockRejectedValue(new Error("unreadable"));
+    const handle = createNoteFormHandler(
+      vault,
+      () => undefined,
+      renderText,
+      jsonEngine,
+    );
+
+    // when
+    await handle(blockSource, el, ctx);
+
+    // then
+    expect(el.textContent).toBe(t("noteForm.unreadableFile"));
+    expect(children).toHaveLength(0);
+  });
+
   test("given a cloze block when processed then mounts the cloze form", async () => {
     // given
     const vault = vaultWithNote();

@@ -180,17 +180,12 @@ async function collectNoteIndex(
   return vaultNoteIndex;
 }
 
-function indexFileNotes(
+function invalidFileFor(
   content: string,
   filePath: string,
-  vaultNoteIndex: VaultNoteIndex,
 ): InvalidVaultFile | null {
   const blocks = countNoteFormBlocks(content);
-  if (blocks > 1) {
-    return { blocks, path: filePath };
-  }
-  extractFileNoteIndex(content, filePath, vaultNoteIndex);
-  return null;
+  return blocks > 1 ? { blocks, path: filePath } : null;
 }
 
 async function collectTrackedScan(
@@ -202,12 +197,15 @@ async function collectTrackedScan(
   const invalidFiles: InvalidVaultFile[] = [];
   for (const file of files) {
     const content = await readContent(file);
-    const invalid = indexFileNotes(content, file.path, tracked);
-    if (invalid === null) {
-      continue;
+    const invalid = invalidFileFor(content, file.path);
+    extractFileNoteIndex(
+      content,
+      file.path,
+      invalid === null ? tracked : invalidIndex,
+    );
+    if (invalid !== null) {
+      invalidFiles.push(invalid);
     }
-    invalidFiles.push(invalid);
-    extractFileNoteIndex(content, file.path, invalidIndex);
   }
   return { invalidFiles, invalidIndex, tracked };
 }
