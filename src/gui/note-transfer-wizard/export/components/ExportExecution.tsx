@@ -9,6 +9,7 @@ import {
   executeExport,
   type ExportReport,
 } from "src/services/commands/export/deck";
+import type { ExportScope } from "src/services/commands/export/contract";
 import { formatExportReport } from "src/services/commands/export/report";
 import { commonWizardClasses } from "@shared/classes";
 
@@ -21,11 +22,16 @@ export interface ExportExecutionProps {
   readonly onFailure?: (() => void) | undefined;
   readonly onFinish: (report: ExportReport) => void;
   readonly previewStatuses?: Record<number, NoteLifecycleStatus> | undefined;
+  readonly scope: ExportScope;
   readonly settings: ISettings;
   readonly vault: Vault;
 }
 
 type ExecutionPhase = "running" | "done" | "failed";
+
+function failureMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Unknown export error.";
+}
 
 function forcedIdsList(forcedNoteIds: Record<number, boolean>): number[] {
   return Object.entries(forcedNoteIds)
@@ -42,6 +48,7 @@ export function ExportExecution({
   onFailure,
   onFinish,
   previewStatuses,
+  scope,
   settings,
   vault,
 }: ExportExecutionProps): JSX.Element {
@@ -63,14 +70,13 @@ export function ExportExecution({
           setProgress(t("report.exportingProgress", { processed, total }));
         },
         previewStatuses,
+        scope,
       });
       setReport(finished);
       setPhase("done");
       onFinish(finished);
     } catch (error) {
-      setFailure(
-        error instanceof Error ? error.message : "Unknown export error.",
-      );
+      setFailure(failureMessage(error));
       setPhase("failed");
       onFailure?.();
     }

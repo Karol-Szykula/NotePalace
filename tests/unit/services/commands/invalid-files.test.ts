@@ -90,6 +90,7 @@ describe("export from a file with more than one note", () => {
     const plan = await planExport(new Anki(), vault, createSettings(), scan, {
       ignoredDirectories: "",
       previewStatuses: undefined,
+      scope: { deckName: "Languages", kind: "deck" },
     });
 
     // then
@@ -117,6 +118,7 @@ describe("export from a file with more than one note", () => {
     const plan = await planExport(new Anki(), vault, createSettings(), scan, {
       ignoredDirectories: "",
       previewStatuses: undefined,
+      scope: { deckName: "Languages", kind: "deck" },
     });
 
     // then

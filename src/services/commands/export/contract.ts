@@ -25,10 +25,14 @@ export interface ExportReport {
   updated: number;
 }
 
+export type ExportScope =
+  { deckName: string; kind: "deck" } | { kind: "path"; path: string };
+
 export interface ExecuteExportRequest {
   decisions?: Record<number, boolean>;
   forcedNoteIds?: number[];
   ignoredDirectories: string;
   onProgress?: (processed: number, total: number) => void;
   previewStatuses: Record<number, NoteLifecycleStatus> | undefined;
+  scope: ExportScope;
 }

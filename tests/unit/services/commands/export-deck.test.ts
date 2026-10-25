@@ -123,7 +123,11 @@ describe("the export command stays inside its confinement", () => {
       new Anki(),
       vault,
       createSettings(),
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: { deckName: "Languages", kind: "deck" },
+      },
       jsonEngine,
     );
 
@@ -146,7 +150,14 @@ describe("the export command stays inside its confinement", () => {
       new Anki(),
       vault,
       createSettings(),
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: {
+          deckName: "CCNA::Day 03 Flashcards - OSI Model, TCP-IP Suite",
+          kind: "deck",
+        },
+      },
       jsonEngine,
     );
 
@@ -169,7 +180,11 @@ describe("the export command stays inside its confinement", () => {
       new Anki(),
       vault,
       createSettings(),
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: { deckName: "Languages", kind: "deck" },
+      },
       jsonEngine,
     );
 
@@ -202,7 +217,11 @@ describe("the export command stays inside its confinement", () => {
       new Anki(),
       vault,
       settings,
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: { deckName: "Languages", kind: "deck" },
+      },
       jsonEngine,
     );
 
@@ -225,6 +244,7 @@ describe("the export command stays inside its confinement", () => {
     const plan = await planExport(new Anki(), vault, settings, scan, {
       ignoredDirectories: "",
       previewStatuses: undefined,
+      scope: { deckName: "Languages", kind: "deck" },
     });
     const plannedCreated = plan.report.created;
 
@@ -275,7 +295,11 @@ describe("export media naming", () => {
       new Anki(),
       vault,
       createSettings(),
-      { ignoredDirectories: "", previewStatuses: undefined },
+      {
+        ignoredDirectories: "",
+        previewStatuses: undefined,
+        scope: { deckName: "Languages", kind: "deck" },
+      },
       jsonEngine,
     );
 

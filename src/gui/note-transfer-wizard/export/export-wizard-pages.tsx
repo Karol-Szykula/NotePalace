@@ -108,6 +108,7 @@ function buildExportExecutionPage(
         onFailure={deps.failExport}
         onFinish={deps.finishExport}
         previewStatuses={deps.previewStatuses}
+        scope={{ deckName: deps.selectedDeckName, kind: "deck" }}
         settings={deps.settings}
         vault={deps.vault}
       />
