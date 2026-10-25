@@ -9,9 +9,9 @@ import { recreateWarning } from "@shared/utils/preview";
 import {
   blockSummary,
   countBlocksToRecreate,
+  exportBlockSelectedByDefault,
   exportRowClassNameFor,
   exportRowDetails,
-  isExportSelectedByDefault,
   previewPageSize,
   selectionNotice,
   type ExportableBlock,
@@ -73,9 +73,7 @@ function buildExportTableProps(
       }),
     forcedNoteIds: params.forcedNoteIds,
     forceStrategy: obsidianWinsStrategy,
-    getDefaultSelected: (item) =>
-      !item.isDuplicated &&
-      (item.block.id === undefined || isExportSelectedByDefault(item.status)),
+    getDefaultSelected: exportBlockSelectedByDefault,
     getNoteId: (item) => item.rowKey,
     getRow: (item) => syncDecisionFor("export", item.status),
     getRowAriaLabel: (item) =>

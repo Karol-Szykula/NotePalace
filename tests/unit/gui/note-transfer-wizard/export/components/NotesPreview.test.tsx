@@ -275,19 +275,24 @@ describe("NotesPreview", () => {
   });
 });
 
-test("given two files with the same note id when the preview renders then the banner names it", async () => {
+test("given two files with the same note id when the preview renders then the banner names it and neither row is selected", async () => {
   // given
   const scenario = await defaultPreviewScenario();
-  scenario.files["Languages/Copy-101.md"] =
-    `${noteBlock("Up to date card", 101)}\n`;
+  scenario.files["Languages/Copy-104.md"] =
+    `${noteBlock("Vault newer card", 104)}\n`;
 
   // when
   await renderPreview(scenario);
+  const boxes = await screen.findAllByRole("checkbox", {
+    name: "Select Vault newer card",
+  });
 
   // then
   expect(
-    await screen.findByText(
-      plural("preview.duplicateWarning", 1, { ids: "101" }),
-    ),
+    screen.getByText(plural("preview.duplicateWarning", 1, { ids: "104" })),
   ).toBeInTheDocument();
+  expect(boxes).toHaveLength(2);
+  for (const box of boxes) {
+    expect(box).not.toBeChecked();
+  }
 });

@@ -17,8 +17,8 @@ import { matchesSearch } from "@shared/utils/notes-search";
 import {
   blockSearchableText,
   buildCardColumns,
+  exportBlockSelectedByDefault,
   fetchExportBlocks,
-  isExportSelectedByDefault,
   previewPageSize,
   type ExportableBlock,
   type NotesPreviewProps,
@@ -153,9 +153,7 @@ export function useExportPreview(props: NotesPreviewProps): ExportPreviewState {
   useApplyDefaultSelection(
     blocks.classified,
     (item) => item.rowKey,
-    (item) =>
-      !item.isDuplicated &&
-      (item.block.id === undefined || isExportSelectedByDefault(item.status)),
+    exportBlockSelectedByDefault,
     props.notesSelectedToExport,
     props.onNotesSelectedToExportChange,
   );

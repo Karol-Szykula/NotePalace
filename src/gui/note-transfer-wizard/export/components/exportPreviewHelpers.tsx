@@ -102,11 +102,16 @@ const exportWriteActs: readonly NoteLifecycleEvent[] = [
   "FORCE_PUSH",
 ];
 
-export function isExportSelectedByDefault(
-  status: NoteLifecycleStatus,
-): boolean {
+function isExportSelectedByDefault(status: NoteLifecycleStatus): boolean {
   return exportWriteActs.includes(
     decisionActFor("export", status) as NoteLifecycleEvent,
+  );
+}
+
+export function exportBlockSelectedByDefault(item: ExportableBlock): boolean {
+  return (
+    !item.isDuplicated &&
+    (item.block.id === undefined || isExportSelectedByDefault(item.status))
   );
 }
 
@@ -270,9 +275,7 @@ export function countBlocksToRecreate(
 ): number {
   return classified.filter(
     (item) =>
-      item.block.id !== undefined &&
-      !item.isDuplicated &&
-      !isExportSelectedByDefault(item.status) &&
+      !exportBlockSelectedByDefault(item) &&
       !forcedNoteIds[item.rowKey] &&
       item.status === "vaultOnly.ankiDeleted",
   ).length;
