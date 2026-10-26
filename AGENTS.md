@@ -19,6 +19,11 @@ unless it is a strictly technical question
 - The `tests/` root holds only the suites' homes and the shared support:
   `unit/` (mirroring `src/`), `integration/`, `helpers/`, `mocks/` and
   `setup.ts`. Every unit suite lives under `tests/unit/`.
+- Never change a test that already exists without the developer's explicit
+  approval. Tests written for a feature under construction may be edited
+  while that feature is being built; once the feature is done, rewriting,
+  deleting or loosening an existing assertion is a proposal, not a fix.
+  Changing an existing test to make new code pass is never allowed.
 - Structure every test as `// given`, `// when`, `// then` sections.
 - Name all input data in `given` (`const fields = [...]`, `const file = ...`).
   Never pass literals directly into the exercised call in `when`.
