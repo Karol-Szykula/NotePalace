@@ -36,7 +36,7 @@ const tableProps = {
   forceStrategy,
   getDefaultSelected: () => true,
   getNoteId: (item: number) => item,
-  getRow: () => syncDecisionFor("import", "synced.diverged"),
+  getRow: () => syncDecisionFor("synced.diverged"),
   getRowAriaLabel: (item: number) => `Select note ${item}`,
   getRowDetails: (item: number) => ({ rationale: `Rationale ${item}` }),
   getRowTitle: (item: number) => `Note ${item}`,

@@ -59,7 +59,7 @@ function renderTable({
       forceStrategy,
       getDefaultSelected,
       getNoteId: (item) => item,
-      getRow: () => syncDecisionFor("import", "synced.diverged"),
+      getRow: () => syncDecisionFor("synced.diverged"),
       getRowAriaLabel: (item) => `Select note ${item}`,
       getRowDetails: (item) => ({ rationale: `Rationale ${item}` }),
       getRowTitle: (item) => `Note ${item}`,

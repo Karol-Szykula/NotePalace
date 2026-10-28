@@ -1,73 +1,60 @@
+/**
+ * Every action the table emits is legal in its state, and every lifecycle event
+ * the table never emits carries a written reason.
+ */
 import {
   NOTE_LIFECYCLE_EVENTS,
   NOTE_LIFECYCLE_STATUSES,
   transitionNoteLifecycle,
-  type NoteLifecycleEvent,
-  type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
-import {
-  decisionActFor,
-  isInScope,
-  SYNC_COMMANDS,
-} from "src/services/notes/decision-table";
+import { isInScope, syncDecisionFor } from "src/services/notes/decision-table";
 
-const unreachableInTheTable: Record<string, string> = {
-  "ankiOnly.neverImported SKIP":
-    "no command sends SKIP: a note the command leaves alone keeps its state without an event",
-  "ankiOnly.fileDeleted PURGE":
-    "Sync chooses PURGE at run time, when the deletion is newer than the Anki change, so no row emits it",
-  "orphaned PURGE":
-    "the purge path in Sync forgets the record outside the resolver",
+const eventsWithoutRow: Record<string, string> = {
+  FORCE_PULL:
+    "the user picks Anki in a conflict; the dialog emits it, not the table",
+  FORCE_PUSH:
+    "the user picks Obsidian in a conflict; the dialog emits it, not the table",
+  PURGE:
+    "sync forgets a record at run time, when the deletion is newer than the Anki change",
 };
 
 function emittedEvents(): Set<string> {
   const emitted = new Set<string>();
-  for (const command of SYNC_COMMANDS) {
-    for (const status of NOTE_LIFECYCLE_STATUSES) {
-      for (const act of [
-        decisionActFor(command, status),
-        decisionActFor(command, status, true),
-      ]) {
-        if (isInScope(act)) {
-          emitted.add(act);
-        }
-      }
+  for (const status of NOTE_LIFECYCLE_STATUSES) {
+    const act = syncDecisionFor(status).act;
+    if (isInScope(act)) {
+      emitted.add(act);
     }
   }
   return emitted;
 }
 
-function machineAllows(
-  status: NoteLifecycleStatus,
-  event: NoteLifecycleEvent,
-): boolean {
-  try {
-    transitionNoteLifecycle(status, event);
-    return true;
-  } catch {
-    return false;
+test("given the table when it is read then every action it emits is legal in its state", () => {
+  for (const status of NOTE_LIFECYCLE_STATUSES) {
+    // given
+    const act = syncDecisionFor(status).act;
+
+    // when, then
+    if (isInScope(act)) {
+      expect(() => transitionNoteLifecycle(status, act)).not.toThrow();
+    }
   }
-}
+});
 
-describe("machine reachability", () => {
-  test("given every state of the machine when asked then only the documented events have no row", () => {
-    const emitted = emittedEvents();
-    const unreachable: string[] = [];
-    for (const status of NOTE_LIFECYCLE_STATUSES) {
-      for (const event of NOTE_LIFECYCLE_EVENTS) {
-        if (machineAllows(status, event) && !emitted.has(event)) {
-          unreachable.push(`${status} ${event}`);
-        }
-      }
-    }
-    expect(unreachable.sort()).toEqual(
-      Object.keys(unreachableInTheTable).sort(),
-    );
-  });
+test("given the whole event set when the table is read then only the documented events have no row", () => {
+  // given
+  const emitted = emittedEvents();
 
-  test("given the documented events with no row when read then each carries a reason", () => {
-    for (const reason of Object.values(unreachableInTheTable)) {
-      expect(reason.length).toBeGreaterThan(0);
-    }
-  });
+  // when
+  const missing = NOTE_LIFECYCLE_EVENTS.filter((event) => !emitted.has(event));
+
+  // then
+  expect(missing.sort()).toEqual(Object.keys(eventsWithoutRow).sort());
+});
+
+test("given an event with no row when its reason is read then it explains who emits it", () => {
+  for (const [event, reason] of Object.entries(eventsWithoutRow)) {
+    expect(event.length).toBeGreaterThan(0);
+    expect(reason.length).toBeGreaterThan(0);
+  }
 });

@@ -13,6 +13,7 @@ describe("normalizeSettings", () => {
       ankiConnectPermission: false,
       fieldMappings: {},
       ignoredDirectories: "",
+      isImportNewNotesEnabled: true,
       noteLifecycle: {},
     });
   });

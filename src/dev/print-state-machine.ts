@@ -2,7 +2,6 @@ import { writeFileSync } from "fs";
 import { noteLifecycleMermaid } from "src/services/notes/lifecycle";
 import {
   syncDecisionTableMarkdown,
-  syncDecisionTableMarkdownCommandCentric,
   syncDecisionTableMermaid,
 } from "src/services/notes/decision-table";
 
@@ -13,8 +12,8 @@ const doc = `# Note Lifecycle State Machine & Decision Tables
 
 ## 1. State Machine Topology
 
-**Location:** \`src/services/notes/lifecycle.ts:47-79\`  
-**11 states, 13 events, ~30 transitions**
+**Location:** \`src/services/notes/lifecycle-machine.ts\`  
+**11 states, 12 events, ~28 transitions**
 
 This is the **single source of truth** for legal state transitions. The xstate machine, Mermaid diagram, and runtime validation all derive from this table.
 
@@ -22,41 +21,20 @@ This is the **single source of truth** for legal state transitions. The xstate m
 ${noteLifecycleMermaid().replace(/\(/g, "<br/>").replace(/\)/g, "")}
 \`\`\`
 
-## 2. Decision Tables — Command Policies
+## 2. Decision Table
 
 **Location:** \`src/services/notes/decision-table.ts\`  
-**1 canonical decision × 11 states, projected into 3 command tables = 33 rows**
+**11 states, one action each**
 
-This is the **second independent authority**. One canonical table per state defines what each command (import/export/sync) does in that state — which event to emit, whether force changes it, which component is responsible, and why. The three command tables are derived from it at runtime.
-
-### 1. Export Wizard (force)
-
-\`\`\`mermaid
-${syncDecisionTableMermaid("export")}
-\`\`\`
-
-### 2. Import Wizard (force)
+One table, one row per state: which event the sync emits, what kind of outcome
+that is, which component carries it, and why. A state whose \`kind\` is
+\`conflict\` is not applied: the run counts it and asks.
 
 \`\`\`mermaid
-${syncDecisionTableMermaid("import")}
+${syncDecisionTableMermaid()}
 \`\`\`
-
-### 3. Sync Command (no force)
-
-\`\`\`mermaid
-${syncDecisionTableMermaid("sync")}
-\`\`\`
-
-#### Decision Table (Markdown) — State-Centric (Transposed)
 
 ${syncDecisionTableMarkdown()}
-
-<details>
-<summary>Command-Centric Tables (per command)</summary>
-
-${syncDecisionTableMarkdownCommandCentric()}
-
-</details>
 
 ---
 

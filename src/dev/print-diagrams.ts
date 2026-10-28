@@ -15,9 +15,7 @@ const mmdcBinary = join("node_modules", ".bin", "mmdc");
 
 const expectedDiagrams: Diagram[] = [
   { heading: "State Machine Topology", output: "state-machine-topology.svg" },
-  { heading: "Export Wizard", output: "decision-table-export.svg" },
-  { heading: "Import Wizard", output: "decision-table-import.svg" },
-  { heading: "Sync Command", output: "decision-table-sync.svg" },
+  { heading: "Decision Table", output: "decision-table.svg" },
 ];
 
 function isHeading(line: string): boolean {

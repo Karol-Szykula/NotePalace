@@ -82,9 +82,11 @@ A live run returns a `SyncReport`:
   "decks": [
     {
       "awaitingImport": 1,
+      "conflicts": 0,
       "deckName": "Languages",
       "missing": 0,
       "pushed": 0,
+      "skippedImport": 0,
       "skippedUnmapped": 0,
       "upToDate": 2
     }

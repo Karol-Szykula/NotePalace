@@ -4,5 +4,6 @@ export const defaultSettings = (): ISettings => ({
   ankiConnectPermission: false,
   fieldMappings: {},
   ignoredDirectories: "",
+  isImportNewNotesEnabled: true,
   noteLifecycle: {},
 });

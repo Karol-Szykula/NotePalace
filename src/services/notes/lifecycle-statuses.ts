@@ -21,7 +21,6 @@ export const NOTE_LIFECYCLE_EVENTS = [
   "PUSH",
   "FORCE_PULL",
   "FORCE_PUSH",
-  "RESOLVE_NEWEST",
   "ENROLL",
   "RESURRECT",
   "DELETE_FILE",
