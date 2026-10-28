@@ -1,15 +1,15 @@
 /**
  * @jest-environment jsdom
  *
- * The transfer command surface keeps global deck actions separate from the
- * current-note actions, which are available only while editing Markdown.
+ * The sync command surface exposes one global action and one current-note
+ * action, the latter available only while editing Markdown.
  */
 import "obsidian-test-mocks/jest-setup";
 import type { App, Command } from "obsidian";
 import { App as ObsidianApp } from "obsidian-test-mocks/obsidian";
 import { t } from "src/i18n";
 import { Anki } from "src/services/anki/anki";
-import { registerTransferCommands } from "src/gui/note-transfer-wizard/commands";
+import { registerSyncCommands } from "src/gui/note-transfer-wizard/commands";
 import { createSettings } from "../../../helpers/settings";
 
 function fakeHost() {
@@ -30,20 +30,16 @@ function fakeHost() {
   };
 }
 
-test("given a plugin host when transfer commands register then exposes global and current-note ids", () => {
+test("given a plugin host when sync commands register then exposes the global and current-note ids", () => {
   // given
   const { host, commands } = fakeHost();
   const expectedCommands = [
-    ["import-deck-from-anki", t("commandNames.importDeck")],
-    ["export-deck-to-anki", t("commandNames.exportDeck")],
     ["sync-with-anki", t("commandNames.sync")],
-    ["import-note-from-anki", t("commandNames.importNote")],
-    ["export-note-to-anki", t("commandNames.exportNote")],
     ["sync-note-with-anki", t("commandNames.syncNote")],
   ];
 
   // when
-  registerTransferCommands(host);
+  registerSyncCommands(host);
 
   // then
   expect(commands.map((command) => [command.id, command.name])).toEqual(
@@ -54,7 +50,7 @@ test("given a plugin host when transfer commands register then exposes global an
 test("given no active Markdown file when a current-note command checks availability then it is hidden", () => {
   // given
   const { host, commands } = fakeHost();
-  registerTransferCommands(host);
+  registerSyncCommands(host);
   const command = commands.find(
     (candidate) => candidate.id === "sync-note-with-anki",
   );

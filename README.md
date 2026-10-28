@@ -34,8 +34,6 @@ NotePalace registers these commands with the [Obsidian CLI](https://help.obsidia
 
 | Command | What it does |
 |---|---|
-| `notepalace:import deck=<name>` | Imports an Anki deck, or previews it with `dry-run` |
-| `notepalace:export deck=<name>` / `path=<folder>` | Exports a deck or folder to Anki |
 | `notepalace:sync` | Syncs the tracked decks, or previews with `dry-run` |
 | `notepalace:status` | Reports ledger lifecycle counts and tracked decks |
 | `notepalace:decks` | Lists the decks Anki knows |

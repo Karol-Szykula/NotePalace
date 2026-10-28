@@ -7,14 +7,6 @@ import {
   decksCliFlags,
 } from "src/services/commands/decks/cli";
 import {
-  createExportCliHandler,
-  exportCliFlags,
-} from "src/services/commands/export/cli";
-import {
-  createImportCliHandler,
-  importCliFlags,
-} from "src/services/commands/import/cli";
-import {
   createStatusCliHandler,
   statusCliFlags,
 } from "src/services/commands/status/cli";
@@ -53,18 +45,6 @@ function commandDeps(host: CliCommandHost): CommandDeps {
 
 export function registerCliCommands(host: CliCommandHost): void {
   const deps = commandDeps(host);
-  host.registerCliHandler(
-    "notepalace:import",
-    t("cli.import.description"),
-    importCliFlags(),
-    createImportCliHandler(deps),
-  );
-  host.registerCliHandler(
-    "notepalace:export",
-    t("cli.export.description"),
-    exportCliFlags(),
-    createExportCliHandler(deps),
-  );
   host.registerCliHandler(
     "notepalace:sync",
     t("cli.sync.description"),
