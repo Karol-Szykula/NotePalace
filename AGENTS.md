@@ -24,6 +24,12 @@ unless it is a strictly technical question
   while that feature is being built; once the feature is done, rewriting,
   deleting or loosening an existing assertion is a proposal, not a fix.
   Changing an existing test to make new code pass is never allowed.
+- Work against the tests that do not change: they are the specification of the
+  behaviour that stays. Run the suite while implementing and shape the code to
+  fit them.
+- A test whose behaviour really changed is a candidate for editing, and you ask
+  when you need it, not at the end of the work: name the test, say why it
+  disagrees, one at a time - never a blanket approval for a whole file.
 - Structure every test as `// given`, `// when`, `// then` sections.
 - Name all input data in `given` (`const fields = [...]`, `const file = ...`).
   Never pass literals directly into the exercised call in `when`.
