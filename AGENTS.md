@@ -145,4 +145,7 @@ unless it is a strictly technical question
 - Never close an issue without an explicit command, not even after its merge
   request lands.
 - Never add an issue or merge request comment without an explicit command.
+- Never rewrite an issue or merge request description on your own initiative,
+  even when it is stale or factually wrong: say what is stale and wait for the
+  command. A description is the reporter's record, not a cache to refresh.
 

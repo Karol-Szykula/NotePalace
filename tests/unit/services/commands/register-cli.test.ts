@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  *
  * CLI registration exposes the whole terminal command surface in one place:
- * import, export, sync, status and decks.
+ * sync, status and decks.
  */
 import "obsidian-test-mocks/jest-setup";
 import type { CliFlags, CliHandler } from "obsidian";
@@ -37,12 +37,10 @@ function fakeHost() {
   };
 }
 
-test("given a plugin host when CLI commands register then exposes the five command names", () => {
+test("given a plugin host when CLI commands register then exposes the three command names", () => {
   // given
   const { host, registrations } = fakeHost();
   const expectedCommands = [
-    "notepalace:import",
-    "notepalace:export",
     "notepalace:sync",
     "notepalace:status",
     "notepalace:decks",
@@ -59,13 +57,7 @@ test("given a plugin host when CLI commands register then exposes the five comma
 test("given registered CLI commands when their flags are read then every flag reaches help", () => {
   // given
   const { host, registrations } = fakeHost();
-  const expectedFlags = [
-    ["deck", "dry-run", "force", "format"],
-    ["deck", "dry-run", "force", "format", "path"],
-    ["dry-run", "format"],
-    ["format"],
-    ["format"],
-  ];
+  const expectedFlags = [["dry-run", "format"], ["format"], ["format"]];
   // when
   registerCliCommands(host);
 

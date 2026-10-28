@@ -14,7 +14,7 @@ import {
 import { createNoteFormHandler } from "src/gui/note-form/processor";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
-import { registerTransferCommands } from "src/gui/note-transfer-wizard/commands";
+import { registerSyncCommands } from "src/gui/note-transfer-wizard/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import {
   forgetRecordsWithoutFiles,
@@ -35,7 +35,7 @@ export default class NotePalace extends Plugin {
 
     this.registerNoteFormRendering();
     this.registerDeletionTracking();
-    registerTransferCommands(this);
+    registerSyncCommands(this);
     this.registerPurgeLedgerCommand();
     registerCliCommands(this);
     registerNoteFormCommands(this);

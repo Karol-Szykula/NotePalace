@@ -8,18 +8,9 @@ import type { Anki } from "src/services/anki/anki";
 import { logger } from "src/services/logger";
 import { executeSync, formatSyncReport } from "src/services/commands/sync";
 import { syncNote } from "src/services/commands/sync/note";
-import { existingDeckName } from "src/services/vault/paths";
-import { NotesExportModal } from "src/gui/note-transfer-wizard/export/notes-export-modal";
-import { NotesImportModal } from "src/gui/note-transfer-wizard/import/notes-import-modal";
-import {
-  activeNoteScope,
-  globalScope,
-  scopedScope,
-  unavailableScope,
-  type WizardScope,
-} from "src/gui/note-transfer-wizard/shared/utils/active-note-scope";
+import { activeNoteScope } from "src/gui/note-transfer-wizard/shared/utils/active-note-scope";
 
-interface TransferCommandHost {
+interface SyncCommandHost {
   addCommand(command: Command): Command;
   anki: Anki;
   app: App;
@@ -32,14 +23,12 @@ interface NoteSyncTarget {
   noteId: number | undefined;
 }
 
-function activeMarkdownFile(host: TransferCommandHost): TFile | null {
+function activeMarkdownFile(host: SyncCommandHost): TFile | null {
   const file = host.app.workspace.getActiveFile();
   return file instanceof TFile && file.extension === "md" ? file : null;
 }
 
-async function ensureAnkiReachable(
-  host: TransferCommandHost,
-): Promise<boolean> {
+async function ensureAnkiReachable(host: SyncCommandHost): Promise<boolean> {
   try {
     await host.anki.ping();
     return true;
@@ -61,77 +50,7 @@ async function withScopeFallback<T>(
   }
 }
 
-async function importScope(host: TransferCommandHost): Promise<WizardScope> {
-  return withScopeFallback(async () => {
-    const scope = await activeNoteScope(host.app);
-    if (scope === null) {
-      return unavailableScope();
-    }
-    const deckName = existingDeckName(
-      await host.anki.getDeckNames(),
-      scope.deckName,
-    );
-    return deckName === null
-      ? unavailableScope()
-      : scopedScope(deckName, scope);
-  }, unavailableScope());
-}
-
-async function exportScope(host: TransferCommandHost): Promise<WizardScope> {
-  return withScopeFallback(async () => {
-    const scope = await activeNoteScope(
-      host.app,
-      host.settings.ignoredDirectories,
-    );
-    return scope === null
-      ? unavailableScope()
-      : scopedScope(scope.deckName, scope);
-  }, unavailableScope());
-}
-
-async function openImportWizard(
-  host: TransferCommandHost,
-  scope: WizardScope,
-): Promise<void> {
-  if (!(await ensureAnkiReachable(host))) {
-    return;
-  }
-  new NotesImportModal(
-    host.app,
-    host.settings,
-    () => host.saveData(host.settings),
-    scope,
-  )
-    .setTitle(t("commandNames.importDeck"))
-    .open();
-}
-
-async function openExportWizard(
-  host: TransferCommandHost,
-  scope: WizardScope,
-): Promise<void> {
-  if (!(await ensureAnkiReachable(host))) {
-    return;
-  }
-  new NotesExportModal(
-    host.app,
-    host.settings,
-    () => host.saveData(host.settings),
-    scope,
-  )
-    .setTitle(t("commandNames.exportDeck"))
-    .open();
-}
-
-async function openScopedImport(host: TransferCommandHost): Promise<void> {
-  await openImportWizard(host, await importScope(host));
-}
-
-async function openScopedExport(host: TransferCommandHost): Promise<void> {
-  await openExportWizard(host, await exportScope(host));
-}
-
-async function runSync(host: TransferCommandHost): Promise<void> {
+async function runSync(host: SyncCommandHost): Promise<void> {
   if (!(await ensureAnkiReachable(host))) {
     return;
   }
@@ -174,7 +93,7 @@ function noticeForNoteSync(result: Awaited<ReturnType<typeof syncNote>>): void {
 }
 
 function resolveNoteSyncTarget(
-  host: TransferCommandHost,
+  host: SyncCommandHost,
 ): Promise<NoteSyncTarget | null> {
   return withScopeFallback(async () => {
     const scope = await activeNoteScope(
@@ -190,7 +109,7 @@ function resolveNoteSyncTarget(
 }
 
 async function applyNoteSync(
-  host: TransferCommandHost,
+  host: SyncCommandHost,
   target: NoteSyncTarget,
 ): Promise<void> {
   const result = await syncNote({
@@ -206,7 +125,7 @@ async function applyNoteSync(
   noticeForNoteSync(result);
 }
 
-async function runNoteSync(host: TransferCommandHost): Promise<void> {
+async function runNoteSync(host: SyncCommandHost): Promise<void> {
   const target = await resolveNoteSyncTarget(host);
   if (target === null) {
     new Notice(t("notice.syncNoteUnavailable"), noticeTimeout);
@@ -226,7 +145,7 @@ async function runNoteSync(host: TransferCommandHost): Promise<void> {
 }
 
 function noteCommand(
-  host: TransferCommandHost,
+  host: SyncCommandHost,
   id: string,
   name: string,
   run: () => Promise<void>,
@@ -248,21 +167,7 @@ function noteCommand(
   });
 }
 
-export function registerTransferCommands(host: TransferCommandHost): void {
-  host.addCommand({
-    id: "import-deck-from-anki",
-    name: t("commandNames.importDeck"),
-    callback: () => {
-      void openImportWizard(host, globalScope());
-    },
-  });
-  host.addCommand({
-    id: "export-deck-to-anki",
-    name: t("commandNames.exportDeck"),
-    callback: () => {
-      void openExportWizard(host, globalScope());
-    },
-  });
+export function registerSyncCommands(host: SyncCommandHost): void {
   host.addCommand({
     id: "sync-with-anki",
     name: t("commandNames.sync"),
@@ -270,12 +175,6 @@ export function registerTransferCommands(host: TransferCommandHost): void {
       void runSync(host);
     },
   });
-  noteCommand(host, "import-note-from-anki", t("commandNames.importNote"), () =>
-    openScopedImport(host),
-  );
-  noteCommand(host, "export-note-to-anki", t("commandNames.exportNote"), () =>
-    openScopedExport(host),
-  );
   noteCommand(host, "sync-note-with-anki", t("commandNames.syncNote"), () =>
     runNoteSync(host),
   );
