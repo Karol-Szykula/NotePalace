@@ -9,8 +9,9 @@ flowchart LR
     gui["gui"]
     gui_components["gui/components"]
     gui_dev["gui/dev"]
+    gui_field_mapping["gui/field-mapping"]
     gui_note_form["gui/note-form"]
-    gui_note_transfer_wizard["gui/note-transfer-wizard"]
+    gui_shared["gui/shared"]
   end
   subgraph services_area["services"]
     services["services"]
@@ -24,7 +25,6 @@ flowchart LR
   entities["entities"]
   i18n["i18n"]
   utils_ts["utils.ts"]
-  conf --> entities
   conf --> services_notes
   dev --> conf
   dev --> gui_dev
@@ -40,26 +40,25 @@ flowchart LR
   gui_dev --> gui
   gui_dev --> gui_components
   gui_dev --> i18n
+  gui_field_mapping --> entities
+  gui_field_mapping --> gui
+  gui_field_mapping --> gui_shared
+  gui_field_mapping --> i18n
+  gui_field_mapping --> services_anki
+  gui_field_mapping --> services_notes
   gui_note_form --> conf
   gui_note_form --> entities
   gui_note_form --> gui
   gui_note_form --> i18n
   gui_note_form --> services
   gui_note_form --> services_notes
-  gui_note_transfer_wizard --> conf
-  gui_note_transfer_wizard --> entities
-  gui_note_transfer_wizard --> gui
-  gui_note_transfer_wizard --> gui_components
-  gui_note_transfer_wizard --> i18n
-  gui_note_transfer_wizard --> services
-  gui_note_transfer_wizard --> services_anki
-  gui_note_transfer_wizard --> services_commands
-  gui_note_transfer_wizard --> services_notes
-  gui_note_transfer_wizard --> services_vault
+  gui_shared --> gui
+  gui_shared --> gui_components
+  gui_shared --> i18n
+  gui_shared --> services_notes
   services_anki --> conf
   services_anki --> entities
   services_anki --> services
-  services_anki --> services_vault
   services_commands --> conf
   services_commands --> entities
   services_commands --> i18n
@@ -73,7 +72,6 @@ flowchart LR
   services_notes --> i18n
   services_notes --> services
   services_notes --> services_anki
-  services_notes --> services_vault
   services_notes --> utils_ts
   services_vault --> conf
   services_vault --> i18n

@@ -6,12 +6,8 @@ export {
   transitionNoteLifecycle,
 } from "./lifecycle-machine";
 export { noteLifecycleMermaid } from "./lifecycle-mermaid";
+export { notePreviewStatusFor } from "./lifecycle-preview";
 export {
-  notePreviewStatusFor,
-  type NotePreviewStatus,
-} from "./lifecycle-preview";
-export {
-  recordImportedHashes,
   syncedCleanRecord,
   type NoteLifecycleRecord,
 } from "./lifecycle-records";

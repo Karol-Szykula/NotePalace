@@ -81,10 +81,10 @@ A live run returns a `SyncReport`:
 {
   "decks": [
     {
+      "awaitingImport": 1,
       "deckName": "Languages",
       "missing": 0,
       "pushed": 0,
-      "refreshed": 1,
       "skippedUnmapped": 0,
       "upToDate": 2
     }
@@ -109,8 +109,7 @@ removed.
 A `dry-run` returns the sync plan instead. Its top-level fields are:
 
 - `blockIdFills`: `{ path, preview, assignments: { hash, noteId }[] }[]`
-- `decks`: planned deck entries with `snapshot`, `report`, `importRequest` and
-  `pushes`
+- `decks`: planned deck entries with `snapshot`, `report` and `pushes`
 - `deletions`: `{ noteId, path }[]`
 - `enrollments`: `{ noteId, record }[]`
 - `forgets`: `number[]`

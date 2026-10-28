@@ -5,7 +5,6 @@ import { logger } from "src/services/logger";
 
 const defaultFormat = "text";
 export const dryRunFlag = "dry-run";
-export const forceFlag = "force";
 export const formatFlag = "format";
 const jsonIndent = 2;
 
@@ -62,10 +61,6 @@ export function requestedFormat(
 
 export function isDryRun(params: CliData): boolean {
   return params[dryRunFlag] === "true";
-}
-
-export function isForce(params: CliData): boolean {
-  return params[forceFlag] === "true";
 }
 
 function mapAwareReplacer(_key: string, item: unknown): unknown {
