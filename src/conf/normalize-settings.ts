@@ -22,6 +22,10 @@ export function normalizeSettings(stored: unknown): ISettings {
       typeof stored["ignoredDirectories"] === "string"
         ? stored["ignoredDirectories"]
         : defaultSettings().ignoredDirectories,
+    isImportNewNotesEnabled:
+      typeof stored["isImportNewNotesEnabled"] === "boolean"
+        ? stored["isImportNewNotesEnabled"]
+        : defaultSettings().isImportNewNotesEnabled,
     noteLifecycle: normalizedRecord(stored["noteLifecycle"]),
   };
 }

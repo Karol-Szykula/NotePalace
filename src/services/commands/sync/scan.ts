@@ -5,16 +5,10 @@ import {
   resolveDeletedFile,
   syncedCleanRecord,
   transitionNoteLifecycle,
-  type NoteLifecycleEvent,
   type NoteLifecycleRecord,
 } from "src/services/notes/lifecycle";
-import { syncActFor } from "src/services/notes/decision-table";
-import {
-  buildPushedNote,
-  newestSide,
-  type PushedNote,
-  type SyncSide,
-} from "src/services/commands/push";
+import { syncActFor, syncDecisionFor } from "src/services/notes/decision-table";
+import { buildPushedNote, type PushedNote } from "src/services/commands/push";
 import { deckForPath } from "src/services/vault/vault";
 import { resolveDeckName } from "src/services/vault/paths";
 import { syncedContentHash } from "src/services/notes/content-hash";
@@ -30,20 +24,12 @@ export interface SyncContext extends SyncScope {
   pushes: PushedNote[];
 }
 
-export type PresentStep = "awaitingImport" | "push" | "upToDate";
+export type PresentStep =
+  "awaitingImport" | "conflict" | "importDisabled" | "push" | "upToDate";
 
 export interface PlannedEnrollment {
   noteId: number;
   record: NoteLifecycleRecord;
-}
-
-function isVaultNewer(
-  note: AnkiNoteInfo,
-  file: TFile,
-  act: NoteLifecycleEvent,
-): boolean {
-  const winner: SyncSide = newestSide(note, file);
-  return act === "RESOLVE_NEWEST" && winner === "vault";
 }
 
 export async function enrollmentFor(
@@ -64,14 +50,6 @@ export function decideMissingFile(
   record: NoteLifecycleRecord | undefined,
 ): "RESURRECT" | "PURGE" {
   return resolveDeletedFile(note.mod, record?.deletedAt);
-}
-
-function shouldPush(
-  note: AnkiNoteInfo,
-  file: TFile,
-  act: NoteLifecycleEvent,
-): boolean {
-  return act === "PUSH" || isVaultNewer(note, file, act);
 }
 
 async function pushStep(
@@ -109,16 +87,28 @@ export async function stepForPresentNote(
   if (status === "synced.clean") {
     return "upToDate";
   }
+  const row = syncDecisionFor(status);
   const act = syncActFor(status);
   transitionNoteLifecycle(status, act);
-  return shouldPush(note, file, act)
-    ? pushStep(context, note, block, file, pack)
-    : "awaitingImport";
+  if (row.kind === "conflict") {
+    return "conflict";
+  }
+  if (act === "PUSH") {
+    return pushStep(context, note, block, file, pack);
+  }
+  if (act === "IMPORT" && !context.settings.isImportNewNotesEnabled) {
+    return "importDisabled";
+  }
+  return "awaitingImport";
 }
 
 export function collectStep(counts: SyncDeckReport, step: PresentStep): void {
   if (step === "upToDate") {
     counts.upToDate += 1;
+  } else if (step === "conflict") {
+    counts.conflicts += 1;
+  } else if (step === "importDisabled") {
+    counts.skippedImport += 1;
   } else if (step === "awaitingImport") {
     counts.awaitingImport += 1;
   }

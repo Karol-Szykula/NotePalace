@@ -28,12 +28,11 @@ export const lifecycleTransitions: TransitionTable = {
   "synced.vaultNewer": {
     PUSH: "synced.clean",
     FORCE_PULL: "synced.clean",
-    RESOLVE_NEWEST: "synced.clean",
   },
   "synced.diverged": {
     FORCE_PULL: "synced.clean",
     FORCE_PUSH: "synced.clean",
-    RESOLVE_NEWEST: "synced.clean",
+    SKIP: "synced.diverged",
   },
   "linked.unenrolled": { ENROLL: "synced.clean" },
   "vaultOnly.unexported": { EXPORT: "synced.clean" },

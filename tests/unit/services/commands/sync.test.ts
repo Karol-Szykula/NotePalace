@@ -16,6 +16,11 @@ import {
   type SyncReport,
 } from "src/services/commands/sync";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
+import { collectStep, type PresentStep } from "src/services/commands/sync/scan";
+import {
+  emptyDeckReport,
+  type SyncDeckReport,
+} from "src/services/commands/sync/report";
 import { createSettings } from "../../../helpers/settings";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { required } from "../../../helpers/required";
@@ -360,7 +365,7 @@ describe("executeSync", () => {
     );
   });
 
-  test("given a diverged note edited last in Anki when executed then leaves it for an import", async () => {
+  test("given a diverged note edited last in Anki when executed then it is counted as a conflict", async () => {
     // given
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
@@ -380,12 +385,12 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ pushed: 0, awaitingImport: 1 });
+    expect(report.decks[0]).toMatchObject({ conflicts: 1, pushed: 0 });
     const reread = await readPath(vault, "Languages/Q-101.md");
     expect(reread).toContain('"front": "Mine"');
   });
 
-  test("given a diverged note edited last in the vault when executed then pushes it", async () => {
+  test("given a diverged note edited last in the vault when executed then it is counted as a conflict", async () => {
     // given
     const before = `${formBlock("Mine", "A", 101)}\n`;
     const vault = vaultWith({ "Languages/Q-101.md": before });
@@ -403,12 +408,12 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ pushed: 1, awaitingImport: 0 });
+    expect(report.decks[0]).toMatchObject({ conflicts: 1, pushed: 0 });
     const reread = await readPath(vault, "Languages/Q-101.md");
     expect(reread).toBe(before);
   });
 
-  test("given a note edited in both sides in the same second when executed then Obsidian wins", async () => {
+  test("given a note edited in both sides in the same second when executed then it is counted as a conflict", async () => {
     // given
     const before = `${formBlock("Mine", "A", 101)}\n`;
     const vault = vaultWith({ "Languages/Q-101.md": before });
@@ -431,7 +436,7 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ pushed: 1, awaitingImport: 0 });
+    expect(report.decks[0]).toMatchObject({ conflicts: 1, pushed: 0 });
     const reread = await readPath(vault, "Languages/Q-101.md");
     expect(reread).toBe(before);
   });
@@ -823,6 +828,30 @@ describe("executeSync", () => {
   });
 });
 
+describe("collectStep", () => {
+  const steps: ReadonlyArray<[PresentStep, keyof SyncDeckReport]> = [
+    ["upToDate", "upToDate"],
+    ["conflict", "conflicts"],
+    ["importDisabled", "skippedImport"],
+    ["awaitingImport", "awaitingImport"],
+  ];
+
+  test.each(steps)(
+    "given the step %s when collected then it lands in %s",
+    (step, counter) => {
+      // given
+      const counts = emptyDeckReport("Languages");
+
+      // when
+      collectStep(counts, step);
+
+      // then
+      expect(counts[counter]).toBe(1);
+      expect(counts.pushed).toBe(0);
+    },
+  );
+});
+
 describe("formatSyncReport", () => {
   test("given a report when formatted then summarizes totals and decks", async () => {
     // given
@@ -830,9 +859,11 @@ describe("formatSyncReport", () => {
       decks: [
         {
           awaitingImport: 3,
+          conflicts: 0,
           deckName: "Languages",
           missing: 1,
           pushed: 2,
+          skippedImport: 0,
           skippedUnmapped: 0,
           upToDate: 4,
         },
@@ -853,12 +884,14 @@ describe("formatSyncReport", () => {
     expect(text).toContain(
       t("sync.summary", {
         awaitingImport: 3,
+        conflicts: 0,
         pushed: 2,
         upToDate: 4,
         missing: 1,
         deleted: 5,
         purgedRecords: 6,
         enrolled: 7,
+        skippedImport: 0,
         skippedUnmapped: 0,
       }),
     );

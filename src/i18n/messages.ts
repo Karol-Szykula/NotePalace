@@ -39,7 +39,7 @@ const en = {
     importing: "Importing\u2026",
     importingProgress: "Importing\u2026 {processed}/{total}",
     purgeLedger:
-      "Ledger: forgot {forgotten} records (the import wizard will offer the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{invalid}{unreadable}.",
+      "Ledger: forgot {forgotten} records (a later sync offers the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{invalid}{unreadable}.",
     purgeOutOfScope: ", {count} in ignored folders",
     purgeUnreadable: ", {count} unreadable",
   },
@@ -47,7 +47,7 @@ const en = {
     ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
     syncFailed: "Sync failed: {error}",
     syncNoteNotLinked:
-      "Sync current note: this block has no tracked Anki note. Export or import it first.",
+      "Sync current note: this block has no tracked Anki note. Run a sync first.",
     syncNoteUnavailable:
       "Sync current note: open a note with a note-form block first.",
     syncNoteUntracked:
@@ -209,23 +209,16 @@ const en = {
   },
   banners: {
     diverged:
-      "Edited in both Anki and Obsidian \u2014 the newest version wins on sync.",
+      "Edited in both Anki and Obsidian \u2014 the next sync will ask which side wins.",
     ankiDeleted:
       "Deleted in Anki \u2014 sync will remove this note from the vault.",
   },
   decision: {
     ankiOnly: {
       neverImported: {
-        export: { rationale: "Anki only: the import wizard brings it in." },
-        import: { rationale: "Anki only: creates the file." },
         sync: { rationale: "Untracked Anki note: counted as needing import." },
       },
       fileDeleted: {
-        export: { rationale: "File gone: Sync decides, nothing to push." },
-        import: {
-          rationale: "File gone: Sync decides, forcing re-creates it.",
-          forcedOutcome: "re-creates the file you deleted.",
-        },
         sync: {
           rationale:
             "No file: Sync resurrects it when Anki changed after the deletion, otherwise forgets it.",
@@ -234,89 +227,41 @@ const en = {
     },
     linked: {
       unenrolled: {
-        export: {
-          rationale: "Has an id but no record: enrols it, writes nothing.",
+        sync: {
+          rationale: "Has an id but no record: enrolled without writing.",
         },
-        import: {
-          rationale:
-            "Has an id but no record: enrols it, rewrites the same file.",
-        },
-        sync: { rationale: "Enrolling is the wizards' job." },
       },
     },
     synced: {
       clean: {
-        export: { rationale: "Both sides match: nothing to write." },
-        import: {
-          rationale: "Both sides match: rewrites nothing.",
-          forcedOutcome: "rewrites the same content.",
-        },
         sync: { rationale: "Both sides match: nothing to do." },
       },
       ankiNewer: {
-        export: {
-          rationale: "Newer in Anki: skipped, use Sync.",
-          forcedOutcome: "overwrites Anki.",
-        },
-        import: { rationale: "Newer in Anki: overwrites your file." },
         sync: { rationale: "Newer in Anki: refreshes the vault file." },
       },
       vaultNewer: {
-        export: { rationale: "Newer in Obsidian: pushes to Anki." },
-        import: {
-          rationale: "Newer in Obsidian: skipped, use Sync.",
-          forcedOutcome: "overwrites your newer edits.",
-        },
         sync: { rationale: "Newer in Obsidian: pushes to Anki." },
       },
       diverged: {
-        export: {
-          rationale: "Edited in both: skipped, use Sync.",
-          forcedOutcome: "overwrites Anki.",
-        },
-        import: {
-          rationale: "Edited in both: newest wins on Sync.",
-          forcedOutcome: "overwrites your newer edits.",
-        },
-        sync: { rationale: "Edited in both: the newer side wins." },
+        sync: { rationale: "Edited in both: a sync asks which side wins." },
       },
     },
     vaultOnly: {
       unexported: {
-        export: {
-          rationale: "Vault only: creates the Anki note, writes the id back.",
-        },
-        import: { rationale: "Vault only: the export wizard creates it." },
-        sync: { rationale: "Vault only: the export wizard creates it." },
+        sync: { rationale: "Vault only: a sync creates the Anki note." },
       },
       unenrolled: {
-        export: {
-          rationale: "Has an id but no record: enrols it, writes nothing.",
+        sync: {
+          rationale: "Has an id but no record: enrolled without writing.",
         },
-        import: {
-          rationale:
-            "Has an id but no record: enrols it, rewrites the same file.",
-        },
-        sync: { rationale: "Enrolling is the wizards' job." },
       },
       ankiDeleted: {
-        export: {
-          rationale: "Gone from Anki: Sync applies the deletion.",
-          forcedOutcome: "re-creates it in Anki.",
-        },
-        import: { rationale: "Gone from Anki: Sync deletes the file." },
         sync: {
           rationale: "Gone from Anki: Sync removes the block from the vault.",
         },
       },
     },
     orphaned: {
-      export: {
-        rationale: "Only a stale record left: Purge ledger forgets it.",
-      },
-      import: {
-        rationale: "Only a stale record left: Purge ledger forgets it.",
-      },
       sync: {
         rationale: "Only a stale record left: Purge ledger forgets it.",
       },
@@ -347,14 +292,14 @@ const en = {
   },
   sync: {
     deckLine:
-      "{deck}: {pushed} pushed, {upToDate} up to date, {missing} missing, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
+      "{deck}: {pushed} pushed, {upToDate} up to date, {missing} missing, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
     planFills: {
       one: "1 block id would be filled",
       other: "{count} block ids would be filled",
     },
     planTitle: "Sync plan (dry run)",
     summary:
-      "Sync: {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
+      "Sync: {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
   },
   cli: {
     error: {

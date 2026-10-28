@@ -7,9 +7,11 @@ import type {
 
 export interface SyncDeckReport {
   awaitingImport: number;
+  conflicts: number;
   deckName: string;
   missing: number;
   pushed: number;
+  skippedImport: number;
   skippedUnmapped: number;
   upToDate: number;
 }
@@ -28,9 +30,11 @@ export interface SyncReport {
 export function emptyDeckReport(deckName: string): SyncDeckReport {
   return {
     awaitingImport: 0,
+    conflicts: 0,
     deckName,
     missing: 0,
     pushed: 0,
+    skippedImport: 0,
     skippedUnmapped: 0,
     upToDate: 0,
   };
@@ -38,8 +42,10 @@ export function emptyDeckReport(deckName: string): SyncDeckReport {
 
 interface SyncTotals {
   awaitingImport: number;
+  conflicts: number;
   missing: number;
   pushed: number;
+  skippedImport: number;
   skippedUnmapped: number;
   upToDate: number;
 }
@@ -47,13 +53,17 @@ interface SyncTotals {
 function syncTotals(report: SyncReport): SyncTotals {
   const totals: SyncTotals = {
     awaitingImport: 0,
+    conflicts: 0,
     missing: 0,
     pushed: 0,
+    skippedImport: 0,
     skippedUnmapped: 0,
     upToDate: 0,
   };
   for (const deck of report.decks) {
     totals.awaitingImport += deck.awaitingImport;
+    totals.conflicts += deck.conflicts;
+    totals.skippedImport += deck.skippedImport;
     totals.pushed += deck.pushed;
     totals.upToDate += deck.upToDate;
     totals.missing += deck.missing;
@@ -65,9 +75,11 @@ function syncTotals(report: SyncReport): SyncTotals {
 function deckLine(deck: SyncDeckReport): string {
   return t("sync.deckLine", {
     awaitingImport: deck.awaitingImport,
+    conflicts: deck.conflicts,
     deck: deck.deckName,
     missing: deck.missing,
     pushed: deck.pushed,
+    skippedImport: deck.skippedImport,
     skippedUnmapped: deck.skippedUnmapped,
     upToDate: deck.upToDate,
   });
