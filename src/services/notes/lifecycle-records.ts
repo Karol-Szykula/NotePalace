@@ -24,19 +24,3 @@ export function syncedCleanRecord(
     v: noteLifecycleRecordVersion,
   };
 }
-
-export function recordImportedHashes(
-  records: Record<number, NoteLifecycleRecord>,
-  syncedNotes: Record<number, number>,
-  syncedHashes: Record<number, string>,
-  updatedAt: number,
-): void {
-  for (const [id, lastMod] of Object.entries(syncedNotes)) {
-    const noteId = Number(id);
-    records[noteId] = syncedCleanRecord(
-      lastMod,
-      syncedHashes[noteId] ?? "",
-      updatedAt,
-    );
-  }
-}

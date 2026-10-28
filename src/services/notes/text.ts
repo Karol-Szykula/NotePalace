@@ -1,5 +1,4 @@
 import * as showdown from "showdown";
-import { mediaFilenamesIn } from "src/services/vault/media";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { FieldMapping, FieldTarget } from "src/entities/field-mapping";
 
@@ -75,12 +74,6 @@ export function normalizeNoteText(input: string): string {
   return stripMarkdown(stripHtml(input))
     .replace(whitespaceRunPattern, " ")
     .trim();
-}
-
-export function noteMediaFilenames(note: AnkiNoteInfo): string[] {
-  return mediaFilenamesIn(
-    Object.values(note.fields).map((field) => field.value),
-  );
 }
 
 const blockTagPattern =

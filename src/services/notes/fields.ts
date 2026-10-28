@@ -68,7 +68,7 @@ function mergeNoteFields(model: DeckModel, note: AnkiNoteInfo) {
   }
 }
 
-export function deckModelsFor(notes: AnkiNoteInfo[]): DeckModel[] {
+function deckModelsFor(notes: AnkiNoteInfo[]): DeckModel[] {
   const models = new Map<string, DeckModel>();
   for (const note of notes) {
     const modelName = note.modelName ?? "Unknown";

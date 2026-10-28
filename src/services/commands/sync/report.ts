@@ -6,10 +6,10 @@ import type {
 } from "src/services/vault/vault";
 
 export interface SyncDeckReport {
+  awaitingImport: number;
   deckName: string;
   missing: number;
   pushed: number;
-  refreshed: number;
   skippedUnmapped: number;
   upToDate: number;
 }
@@ -27,33 +27,33 @@ export interface SyncReport {
 
 export function emptyDeckReport(deckName: string): SyncDeckReport {
   return {
+    awaitingImport: 0,
     deckName,
     missing: 0,
     pushed: 0,
-    refreshed: 0,
     skippedUnmapped: 0,
     upToDate: 0,
   };
 }
 
 interface SyncTotals {
+  awaitingImport: number;
   missing: number;
   pushed: number;
-  refreshed: number;
   skippedUnmapped: number;
   upToDate: number;
 }
 
 function syncTotals(report: SyncReport): SyncTotals {
   const totals: SyncTotals = {
+    awaitingImport: 0,
     missing: 0,
     pushed: 0,
-    refreshed: 0,
     skippedUnmapped: 0,
     upToDate: 0,
   };
   for (const deck of report.decks) {
-    totals.refreshed += deck.refreshed;
+    totals.awaitingImport += deck.awaitingImport;
     totals.pushed += deck.pushed;
     totals.upToDate += deck.upToDate;
     totals.missing += deck.missing;
@@ -64,10 +64,10 @@ function syncTotals(report: SyncReport): SyncTotals {
 
 function deckLine(deck: SyncDeckReport): string {
   return t("sync.deckLine", {
+    awaitingImport: deck.awaitingImport,
     deck: deck.deckName,
     missing: deck.missing,
     pushed: deck.pushed,
-    refreshed: deck.refreshed,
     skippedUnmapped: deck.skippedUnmapped,
     upToDate: deck.upToDate,
   });

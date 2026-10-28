@@ -40,15 +40,6 @@ export async function fetchNotesByIdMap(
   return new Map(notes.map((note) => [note.noteId, note]));
 }
 
-export async function fetchDeckNotes(
-  anki: Anki,
-  deckName: string,
-  onChunk?: (fetched: number, total: number) => void,
-): Promise<AnkiNoteInfo[]> {
-  const noteIds = await anki.findNotes(deckSearchQuery(deckName));
-  return await fetchNotesByIds(anki, noteIds, onChunk);
-}
-
 /** notesInfo has no deck, so it comes from the cards the note generated. */
 export async function withDeckNames(
   anki: Anki,

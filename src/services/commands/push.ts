@@ -215,22 +215,6 @@ export async function buildPushedNote(
   return { file: target.file.path, hash, note, source };
 }
 
-export async function buildCreatedNote(
-  vault: Vault,
-  target: PushTarget,
-  pack: NotePack,
-  allocator: MediaNameAllocator,
-): Promise<NoteDraft> {
-  return await draftNote({
-    allocator,
-    cards: [],
-    noteId: undefined,
-    pack,
-    target,
-    vault,
-  });
-}
-
 function notesByDeck(pushed: PushedNote[]): Map<string, PushedNote[]> {
   const byDeck = new Map<string, PushedNote[]>();
   for (const item of pushed) {
@@ -240,10 +224,7 @@ function notesByDeck(pushed: PushedNote[]): Map<string, PushedNote[]> {
   return byDeck;
 }
 
-export async function uploadNoteMedia(
-  anki: Anki,
-  notes: AnkiNote[],
-): Promise<void> {
+async function uploadNoteMedia(anki: Anki, notes: AnkiNote[]): Promise<void> {
   const withMedia = notes.filter((note) => note.getMedias().length > 0);
   if (withMedia.length === 0) {
     return;
@@ -291,13 +272,6 @@ export async function recordSyncedBaselines(
       Date.now(),
     );
   }
-}
-
-export function mediaFileCount(notes: AnkiNote[]): number {
-  return notes.reduce(
-    (total, note) => total + note.mediaBase64Encoded.length,
-    0,
-  );
 }
 
 export type SyncSide = "anki" | "vault";

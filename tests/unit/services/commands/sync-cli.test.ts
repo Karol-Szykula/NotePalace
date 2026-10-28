@@ -82,7 +82,7 @@ describe("createSyncCliHandler", () => {
     const report = parseSuccess<SyncReport>(output);
     expect(report).toMatchObject({ deleted: 0, enrolled: 1, purgedRecords: 0 });
     expect(report.decks).toHaveLength(1);
-    expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 1 });
+    expect(report.decks[0]).toMatchObject({ pushed: 1, awaitingImport: 1 });
     expect(save).toHaveBeenCalledTimes(1);
     expect(mutatingRequests()).not.toEqual([]);
   });
@@ -101,10 +101,10 @@ describe("createSyncCliHandler", () => {
     const expectedReport: SyncReport = {
       decks: [
         {
+          awaitingImport: 0,
           deckName: "Languages",
           missing: 0,
           pushed: 0,
-          refreshed: 0,
           skippedUnmapped: 0,
           upToDate: 1,
         },
@@ -178,15 +178,7 @@ describe("createSyncCliHandler", () => {
     expect(plan.deletions).toEqual([
       { noteId: 104, path: "Languages/Q-104.md" },
     ]);
-    expect(
-      plan.decks[0]?.importRequest?.notes.map((note) => note.noteId),
-    ).toEqual([106]);
-    const importRequest = plan.decks[0]?.importRequest;
-    expect(importRequest?.vaultScan?.tracked).toEqual({
-      "104": { occurrences: 1, paths: ["Languages/Q-104.md"] },
-      "105": { occurrences: 1, paths: ["Languages/Q-105.md"] },
-      "106": { occurrences: 1, paths: ["Languages/Q-106.md"] },
-    });
+    expect(plan.decks[0]?.report.awaitingImport).toBe(1);
     expect(plan.report).toMatchObject({ deleted: 1, purgedRecords: 1 });
     expect(modify).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();

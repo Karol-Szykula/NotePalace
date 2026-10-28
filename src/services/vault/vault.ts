@@ -81,7 +81,7 @@ export function noteFileAt(
   return file instanceof TFile ? file : null;
 }
 
-export function addNoteOccurrence(
+function addNoteOccurrence(
   index: VaultNoteIndex,
   noteId: number,
   filePath: string,
@@ -208,15 +208,6 @@ async function collectTrackedScan(
     }
   }
   return { invalidFiles, invalidIndex, tracked };
-}
-
-export function emptyVaultScan(): VaultScan {
-  return {
-    ignored: new Map(),
-    invalidFiles: [],
-    invalidIndex: new Map(),
-    tracked: new Map(),
-  };
 }
 
 export async function collectVaultScan(

@@ -68,10 +68,10 @@ describe("planSync", () => {
     expect(mutatingRequests()).toEqual([]);
     expect(plan.enrollments).toHaveLength(1);
     expect(plan.decks[0]?.pushes).toHaveLength(1);
-    expect(plan.decks[0]?.report).toMatchObject({ pushed: 1, refreshed: 1 });
-    expect(
-      plan.decks[0]?.importRequest?.notes.map((note) => note.noteId),
-    ).toEqual([102]);
+    expect(plan.decks[0]?.report).toMatchObject({
+      awaitingImport: 1,
+      pushed: 1,
+    });
   });
 
   test("given a filled block and an Anki-deleted note when planned then both operations are listed", async () => {
@@ -159,8 +159,8 @@ describe("applySync", () => {
     );
     expect(applied).toEqual(direct);
     expect(applied).toEqual(plan.report);
-    expect(plannedSettings.noteLifecycle[102]?.lastMod).toBe(200);
-    expect(directSettings.noteLifecycle[102]?.lastMod).toBe(200);
+    expect(plannedSettings.noteLifecycle[102]?.lastMod).toBe(100);
+    expect(directSettings.noteLifecycle[102]?.lastMod).toBe(100);
   });
 
   test("given a vault edit after planning a fill when applied then the edit survives", async () => {

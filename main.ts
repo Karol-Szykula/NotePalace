@@ -14,7 +14,7 @@ import {
 import { createNoteFormHandler } from "src/gui/note-form/processor";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
-import { registerSyncCommands } from "src/gui/note-transfer-wizard/commands";
+import { registerSyncCommands } from "src/services/commands/sync/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import {
   forgetRecordsWithoutFiles,

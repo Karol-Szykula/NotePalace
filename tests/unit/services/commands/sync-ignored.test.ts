@@ -57,12 +57,11 @@ describe("planSync with ignored directories", () => {
 
     // then
     expect(plan.decks[0]?.report).toMatchObject({
+      awaitingImport: 0,
       upToDate: 1,
       pushed: 0,
-      refreshed: 0,
     });
     expect(plan.decks[0]?.pushes).toEqual([]);
-    expect(plan.decks[0]?.importRequest).toBeNull();
   });
 
   test("given a record whose only file is ignored when the note still exists then it is left alone", async () => {

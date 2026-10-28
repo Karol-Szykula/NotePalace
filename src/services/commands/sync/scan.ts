@@ -30,7 +30,7 @@ export interface SyncContext extends SyncScope {
   pushes: PushedNote[];
 }
 
-export type PresentStep = "import" | "push" | "upToDate";
+export type PresentStep = "awaitingImport" | "push" | "upToDate";
 
 export interface PlannedEnrollment {
   noteId: number;
@@ -113,20 +113,13 @@ export async function stepForPresentNote(
   transitionNoteLifecycle(status, act);
   return shouldPush(note, file, act)
     ? pushStep(context, note, block, file, pack)
-    : "import";
+    : "awaitingImport";
 }
 
-export function collectStep(
-  counts: SyncDeckReport,
-  eligible: AnkiNoteInfo[],
-  decisions: Record<number, boolean>,
-  note: AnkiNoteInfo,
-  step: PresentStep,
-): void {
+export function collectStep(counts: SyncDeckReport, step: PresentStep): void {
   if (step === "upToDate") {
     counts.upToDate += 1;
-  } else if (step === "import") {
-    eligible.push(note);
-    decisions[note.noteId] = true;
+  } else if (step === "awaitingImport") {
+    counts.awaitingImport += 1;
   }
 }

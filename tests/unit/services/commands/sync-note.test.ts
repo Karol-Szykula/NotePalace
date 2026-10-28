@@ -73,7 +73,7 @@ test("given a clean note when synced then it is up to date and Anki is not writt
   }
   expect(result.report.decks[0]).toMatchObject({
     pushed: 0,
-    refreshed: 0,
+    awaitingImport: 0,
     upToDate: 1,
   });
   expect(mutatingRequests()).toEqual([]);
@@ -123,7 +123,7 @@ test("given a vault-newer note when synced then only that note is pushed", async
   expect(mutatingRequests()).toContain("updateNoteFields");
 });
 
-test("given an Anki-newer note when synced then only that note is refreshed", async () => {
+test("given an Anki-newer note when synced then it awaits an import and the baseline stays", async () => {
   // given
   const vault = vaultWith({
     "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
@@ -141,8 +141,11 @@ test("given an Anki-newer note when synced then only that note is refreshed", as
   if (result.kind !== "synced") {
     throw new Error("expected a synced result");
   }
-  expect(result.report.decks[0]?.refreshed).toBe(1);
-  expect(settings.noteLifecycle[101]?.lastMod).toBe(200);
+  expect(result.report.decks[0]?.awaitingImport).toBe(1);
+  expect(settings.noteLifecycle[101]?.lastMod).toBe(100);
+  expect(await vault.adapter.read("Languages/Q-101.md")).toContain(
+    '"front": "Q"',
+  );
   expect(mutatingRequests()).toEqual([]);
 });
 

@@ -89,7 +89,7 @@ describe("executeSync", () => {
       deckName: "Languages",
       missing: 0,
       pushed: 0,
-      refreshed: 0,
+      awaitingImport: 0,
       upToDate: 1,
     });
     const reread = await readPath(vault, "Languages/Q-101.md");
@@ -129,7 +129,10 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ skippedUnmapped: 1, refreshed: 0 });
+    expect(report.decks[0]).toMatchObject({
+      skippedUnmapped: 1,
+      awaitingImport: 0,
+    });
   });
 
   test("given an untracked note with an id-linked block when executed then enrolls it", async () => {
@@ -203,7 +206,7 @@ describe("executeSync", () => {
     expect(first.decks[0]).toMatchObject({ pushed: 1 });
     expect(second.decks[0]).toMatchObject({
       pushed: 0,
-      refreshed: 0,
+      awaitingImport: 0,
       upToDate: 1,
     });
   });
@@ -300,7 +303,7 @@ describe("executeSync", () => {
     expect(settings.noteLifecycle[101]).toBeUndefined();
   });
 
-  test("given an anki-side change when executed then refreshes the file", async () => {
+  test("given an anki-side change when executed then leaves the file and awaits an import", async () => {
     // given
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
@@ -319,11 +322,10 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ refreshed: 1, upToDate: 0 });
-    const reread = await readPath(vault, "Languages/Q2-101.md");
-    expect(reread).toContain('"front":"Q2"');
-    expect(settings.noteLifecycle[101]?.lastMod).toBe(200);
-    expect(settings.noteLifecycle[101]?.status).toBe("synced.clean");
+    expect(report.decks[0]).toMatchObject({ awaitingImport: 1, upToDate: 0 });
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toContain('"front": "Q"');
+    expect(settings.noteLifecycle[101]?.lastMod).toBe(100);
   });
 
   test("given an obsidian-side change when executed then pushes it to Anki", async () => {
@@ -344,7 +346,7 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 0 });
+    expect(report.decks[0]).toMatchObject({ pushed: 1, awaitingImport: 0 });
     const reread = await readPath(vault, "Languages/Q-101.md");
     expect(reread).toBe(before);
     const updateRequest = recordedRequests().find(
@@ -358,7 +360,7 @@ describe("executeSync", () => {
     );
   });
 
-  test("given a diverged note edited last in Anki when executed then pulls it", async () => {
+  test("given a diverged note edited last in Anki when executed then leaves it for an import", async () => {
     // given
     const vault = vaultWith({
       "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
@@ -378,9 +380,9 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ pushed: 0, refreshed: 1 });
-    const reread = await readPath(vault, "Languages/Q2-101.md");
-    expect(reread).toContain('"front":"Q2"');
+    expect(report.decks[0]).toMatchObject({ pushed: 0, awaitingImport: 1 });
+    const reread = await readPath(vault, "Languages/Q-101.md");
+    expect(reread).toContain('"front": "Mine"');
   });
 
   test("given a diverged note edited last in the vault when executed then pushes it", async () => {
@@ -401,7 +403,7 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 0 });
+    expect(report.decks[0]).toMatchObject({ pushed: 1, awaitingImport: 0 });
     const reread = await readPath(vault, "Languages/Q-101.md");
     expect(reread).toBe(before);
   });
@@ -429,7 +431,7 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ pushed: 1, refreshed: 0 });
+    expect(report.decks[0]).toMatchObject({ pushed: 1, awaitingImport: 0 });
     const reread = await readPath(vault, "Languages/Q-101.md");
     expect(reread).toBe(before);
   });
@@ -457,7 +459,7 @@ describe("executeSync", () => {
     expect(settings.noteLifecycle[101]).toBeUndefined();
   });
 
-  test("given a deleted file with a newer Anki note when executed then resurrects it and clears the deletion", async () => {
+  test("given a deleted file with a newer Anki note when executed then awaits an import and keeps the deletion", async () => {
     // given
     const vault = vaultWith({});
     const settings = await syncedSettings({
@@ -475,15 +477,9 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report.decks[0]).toMatchObject({ missing: 0, refreshed: 1 });
-    const [file] = vault.getMarkdownFiles();
-    if (file === undefined) {
-      throw new Error("the note was not resurrected");
-    }
-    const reread = await readPath(vault, file.path);
-    expect(reread).toContain('"front":"Q"');
-    expect(reread).toContain('"back":"A"');
-    expect(settings.noteLifecycle[101]?.deletedAt).toBeUndefined();
+    expect(report.decks[0]).toMatchObject({ missing: 0, awaitingImport: 1 });
+    expect(vault.getMarkdownFiles()).toHaveLength(0);
+    expect(settings.noteLifecycle[101]?.deletedAt).toBe(100_000);
   });
 
   test("given a deleted file with an older Anki note when executed then forgets the record", async () => {
@@ -712,7 +708,7 @@ describe("executeSync", () => {
     expect(settings.noteLifecycle[103]).toBeUndefined();
   });
 
-  test("given a note moved between decks when executed then refreshes instead of deleting", async () => {
+  test("given a note moved between decks when executed then awaits an import instead of deleting", async () => {
     // given
     const vault = vaultWith({
       "Cards/Old-101.md": `${formBlock("Old", "A", 101)}\n`,
@@ -736,9 +732,10 @@ describe("executeSync", () => {
     // then
     expect(report.deleted).toBe(0);
     const cards = report.decks.find((deck) => deck.deckName === "Cards");
-    expect(cards).toMatchObject({ refreshed: 1 });
-    const reread = await readPath(vault, "Cards/New-101.md");
-    expect(reread).toContain('"front":"New"');
+    expect(cards).toMatchObject({ awaitingImport: 1 });
+    expect(vault.getMarkdownFiles()).toHaveLength(1);
+    const reread = await readPath(vault, "Cards/Old-101.md");
+    expect(reread).toContain('"front": "Old"');
   });
 
   test("given an id-less block matching a known hash when filled then writes the id back", async () => {
@@ -832,10 +829,10 @@ describe("formatSyncReport", () => {
     const report: SyncReport = {
       decks: [
         {
+          awaitingImport: 3,
           deckName: "Languages",
           missing: 1,
           pushed: 2,
-          refreshed: 3,
           skippedUnmapped: 0,
           upToDate: 4,
         },
@@ -855,7 +852,7 @@ describe("formatSyncReport", () => {
     // then
     expect(text).toContain(
       t("sync.summary", {
-        refreshed: 3,
+        awaitingImport: 3,
         pushed: 2,
         upToDate: 4,
         missing: 1,

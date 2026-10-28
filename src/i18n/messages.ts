@@ -347,14 +347,14 @@ const en = {
   },
   sync: {
     deckLine:
-      "{deck}: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {skippedUnmapped} skipped without pack",
+      "{deck}: {pushed} pushed, {upToDate} up to date, {missing} missing, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
     planFills: {
       one: "1 block id would be filled",
       other: "{count} block ids would be filled",
     },
     planTitle: "Sync plan (dry run)",
     summary:
-      "Sync: {refreshed} refreshed, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack",
+      "Sync: {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
   },
   cli: {
     error: {
