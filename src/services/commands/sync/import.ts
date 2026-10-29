@@ -16,7 +16,7 @@ import {
   deckAttachmentsFolder,
   importDeckMedia,
   mediaFilesByName,
-  rewriteMediaReferences,
+  rewriteMarkdownMediaReferences,
   vaultMediaDigests,
 } from "src/services/vault/media";
 import { deckFolder, uniquePath } from "src/services/vault/paths";
@@ -47,8 +47,8 @@ async function importedFields(
     ...item.mediaNames,
   ]);
   return {
-    back: rewriteMediaReferences(item.fields.back, media.written),
-    front: rewriteMediaReferences(item.fields.front, media.written),
+    back: rewriteMarkdownMediaReferences(item.fields.back, media.written),
+    front: rewriteMarkdownMediaReferences(item.fields.front, media.written),
     tags: item.fields.tags,
   };
 }
@@ -78,7 +78,12 @@ async function writeImport(
   const folder = deckFolder(item.deckName, scope.settings.rootFolder);
   await ensureFolderExists(scope.vault, folder);
   const fileName = yamlNoteFileName(item.deckName, fields.front, item.noteId);
-  const path = await uniquePath(folder, fileName, taken, () => false);
+  const path = await uniquePath(
+    folder,
+    fileName,
+    taken,
+    (candidate) => scope.vault.getAbstractFileByPath(candidate) !== null,
+  );
   await scope.vault.create(
     path,
     serializeYamlNote(

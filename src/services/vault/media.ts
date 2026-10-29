@@ -114,6 +114,23 @@ export function rewriteMediaReferences(
   return rewritten;
 }
 
+export function rewriteMarkdownMediaReferences(
+  content: string,
+  written: MediaPathMap,
+): string {
+  let result = content;
+  for (const [filename, vaultPath] of Object.entries(written)) {
+    const link = `![[${vaultPath}]]`;
+    result = result.split(`![](<${filename}>)`).join(link);
+    result = result.replace(
+      new RegExp(`!\\[[^\\]]*\\]\\(${escapeRegExp(filename)}\\)`, "g"),
+      link,
+    );
+    result = result.split(`[sound:${filename}]`).join(link);
+  }
+  return result;
+}
+
 export interface MediaNameAllocator {
   allocate(sourcePath: string, basename: string): string;
 }

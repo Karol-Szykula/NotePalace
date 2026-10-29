@@ -104,3 +104,61 @@ test("given a note whose model has no pack when synced then no file is created",
   expect(vault.getAbstractFileByPath("Languages/Q-101.md")).toBeNull();
   expect(report.decks[0]?.skippedUnmapped).toBe(1);
 });
+
+test("given a note that references an image when synced then the file links the imported copy", async () => {
+  // given
+  const vault = vaultWith({});
+  const settings = createSettings({});
+  const encoded = Buffer.from("image bytes").toString("base64");
+  const note = {
+    ...basicAnkiNote(noteId, 100),
+    fields: {
+      Back: { value: "<p>A</p>" },
+      Front: { value: '<p>Q</p><img src="pic.png">' },
+    },
+  };
+  respondWithDecks({ Languages: [note] }, { "pic.png": encoded });
+
+  // when
+  await syncOnce(vault, settings);
+
+  // then
+  const file = vault.getAbstractFileByPath("Languages/Q-101.md");
+  expect(file).not.toBeNull();
+  const content = await vault.read(file as never);
+  expect(content).toContain("![[Languages/attachments/pic.png]]");
+  expect(
+    vault.getAbstractFileByPath("Languages/attachments/pic.png"),
+  ).not.toBeNull();
+});
+
+test("given a nested deck and a root folder when synced then the file lands under both", async () => {
+  // given
+  const vault = vaultWith({});
+  const settings = createSettings({ rootFolder: "Notes" });
+  respondWithDecks({ "Languages::Biology": [noteInLanguages()] });
+
+  // when
+  await syncOnce(vault, settings);
+
+  // then
+  expect(
+    vault.getAbstractFileByPath("Notes/Languages/Biology/Q-101.md"),
+  ).not.toBeNull();
+});
+
+test("given a file with the same name when synced then it is not overwritten", async () => {
+  // given
+  const existing = "my own notes\n";
+  const vault = vaultWith({ "Languages/Q-101.md": existing });
+  const settings = createSettings({});
+  respondWithDecks({ Languages: [noteInLanguages()] });
+
+  // when
+  await syncOnce(vault, settings);
+
+  // then
+  const kept = vault.getAbstractFileByPath("Languages/Q-101.md");
+  expect(await vault.read(kept as never)).toBe(existing);
+  expect(vault.getAbstractFileByPath("Languages/Q-101-1.md")).not.toBeNull();
+});
