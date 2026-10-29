@@ -76,25 +76,22 @@ test("given no active file when scoped then there is no scope", async () => {
   expect(scope).toBeNull();
 });
 
-test("given an active note in an ignored directory when scoped then there is no scope", async () => {
+test("given an active note outside the root when scoped then there is no scope", async () => {
   // given
   const app = ObsidianApp.createConfigured__({
     files: { "Templates/Note.md": `${noteBlock("Template note", 7)}\n` },
   });
   await activateFile(app as unknown as App, "Templates/Note.md");
-  const ignoredDirectories = "Templates";
+  const rootFolder = "Notes";
 
   // when
-  const scope = await activeNoteScope(
-    app as unknown as App,
-    ignoredDirectories,
-  );
+  const scope = await activeNoteScope(app as unknown as App, rootFolder);
 
   // then
   expect(scope).toBeNull();
 });
 
-test("given an ignored directory when the import side scopes without it then the note still scopes", async () => {
+test("given no root when the import side scopes then the note still scopes", async () => {
   // given
   const app = ObsidianApp.createConfigured__({
     files: { "Templates/Note.md": `${noteBlock("Template note", 7)}\n` },

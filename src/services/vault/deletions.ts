@@ -3,7 +3,7 @@ import type { EventRef, TAbstractFile, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import {
   extractYamlNoteIds,
-  isIgnoredPath,
+  isOutsideRoot,
   noteFilesInVault,
 } from "src/services/vault/vault";
 
@@ -175,7 +175,7 @@ async function primeTracker(
   tracker: NoteIdTracker,
 ): Promise<void> {
   const entries = new Map<string, Set<number>>();
-  const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
+  const files = noteFilesInVault(vault, settings.rootFolder).tracked;
   for (const file of files) {
     entries.set(file.path, await readNoteIds(vault, file));
   }
@@ -209,7 +209,7 @@ function createDeletionHandlers(
   }
 
   function isIgnored(file: TAbstractFile): boolean {
-    return isIgnoredPath(file.path, settings.ignoredDirectories);
+    return isOutsideRoot(file.path, settings.rootFolder);
   }
 
   function onCreated(file: TAbstractFile): void {

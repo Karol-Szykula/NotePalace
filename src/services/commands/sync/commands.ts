@@ -96,10 +96,7 @@ function resolveNoteSyncTarget(
   host: SyncCommandHost,
 ): Promise<NoteSyncTarget | null> {
   return withScopeFallback(async () => {
-    const scope = await activeNoteScope(
-      host.app,
-      host.settings.ignoredDirectories,
-    );
+    const scope = await activeNoteScope(host.app, host.settings.rootFolder);
     if (scope === null) {
       return null;
     }

@@ -12,9 +12,9 @@ describe("normalizeSettings", () => {
     expect(settings).toEqual({
       ankiConnectPermission: false,
       fieldMappings: {},
-      ignoredDirectories: "",
       isImportNewNotesEnabled: true,
       noteLifecycle: {},
+      rootFolder: "",
     });
   });
 
@@ -32,7 +32,7 @@ describe("normalizeSettings", () => {
   test("given stored values of the wrong type when normalized then the defaults win", () => {
     // given
     const stored: unknown = {
-      ignoredDirectories: 7,
+      rootFolder: 7,
       ankiConnectPermission: "yes",
     };
 
@@ -40,7 +40,7 @@ describe("normalizeSettings", () => {
     const settings = normalizeSettings(stored);
 
     // then
-    expect(settings.ignoredDirectories).toBe("");
+    expect(settings.rootFolder).toBe("");
     expect(settings.ankiConnectPermission).toBe(false);
   });
 
@@ -48,7 +48,7 @@ describe("normalizeSettings", () => {
     // given
     const stored = {
       ankiConnectPermission: true,
-      ignoredDirectories: "templates",
+      rootFolder: "notes",
     };
 
     // when
@@ -56,6 +56,6 @@ describe("normalizeSettings", () => {
 
     // then
     expect(settings.ankiConnectPermission).toBe(true);
-    expect(settings.ignoredDirectories).toBe("templates");
+    expect(settings.rootFolder).toBe("notes");
   });
 });

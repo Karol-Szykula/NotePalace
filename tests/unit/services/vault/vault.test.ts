@@ -134,45 +134,45 @@ describe("collectVaultScan", () => {
     );
   });
 
-  test("given a block in an ignored directory when scanned then it is absent", async () => {
+  test("given a block outside the root when scanned then it is absent", async () => {
     // given
     const trackedId = 3333333333333;
-    const ignoredId = 4444444444444;
+    const outsideId = 4444444444444;
     const trackedPath = "Languages/Tracked.md";
-    const ignoredPath = "Archive/Ignored.md";
+    const outsidePath = "Archive/Outside.md";
     const app = App.createConfigured__({
       files: {
         [trackedPath]: `\`\`\`note-form\nfront: Q\nid: ${trackedId}\n\`\`\`\n`,
-        [ignoredPath]: `\`\`\`note-form\nfront: A\nid: ${ignoredId}\n\`\`\`\n`,
+        [outsidePath]: `\`\`\`note-form\nfront: A\nid: ${outsideId}\n\`\`\`\n`,
       },
     });
 
     // when
     const vaultNoteIndex = (
-      await collectVaultScan(app.vault as unknown as ObsidianVault, "Archive")
+      await collectVaultScan(app.vault as unknown as ObsidianVault, "Languages")
     ).tracked;
 
     // then
     expect(vaultNoteIndex).toEqual(vaultIndex({ [trackedId]: trackedPath }));
   });
 
-  test("given tracked and ignored blocks when both indexes are collected then each id stays in its own index", async () => {
+  test("given tracked and outside-the-root blocks when both indexes are collected then each id stays in its own index", async () => {
     // given
     const trackedId = 5555555555555;
-    const ignoredId = 6666666666666;
+    const outsideId = 6666666666666;
     const trackedPath = "Languages/Tracked.md";
-    const ignoredPath = "Archive/Ignored.md";
+    const outsidePath = "Archive/Outside.md";
     const app = App.createConfigured__({
       files: {
         [trackedPath]: `\`\`\`note-form\nfront: Q\nid: ${trackedId}\n\`\`\`\n`,
-        [ignoredPath]: `\`\`\`note-form\nfront: A\nid: ${ignoredId}\n\`\`\`\n`,
+        [outsidePath]: `\`\`\`note-form\nfront: A\nid: ${outsideId}\n\`\`\`\n`,
       },
     });
 
     // when
     const indexes = await collectVaultScan(
       app.vault as unknown as ObsidianVault,
-      "Archive",
+      "Languages",
     );
 
     // then
@@ -180,9 +180,9 @@ describe("collectVaultScan", () => {
       occurrences: 1,
       paths: [trackedPath],
     });
-    expect(indexes.ignored.get(ignoredId)).toEqual({
+    expect(indexes.outsideRoot.get(outsideId)).toEqual({
       occurrences: 1,
-      paths: [ignoredPath],
+      paths: [outsidePath],
     });
   });
 });

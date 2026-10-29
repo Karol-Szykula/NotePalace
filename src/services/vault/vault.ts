@@ -22,7 +22,7 @@ export interface DuplicateNoteId {
 export type VaultNoteIndex = Map<number, VaultNoteEntry>;
 
 interface VaultNoteFiles {
-  ignored: TFile[];
+  outsideRoot: TFile[];
   tracked: TFile[];
 }
 
@@ -32,31 +32,42 @@ export interface InvalidVaultFile {
 }
 
 export interface VaultScan {
-  ignored: VaultNoteIndex;
   invalidFiles: InvalidVaultFile[];
   invalidIndex: VaultNoteIndex;
+  outsideRoot: VaultNoteIndex;
   tracked: VaultNoteIndex;
 }
 
 export const defaultDeckName = "Default";
 
-export function isIgnoredPath(
-  filePath: string,
-  ignoredDirectories: string,
-): boolean {
-  return ignoredDirectories
-    .split(",")
-    .map((directory) => directory.trim())
-    .filter((directory) => directory.length > 0)
-    .some(
-      (directory) =>
-        filePath.startsWith(`${directory}/`) ||
-        filePath.startsWith(`${directory}\\`),
-    );
+function normalizedRoot(rootFolder: string): string {
+  const trimmed = rootFolder.trim();
+  let start = 0;
+  let end = trimmed.length;
+  while (trimmed[start] === "/") {
+    start += 1;
+  }
+  while (end > start && trimmed[end - 1] === "/") {
+    end -= 1;
+  }
+  return trimmed.slice(start, end);
 }
 
-export function deckForPath(filePath: string): string {
-  const folders = filePath.split("/").slice(0, -1);
+export function isOutsideRoot(filePath: string, rootFolder: string): boolean {
+  const root = normalizedRoot(rootFolder);
+  if (root.length === 0) {
+    return false;
+  }
+  return !filePath.startsWith(`${root}/`) && !filePath.startsWith(`${root}\\`);
+}
+
+export function deckForPath(filePath: string, rootFolder = ""): string {
+  const root = normalizedRoot(rootFolder);
+  const relative =
+    root.length > 0 && filePath.startsWith(`${root}/`)
+      ? filePath.slice(root.length + 1)
+      : filePath;
+  const folders = relative.split("/").slice(0, -1);
   return folders.length === 0 ? defaultDeckName : folders.join("::");
 }
 
@@ -156,12 +167,12 @@ export function extractFileNoteIndex(
 
 export function noteFilesInVault(
   vault: Vault,
-  ignoredDirectories: string,
+  rootFolder: string,
 ): VaultNoteFiles {
-  const files: VaultNoteFiles = { ignored: [], tracked: [] };
+  const files: VaultNoteFiles = { outsideRoot: [], tracked: [] };
   for (const file of vault.getMarkdownFiles()) {
-    if (isIgnoredPath(file.path, ignoredDirectories)) {
-      files.ignored.push(file);
+    if (isOutsideRoot(file.path, rootFolder)) {
+      files.outsideRoot.push(file);
     } else {
       files.tracked.push(file);
     }
@@ -191,7 +202,7 @@ function invalidFileFor(
 async function collectTrackedScan(
   files: readonly TFile[],
   readContent: (file: TFile) => Promise<string>,
-): Promise<Omit<VaultScan, "ignored">> {
+): Promise<Omit<VaultScan, "outsideRoot">> {
   const tracked: VaultNoteIndex = new Map<number, VaultNoteEntry>();
   const invalidIndex: VaultNoteIndex = new Map<number, VaultNoteEntry>();
   const invalidFiles: InvalidVaultFile[] = [];
@@ -212,13 +223,13 @@ async function collectTrackedScan(
 
 export async function collectVaultScan(
   vault: Vault,
-  ignoredDirectories: string,
+  rootFolder: string,
   readContent: (file: TFile) => Promise<string> = (file) =>
     vault.cachedRead(file),
 ): Promise<VaultScan> {
-  const files = noteFilesInVault(vault, ignoredDirectories);
+  const files = noteFilesInVault(vault, rootFolder);
   return {
-    ignored: await collectNoteIndex(files.ignored, readContent),
+    outsideRoot: await collectNoteIndex(files.outsideRoot, readContent),
     ...(await collectTrackedScan(files.tracked, readContent)),
   };
 }

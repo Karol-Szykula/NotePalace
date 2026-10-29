@@ -82,10 +82,10 @@ const en = {
     testAnki: "Test Anki",
     testDesc: "Test that connection between Anki and Obsidian actually works.",
     testButton: "Test",
-    ignoredDirectories: "Ignored directories",
-    ignoredDesc:
-      "Comma-separated list of directories to skip when generating cards (e.g. templates, daily-notes).",
-    ignoredPlaceholder: "templates, daily-notes",
+    rootFolder: "Root folder",
+    rootFolderDesc:
+      "The one folder a sync reads and writes. Leave empty to use the whole vault.",
+    rootFolderPlaceholder: "Notes",
   },
   preview: {
     noteCount: {
