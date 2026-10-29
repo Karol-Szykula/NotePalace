@@ -96,24 +96,6 @@ export async function importDeckMedia(
   return { notImported, written };
 }
 
-export function rewriteMediaReferences(
-  content: string,
-  importedPaths: MediaPathMap,
-): string {
-  let rewritten = content;
-  for (const [filename, vaultPath] of Object.entries(importedPaths)) {
-    const imagePattern = new RegExp(
-      `<img[^>]*src="${escapeRegExp(filename)}"[^>]*>`,
-      "g",
-    );
-    rewritten = rewritten.replace(imagePattern, `![[${vaultPath}]]`);
-    rewritten = rewritten
-      .split(`[sound:${filename}]`)
-      .join(`![[${vaultPath}]]`);
-  }
-  return rewritten;
-}
-
 export function rewriteMarkdownMediaReferences(
   content: string,
   written: MediaPathMap,
