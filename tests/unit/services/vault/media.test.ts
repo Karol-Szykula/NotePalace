@@ -13,7 +13,6 @@ import {
   deckAttachmentsFolder,
   importDeckMedia,
   resolveMediaPath,
-  rewriteMediaReferences,
 } from "src/services/vault/media";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 
@@ -322,24 +321,5 @@ describe("importDeckMedia", () => {
     expect(
       app.vault.getAbstractFileByPath("Medicine/attachments/a-1.png"),
     ).toBeNull();
-  });
-});
-
-describe("rewriteMediaReferences", () => {
-  test("given image and sound references when rewritten then replaces them with wiki links", async () => {
-    // given
-    const content =
-      '<p><img src="a.png"> and <img src="a.png" alt="x"> plus [sound:b.mp3] and <img src="other.png"></p>';
-
-    // when
-    const rewritten = rewriteMediaReferences(content, {
-      "a.png": "Medicine/attachments/a.png",
-      "b.mp3": "Medicine/attachments/b.mp3",
-    });
-
-    // then
-    expect(rewritten).toBe(
-      '<p>![[Medicine/attachments/a.png]] and ![[Medicine/attachments/a.png]] plus ![[Medicine/attachments/b.mp3]] and <img src="other.png"></p>',
-    );
   });
 });

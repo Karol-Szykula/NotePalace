@@ -96,22 +96,21 @@ export async function importDeckMedia(
   return { notImported, written };
 }
 
-export function rewriteMediaReferences(
+export function rewriteMarkdownMediaReferences(
   content: string,
-  importedPaths: MediaPathMap,
+  written: MediaPathMap,
 ): string {
-  let rewritten = content;
-  for (const [filename, vaultPath] of Object.entries(importedPaths)) {
-    const imagePattern = new RegExp(
-      `<img[^>]*src="${escapeRegExp(filename)}"[^>]*>`,
-      "g",
+  let result = content;
+  for (const [filename, vaultPath] of Object.entries(written)) {
+    const link = `![[${vaultPath}]]`;
+    result = result.split(`![](<${filename}>)`).join(link);
+    result = result.replace(
+      new RegExp(`!\\[[^\\]]*\\]\\(${escapeRegExp(filename)}\\)`, "g"),
+      link,
     );
-    rewritten = rewritten.replace(imagePattern, `![[${vaultPath}]]`);
-    rewritten = rewritten
-      .split(`[sound:${filename}]`)
-      .join(`![[${vaultPath}]]`);
+    result = result.split(`[sound:${filename}]`).join(link);
   }
-  return rewritten;
+  return result;
 }
 
 export interface MediaNameAllocator {

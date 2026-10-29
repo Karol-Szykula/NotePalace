@@ -106,6 +106,7 @@ async function deletedNoteResult(
     deletions: [deletion],
     enrollments: [],
     forgets: [],
+    imports: [],
     report,
     untrackedMedia: [],
   };
@@ -147,6 +148,7 @@ async function presentNoteResult(
     deletions: [],
     enrollments: notePlan.enrollments,
     forgets: notePlan.forgets,
+    imports: [],
     report,
     untrackedMedia: notePlan.untrackedMedia,
   };
