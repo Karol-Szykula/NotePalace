@@ -693,7 +693,7 @@ describe("executeSync", () => {
     expect(reread).toBe(`${shared}\n`);
   });
 
-  test("given a never-imported note when executed then creates the one without a block", async () => {
+  test("given two notes in Anki, a never-imported one and an imported one, when executed then creates a note block for the one without a block", async () => {
     // given
     const vault = vaultWith({});
     const settings = await syncedSettings({
@@ -717,6 +717,7 @@ describe("executeSync", () => {
     expect(settings.noteLifecycle[101]).toBeUndefined();
     expect(settings.noteLifecycle[103]).toBeDefined();
     expect(vault.getMarkdownFiles()).toHaveLength(1);
+    expect(await readPath(vault, "Languages/Q-103.md")).toContain('"id":103');
   });
 
   test("given a note moved between decks when executed then awaits an import instead of deleting", async () => {
