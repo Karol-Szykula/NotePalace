@@ -47,21 +47,45 @@ export async function enrollmentFor(
   block: YamlNote,
 ): Promise<NoteLifecycleRecord> {
   const pack = await context.packFor(note.modelName ?? "Unknown");
+  const deck = note.deckName ?? "";
   return syncedCleanRecord({
-    deck: note.deckName ?? "",
+    deck,
     hash: await syncedContentHash(note, pack?.mapping ?? {}, block),
-    mediaHash: "",
+    mediaHash: await agreedMediaHash(context, note, deck),
     mod: note.mod ?? 0,
   });
+}
+
+async function agreedMediaHash(
+  context: SyncScope,
+  note: AnkiNoteInfo,
+  deck: string,
+): Promise<string> {
+  const names = noteMediaNames(note);
+  const vaultEntries = await vaultMediaEntries(
+    context.vault,
+    deckAttachmentsFolder(deck),
+    names,
+  );
+  if (vaultEntries === null) {
+    return "";
+  }
+  const ankiEntries = await ankiMediaEntries(
+    context.anki,
+    names,
+    context.mediaCache,
+  );
+  const vaultHash = await combineMediaHash(vaultEntries);
+  const ankiHash = await combineMediaHash(ankiEntries);
+  return vaultHash === ankiHash ? vaultHash : "";
 }
 
 async function mediaSidesFor(
   context: SyncScope,
   note: AnkiNoteInfo,
-  pack: NotePack,
   blockDeck: string,
 ): Promise<{ anki: string; vault: string } | undefined> {
-  const names = noteMediaNames(note, pack.mapping);
+  const names = noteMediaNames(note);
   if (names.length === 0) {
     return undefined;
   }
@@ -125,7 +149,7 @@ export async function stepForPresentNote(
   const blockDeck = deckForPath(file.path, context.settings.rootFolder);
   const status = await classifyVaultBlock(block, note, record, {
     decks: { anki: note.deckName ?? blockDeck, vault: blockDeck },
-    media: await mediaSidesFor(context, note, pack, blockDeck),
+    media: await mediaSidesFor(context, note, blockDeck),
   });
   if (status === "synced.clean") {
     return "upToDate";

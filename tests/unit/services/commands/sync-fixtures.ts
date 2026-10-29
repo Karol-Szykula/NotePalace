@@ -145,10 +145,17 @@ function respondToRequest(
   }
 }
 
-export function respondWithDecks(decks: Record<string, AnkiNoteInfo[]>): void {
+export function respondWithDecks(
+  decks: Record<string, AnkiNoteInfo[]>,
+  media: Record<string, string> = {},
+): void {
   requests = [];
   AnkiConnectMock.setResponder((request) => {
     requests.push({ action: request.action, params: request.params });
+    if (request.action === "retrieveMediaFile") {
+      const filename = request.params["filename"] as string;
+      return { error: null, result: media[filename] ?? null };
+    }
     return respondToRequest(decks, request);
   });
 }

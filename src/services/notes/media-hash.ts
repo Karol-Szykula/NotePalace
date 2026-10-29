@@ -1,8 +1,6 @@
 import type { MediaEntry } from "src/entities/media";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import type { FieldMapping } from "src/entities/field-mapping";
 import { utf8Encode } from "src/services/notes/content-hash";
-import { buildYamlNoteFields } from "src/services/notes/fields";
 import { mediaFilenamesIn } from "src/services/vault/media";
 
 export const emptyMediaHash = "empty";
@@ -28,15 +26,10 @@ export async function combineMediaHash(
   return digestHex(utf8Encode(lines.join("\n")));
 }
 
-export function noteMediaNames(
-  note: AnkiNoteInfo,
-  mapping: FieldMapping,
-): string[] {
-  const fields = buildYamlNoteFields(note, mapping);
-  if (fields === null) {
-    return [];
-  }
-  return mediaFilenamesIn([fields.front, fields.back]);
+export function noteMediaNames(note: AnkiNoteInfo): string[] {
+  return mediaFilenamesIn(
+    Object.values(note.fields).map((field) => field.value),
+  );
 }
 
 async function digestHex(bytes: BufferSource): Promise<string> {
