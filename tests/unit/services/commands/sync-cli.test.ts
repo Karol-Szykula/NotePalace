@@ -103,6 +103,7 @@ describe("createSyncCliHandler", () => {
         {
           awaitingImport: 0,
           conflicts: 0,
+          created: 0,
           deckName: "Languages",
           missing: 0,
           pushed: 0,

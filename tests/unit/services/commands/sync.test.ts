@@ -291,7 +291,7 @@ describe("executeSync", () => {
     expect(stored.sort()).toEqual(["img-1.png", "img.png"]);
   });
 
-  test("given an untracked note without any block when executed then still skips it", async () => {
+  test("given an untracked note in Anki without any block when executed then creates the file", async () => {
     // given
     const vault = vaultWith({});
     const settings = createSettings({});
@@ -307,7 +307,9 @@ describe("executeSync", () => {
 
     // then
     expect(report.enrolled).toBe(0);
-    expect(settings.noteLifecycle[101]).toBeUndefined();
+    expect(report.decks[0]?.created).toBe(1);
+    expect(settings.noteLifecycle[101]).toBeDefined();
+    expect(vault.getAbstractFileByPath("Languages/Q-101.md")).not.toBeNull();
   });
 
   test("given an anki-side change when executed then leaves the file and awaits an import", async () => {
@@ -691,7 +693,7 @@ describe("executeSync", () => {
     expect(reread).toBe(`${shared}\n`);
   });
 
-  test("given a never-imported note when executed then ignores it", async () => {
+  test("given a never-imported note when executed then creates the one without a block", async () => {
     // given
     const vault = vaultWith({});
     const settings = await syncedSettings({
@@ -711,10 +713,10 @@ describe("executeSync", () => {
 
     // then
     expect(report).toMatchObject({ purgedRecords: 1 });
-    expect(report.decks).toEqual([]);
-    expect(vault.getMarkdownFiles()).toHaveLength(0);
+    expect(report.decks[0]?.created).toBe(1);
     expect(settings.noteLifecycle[101]).toBeUndefined();
-    expect(settings.noteLifecycle[103]).toBeUndefined();
+    expect(settings.noteLifecycle[103]).toBeDefined();
+    expect(vault.getMarkdownFiles()).toHaveLength(1);
   });
 
   test("given a note moved between decks when executed then awaits an import instead of deleting", async () => {
@@ -870,6 +872,7 @@ describe("formatSyncReport", () => {
         {
           awaitingImport: 3,
           conflicts: 0,
+          created: 0,
           deckName: "Languages",
           missing: 1,
           pushed: 2,
@@ -896,6 +899,7 @@ describe("formatSyncReport", () => {
       t("sync.summary", {
         awaitingImport: 3,
         conflicts: 0,
+        created: 0,
         pushed: 2,
         upToDate: 4,
         missing: 1,

@@ -1,5 +1,6 @@
 import type { ISettings } from "src/conf/settings";
 import { applyAnkiDeletions } from "src/services/commands/sync/deletions";
+import { applyImports } from "src/services/commands/sync/import";
 import { applyBlockIdFills } from "src/services/commands/sync/fill";
 import { applyDeck } from "src/services/commands/sync/decks";
 import type { SyncPlan } from "src/services/commands/sync/contract";
@@ -42,6 +43,7 @@ export async function applySync(
   plan: SyncPlan,
 ): Promise<SyncReport> {
   await applyBlockIdFills(scope.vault, plan.blockIdFills, scope.yaml);
+  await applyImports(scope, plan.imports);
   applyEnrollments(scope.settings, plan.enrollments);
   applyUntrackedMedia(scope.settings, plan.untrackedMedia);
   await applyDecks(scope, plan.decks);

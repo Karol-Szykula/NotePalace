@@ -292,7 +292,7 @@ const en = {
   },
   sync: {
     deckLine:
-      "{deck}: {pushed} pushed, {upToDate} up to date, {missing} missing, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
+      "{deck}: {created} created, {pushed} pushed, {upToDate} up to date, {missing} missing, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
     planFills: {
       one: "1 block id would be filled",
       other: "{count} block ids would be filled",
@@ -303,7 +303,7 @@ const en = {
       other: "{count} notes are outside the root folder and were left alone",
     },
     summary:
-      "Sync: {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
+      "Sync: {created} created, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
   },
   cli: {
     error: {
