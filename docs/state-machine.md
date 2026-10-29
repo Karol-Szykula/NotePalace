@@ -93,7 +93,7 @@ flowchart LR
 | `vaultOnly.unexported` | EXPORT | create | create-in-anki | Vault only: a sync creates the Anki note. |
 | `vaultOnly.unenrolled` | ENROLL | quiet | enroll-in-anki | Has an id but no record: enrolled without writing. |
 | `vaultOnly.ankiDeleted` | DELETE_FILE | conflict | bidirectional-sync | Gone from Anki: Sync removes the block from the vault. |
-| `orphaned` | — | missing | cleanup-vault | Only a stale record left: Purge ledger forgets it. |
+| `orphaned` | — | missing | cleanup-vault | Only a stale record left: the sync leaves it untouched. |
 
 ---
 

@@ -1,25 +1,16 @@
-import { addIcon, MarkdownRenderer, Notice, Plugin } from "obsidian";
+import { addIcon, MarkdownRenderer, Plugin } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import { normalizeSettings } from "src/conf/normalize-settings";
 import { t } from "src/i18n";
 import { SettingsTab } from "src/gui/settings-tab";
 import { Anki } from "src/services/anki/anki";
 import { logger } from "src/services/logger";
-import { describeUnknown } from "src/services/anki/anki";
-import {
-  notepalaceIcon,
-  noteFormLanguage,
-  noticeTimeout,
-} from "src/conf/constants";
+import { notepalaceIcon, noteFormLanguage } from "src/conf/constants";
 import { createNoteFormHandler } from "src/gui/note-form/processor";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
 import { registerSyncCommands } from "src/services/commands/sync/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
-import {
-  forgetRecordsWithoutFiles,
-  formatPurgeLedgerReport,
-} from "src/services/vault/records";
 import { watchNoteDeletions } from "src/services/vault/deletions";
 
 export default class NotePalace extends Plugin {
@@ -36,7 +27,6 @@ export default class NotePalace extends Plugin {
     this.registerNoteFormRendering();
     this.registerDeletionTracking();
     registerSyncCommands(this);
-    this.registerPurgeLedgerCommand();
     registerCliCommands(this);
     registerNoteFormCommands(this);
     this.startAnkiStatusPolling(this.anki, this.addStatusBarItem());
@@ -75,32 +65,6 @@ export default class NotePalace extends Plugin {
       watch.dispose();
     });
     void watch.prime();
-  }
-
-  private registerPurgeLedgerCommand(): void {
-    this.addCommand({
-      id: "purge-ledger",
-      name: t("commandNames.purgeLedger"),
-      callback: () => {
-        void this.runPurgeLedger();
-      },
-    });
-  }
-
-  private async runPurgeLedger(): Promise<void> {
-    try {
-      const report = await forgetRecordsWithoutFiles(
-        this.app.vault,
-        this.settings,
-      );
-      await this.saveData(this.settings);
-      new Notice(formatPurgeLedgerReport(report), noticeTimeout);
-    } catch (error) {
-      new Notice(
-        t("notice.purgeFailed", { error: describeUnknown(error) }),
-        noticeTimeout,
-      );
-    }
   }
 
   private startAnkiStatusPolling(anki: Anki, statusBar: HTMLElement): void {
