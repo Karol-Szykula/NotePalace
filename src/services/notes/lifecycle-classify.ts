@@ -17,23 +17,28 @@ export interface LifecycleInputs {
   record?: NoteLifecycleRecord | undefined;
 }
 
-export interface BlockSides {
+interface BlockSides {
   decks?: LifecycleSides | undefined;
   media?: LifecycleSides | undefined;
 }
 
+export interface VaultBlockInputs {
+  readonly anki?: AnkiNoteInfo | undefined;
+  readonly block: NoteFormData;
+  readonly record?: NoteLifecycleRecord | undefined;
+  readonly sides?: BlockSides | undefined;
+}
+
 export async function classifyVaultBlock(
-  block: NoteFormData,
-  anki: AnkiNoteInfo | undefined,
-  record: NoteLifecycleRecord | undefined,
-  sides: BlockSides = {},
+  inputs: VaultBlockInputs,
 ): Promise<NoteLifecycleStatus> {
+  const { anki, block, record, sides } = inputs;
   const hash = await blockContentHash(block);
   return classifyNoteLifecycle({
     anki,
     block: { hash, id: block.id },
-    decks: sides.decks,
-    media: sides.media,
+    decks: sides?.decks,
+    media: sides?.media,
     record,
   });
 }

@@ -67,14 +67,7 @@ async function mediaSides(
   note: AnkiNoteInfo,
   deck: string,
 ): Promise<MediaSides | undefined> {
-  return await mediaSidesOf(context, noteMediaNames(note), deck);
-}
-
-async function mediaSidesOf(
-  context: SyncScope,
-  names: readonly string[],
-  deck: string,
-): Promise<MediaSides | undefined> {
+  const names = noteMediaNames(note);
   const vaultDigests = await vaultMediaDigests(
     {
       byName: context.mediaIndex,
@@ -165,9 +158,14 @@ export async function stepForPresentNote(
   if (isMediaTracked(record) && media === undefined) {
     context.untrackedMedia.push(note.noteId);
   }
-  const status = await classifyVaultBlock(block, note, record, {
-    decks: { anki: note.deckName ?? blockDeck, vault: blockDeck },
-    media,
+  const status = await classifyVaultBlock({
+    anki: note,
+    block,
+    record,
+    sides: {
+      decks: { anki: note.deckName ?? blockDeck, vault: blockDeck },
+      media,
+    },
   });
   if (status === "synced.clean") {
     return "upToDate";
