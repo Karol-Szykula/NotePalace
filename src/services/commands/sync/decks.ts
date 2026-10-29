@@ -24,6 +24,7 @@ import {
 } from "src/services/commands/sync/scope";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 import {
+  deckForPath,
   findVaultNoteBlock,
   noteFileAt,
   type VaultNoteIndex,
@@ -109,7 +110,12 @@ async function enrollIfLinked(
   if (block === null) {
     return false;
   }
-  const record = await enrollmentFor(scan.context, note, block);
+  const file = noteFileAt(vault, index, note.noteId);
+  const blockDeck =
+    file === null
+      ? (note.deckName ?? "")
+      : deckForPath(file.path, scan.context.settings.rootFolder);
+  const record = await enrollmentFor(scan.context, note, block, blockDeck);
   scan.context.ledger[note.noteId] = record;
   scan.enrollments.push({ noteId: note.noteId, record });
   return true;

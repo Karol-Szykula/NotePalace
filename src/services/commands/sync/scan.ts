@@ -46,13 +46,13 @@ export async function enrollmentFor(
   context: SyncContext,
   note: AnkiNoteInfo,
   block: YamlNote,
+  blockDeck: string,
 ): Promise<NoteLifecycleRecord> {
   const pack = await context.packFor(note.modelName ?? "Unknown");
-  const deck = note.deckName ?? "";
   return syncedCleanRecord({
-    deck,
+    deck: blockDeck,
     hash: await syncedContentHash(note, pack?.mapping ?? {}, block),
-    mediaHash: await agreedMediaHash(context, note, deck),
+    mediaHash: await agreedMediaHash(context, note, blockDeck),
     mod: note.mod ?? 0,
   });
 }
