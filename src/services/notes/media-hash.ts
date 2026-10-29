@@ -16,14 +16,19 @@ export async function combineMediaHash(
   if (entries.length === 0) {
     return emptyMediaHash;
   }
-  const sorted = [...entries].sort((first, second) =>
-    first.name.localeCompare(second.name),
-  );
+  const sorted = [...entries].sort(byName);
   const lines: string[] = [];
   for (const entry of sorted) {
     lines.push(`${entry.name}\n${await digestHex(entry.bytes)}`);
   }
   return digestHex(utf8Encode(lines.join("\n")));
+}
+
+function byName(first: MediaEntry, second: MediaEntry): number {
+  if (first.name === second.name) {
+    return 0;
+  }
+  return first.name < second.name ? -1 : 1;
 }
 
 export function noteMediaNames(note: AnkiNoteInfo): string[] {

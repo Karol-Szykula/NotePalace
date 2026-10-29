@@ -56,46 +56,20 @@ export async function enrollmentFor(
   });
 }
 
-async function agreedMediaHash(
+interface MediaSides {
+  readonly anki: string;
+  readonly vault: string;
+}
+
+async function mediaSides(
   context: SyncScope,
   note: AnkiNoteInfo,
   deck: string,
-): Promise<string> {
+): Promise<MediaSides | undefined> {
   const names = noteMediaNames(note);
   const vaultEntries = await vaultMediaEntries(
     context.vault,
     deckAttachmentsFolder(deck),
-    names,
-    context.mediaIndex,
-  );
-  if (vaultEntries === null) {
-    return "";
-  }
-  const ankiEntries = await ankiMediaEntries(
-    context.anki,
-    names,
-    context.mediaCache,
-  );
-  if (ankiEntries === null) {
-    return "";
-  }
-  const vaultHash = await combineMediaHash(vaultEntries);
-  const ankiHash = await combineMediaHash(ankiEntries);
-  return vaultHash === ankiHash ? vaultHash : "";
-}
-
-async function mediaSidesFor(
-  context: SyncScope,
-  note: AnkiNoteInfo,
-  blockDeck: string,
-): Promise<{ anki: string; vault: string } | undefined> {
-  const names = noteMediaNames(note);
-  if (names.length === 0) {
-    return undefined;
-  }
-  const vaultEntries = await vaultMediaEntries(
-    context.vault,
-    deckAttachmentsFolder(blockDeck),
     names,
     context.mediaIndex,
   );
@@ -114,6 +88,30 @@ async function mediaSidesFor(
     anki: await combineMediaHash(ankiEntries),
     vault: await combineMediaHash(vaultEntries),
   };
+}
+
+async function agreedMediaHash(
+  context: SyncScope,
+  note: AnkiNoteInfo,
+  deck: string,
+): Promise<string> {
+  const sides = await mediaSides(context, note, deck);
+  if (sides === undefined || sides.anki !== sides.vault) {
+    return "";
+  }
+  return sides.anki;
+}
+
+function trackedMedia(
+  context: SyncScope,
+  note: AnkiNoteInfo,
+  record: NoteLifecycleRecord | undefined,
+  deck: string,
+): Promise<MediaSides | undefined> {
+  if (record === undefined || record.lastMediaHash === "") {
+    return Promise.resolve(undefined);
+  }
+  return mediaSides(context, note, deck);
 }
 
 export function decideMissingFile(
@@ -157,7 +155,7 @@ export async function stepForPresentNote(
   const blockDeck = deckForPath(file.path, context.settings.rootFolder);
   const status = await classifyVaultBlock(block, note, record, {
     decks: { anki: note.deckName ?? blockDeck, vault: blockDeck },
-    media: await mediaSidesFor(context, note, blockDeck),
+    media: await trackedMedia(context, note, record, blockDeck),
   });
   if (status === "synced.clean") {
     return "upToDate";

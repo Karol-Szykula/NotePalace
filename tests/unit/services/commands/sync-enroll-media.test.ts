@@ -8,6 +8,7 @@
 import "obsidian-test-mocks/jest-setup";
 import { Anki } from "src/services/anki/anki";
 import { planSync } from "src/services/commands/sync";
+import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { combineMediaHash } from "src/services/notes/media-hash";
 import { encodeBase64 } from "src/services/vault/media";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
@@ -103,6 +104,37 @@ test("given two sides that disagree about the image when enrolled then no hash i
   // then
   expect(plan.enrollments).toHaveLength(1);
   expect(plan.enrollments[0]?.record.lastMediaHash).toBe("");
+});
+
+test("given a note whose media was never recorded when planned then Anki is not asked for the files", async () => {
+  // given
+  const content = "image bytes";
+  answerAnki(content);
+  const settings = createSettings({
+    noteLifecycle: {
+      [noteId]: syncedCleanRecord({
+        deck: deckName,
+        hash: "unrelated",
+        mediaHash: "",
+        mod: 100,
+      }),
+    },
+  });
+
+  // when
+  await planSync(
+    new Anki(),
+    await vaultWithImage(content),
+    settings,
+    jsonEngine,
+  );
+
+  // then
+  expect(
+    AnkiConnectMock.requests.filter(
+      (request) => request.action === "retrieveMediaFile",
+    ),
+  ).toHaveLength(0);
 });
 
 test("given an enrolled note whose image was replaced when planned again then it is pushed", async () => {

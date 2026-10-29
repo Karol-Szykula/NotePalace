@@ -59,8 +59,9 @@ test("given the same bytes under another name when hashed then the hash changes"
 test("given two files when hashed then the result is stable across runs and locales", async () => {
   // given
   const entries = [
-    { bytes: bytesOf("b"), name: "b.png" },
-    { bytes: bytesOf("a"), name: "a.png" },
+    { bytes: bytesOf("upper"), name: "B.png" },
+    { bytes: bytesOf("lower"), name: "a.png" },
+    { bytes: bytesOf("umlaut"), name: "ä.png" },
   ];
 
   // when
@@ -68,6 +69,6 @@ test("given two files when hashed then the result is stable across runs and loca
 
   // then
   expect(hash).toBe(
-    "442f424469a95a34d07ae9cfd70664d2f061bb2f9abf85b6912b7e77e1445595",
+    "7a4e6d168fa5802c334a36649f778f7d690cd6587b6a13067783a9b20a77a250",
   );
 });
