@@ -15,13 +15,25 @@ export async function ankiMediaEntries(
     if (encoded === null) {
       continue;
     }
-    const bytes = decodeBase64(encoded);
-    if (bytes.byteLength > mediaHashMaxBytes) {
+    if (encodedBytes(encoded) > mediaHashMaxBytes) {
       return null;
     }
+    const bytes = decodeBase64(encoded);
     entries.push({ bytes, name });
   }
   return entries;
+}
+
+function encodedBytes(base64: string): number {
+  const padding = base64Padding(base64);
+  return (base64.length * 3) / 4 - padding;
+}
+
+function base64Padding(base64: string): number {
+  if (base64.endsWith("==")) {
+    return 2;
+  }
+  return base64.endsWith("=") ? 1 : 0;
 }
 
 async function cachedMediaFile(

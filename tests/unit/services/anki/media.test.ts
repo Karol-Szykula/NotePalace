@@ -32,6 +32,17 @@ test("given a file below the limit when fetched then its bytes come back", async
   expect(entries?.map((entry) => entry.name)).toEqual(["pic.png"]);
 });
 
+test("given a file exactly at the limit when fetched then it is still tracked", async () => {
+  // given
+  AnkiConnectMock.respondWith(base64Of(mediaHashMaxBytes));
+
+  // when
+  const entries = await ankiMediaEntries(new Anki(), ["edge.png"], new Map());
+
+  // then
+  expect(entries).toHaveLength(1);
+});
+
 test("given a file above the limit when fetched then the note is not tracked", async () => {
   // given
   AnkiConnectMock.respondWith(base64Of(mediaHashMaxBytes + 1));
