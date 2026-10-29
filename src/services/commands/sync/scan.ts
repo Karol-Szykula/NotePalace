@@ -13,13 +13,13 @@ import { deckForPath } from "src/services/vault/vault";
 import { resolveDeckName } from "src/services/vault/paths";
 import { syncedContentHash } from "src/services/notes/content-hash";
 import {
-  combineMediaHash,
+  combineMediaDigests,
   noteMediaNames,
 } from "src/services/notes/media-hash";
-import { ankiMediaEntries } from "src/services/anki/media";
+import { ankiMediaDigests } from "src/services/anki/media";
 import {
   deckAttachmentsFolder,
-  vaultMediaEntries,
+  vaultMediaDigests,
 } from "src/services/vault/media";
 import type { NotePack } from "src/services/notes/packs";
 import type { YamlNote } from "src/services/notes/document";
@@ -31,6 +31,7 @@ export type { SyncScope };
 export interface SyncContext extends SyncScope {
   ledger: Record<number, NoteLifecycleRecord>;
   pushes: PushedNote[];
+  untrackedMedia: number[];
 }
 
 export type PresentStep =
@@ -74,26 +75,30 @@ async function mediaSidesOf(
   names: readonly string[],
   deck: string,
 ): Promise<MediaSides | undefined> {
-  const vaultEntries = await vaultMediaEntries({
-    byName: context.mediaIndex,
-    folder: deckAttachmentsFolder(deck),
-    names,
-    vault: context.vault,
-  });
-  if (vaultEntries === null) {
+  const vaultDigests = await vaultMediaDigests(
+    {
+      byName: context.mediaIndex,
+      folder: deckAttachmentsFolder(deck),
+      names,
+      vault: context.vault,
+    },
+    context.mediaDigests.vault,
+  );
+  if (vaultDigests === null) {
     return undefined;
   }
-  const ankiEntries = await ankiMediaEntries(
+  const ankiDigests = await ankiMediaDigests(
     context.anki,
     names,
     context.mediaCache,
+    context.mediaDigests.anki,
   );
-  if (ankiEntries === null) {
+  if (ankiDigests === null) {
     return undefined;
   }
   return {
-    anki: await combineMediaHash(ankiEntries),
-    vault: await combineMediaHash(vaultEntries),
+    anki: await combineMediaDigests(ankiDigests),
+    vault: await combineMediaDigests(vaultDigests),
   };
 }
 
@@ -157,6 +162,9 @@ export async function stepForPresentNote(
   const media = isMediaTracked(record)
     ? await mediaSides(context, note, blockDeck)
     : undefined;
+  if (isMediaTracked(record) && media === undefined) {
+    context.untrackedMedia.push(note.noteId);
+  }
   const status = await classifyVaultBlock(block, note, record, {
     decks: { anki: note.deckName ?? blockDeck, vault: blockDeck },
     media,

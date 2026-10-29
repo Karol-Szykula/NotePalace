@@ -1,11 +1,8 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
-import {
-  decodeBase64,
-  mediaHashMaxBytes,
-  type MediaEntry,
-} from "src/entities/media";
+import { decodeBase64, mediaHashMaxBytes } from "src/entities/media";
+import { digestBytes, type MediaDigest } from "src/services/notes/media-hash";
 import { escapeRegExp } from "src/utils";
 import { ensureFolderExists } from "src/services/vault/vault";
 import { deckSegments, uniquePath } from "src/services/vault/paths";
@@ -15,37 +12,6 @@ export type MediaPathMap = Record<string, string>;
 export interface DeckMediaResult {
   notImported: string[];
   written: MediaPathMap;
-}
-
-const ankiMediaPattern = /<img[^>]*src="([^"]+)"[^>]*>/g;
-const ankiSoundPattern = /\[sound:([^\]]+)\]/g;
-const externalReferencePattern = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-
-function isAnkiMediaReference(reference: string): boolean {
-  return !externalReferencePattern.test(reference);
-}
-
-export function mediaFilenamesIn(htmlFields: string[]): string[] {
-  const media: string[] = [];
-  const combined = htmlFields.join("\n");
-  let match: RegExpExecArray | null;
-  while ((match = ankiMediaPattern.exec(combined)) !== null) {
-    const image = match[1];
-    if (
-      image !== undefined &&
-      isAnkiMediaReference(image) &&
-      !media.includes(image)
-    ) {
-      media.push(image);
-    }
-  }
-  while ((match = ankiSoundPattern.exec(combined)) !== null) {
-    const sound = match[1];
-    if (sound !== undefined && !media.includes(sound)) {
-      media.push(sound);
-    }
-  }
-  return media;
 }
 
 export function deckAttachmentsFolder(deckName: string): string {
@@ -202,15 +168,18 @@ export interface MediaLookup {
   readonly vault: Vault;
 }
 
-export async function vaultMediaEntries(
+export async function vaultMediaDigests(
   lookup: MediaLookup,
-): Promise<MediaEntry[] | null> {
+  cache: Map<string, string>,
+): Promise<MediaDigest[] | null> {
   const { byName, folder, names, vault } = lookup;
-  if (names.length === 0) {
-    return [];
-  }
-  const entries: MediaEntry[] = [];
+  const digests: MediaDigest[] = [];
   for (const name of names) {
+    const cached = cache.get(name);
+    if (cached !== undefined) {
+      digests.push({ digest: cached, name });
+      continue;
+    }
     const found =
       vault.getAbstractFileByPath(`${folder}/${name}`) ?? byName.get(name);
     if (!(found instanceof TFile)) {
@@ -219,7 +188,9 @@ export async function vaultMediaEntries(
     if (found.stat.size > mediaHashMaxBytes) {
       return null;
     }
-    entries.push({ bytes: await vault.readBinary(found), name });
+    const digest = await digestBytes(await vault.readBinary(found));
+    cache.set(name, digest);
+    digests.push({ digest, name });
   }
-  return entries;
+  return digests;
 }

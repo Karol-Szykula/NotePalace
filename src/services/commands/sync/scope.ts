@@ -22,6 +22,7 @@ export interface SyncScope {
   deckIndex: DeckNameIndex;
   mediaAllocator: MediaNameAllocator;
   mediaCache: MediaCache;
+  mediaDigests: { anki: Map<string, string>; vault: Map<string, string> };
   mediaIndex: Map<string, TFile>;
   packFor: (modelName: string) => Promise<NotePack | undefined>;
   scan: VaultScan;
@@ -42,6 +43,7 @@ export type SyncScopeDeps = Omit<
   | "deckIndex"
   | "mediaAllocator"
   | "mediaCache"
+  | "mediaDigests"
   | "mediaIndex"
   | "packFor"
   | "scan"
@@ -73,6 +75,7 @@ export async function createSyncScope(deps: SyncScopeDeps): Promise<SyncScope> {
     deckIndex: deckNameIndex(deckNames),
     mediaAllocator: mediaNameAllocator(),
     mediaCache: new Map(),
+    mediaDigests: { anki: new Map(), vault: new Map() },
     mediaIndex: mediaFilesByName(deps.vault),
     packFor: cachedPackResolver(deps.vault),
     scan,

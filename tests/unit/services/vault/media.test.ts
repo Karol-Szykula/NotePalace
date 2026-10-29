@@ -8,10 +8,10 @@ import { App, TFile } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import { Anki } from "src/services/anki/anki";
 import { decodeBase64 } from "src/entities/media";
+import { mediaFilenamesIn } from "src/services/notes/media-hash";
 import {
   deckAttachmentsFolder,
   importDeckMedia,
-  mediaFilenamesIn,
   resolveMediaPath,
   rewriteMediaReferences,
 } from "src/services/vault/media";

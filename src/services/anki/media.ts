@@ -1,42 +1,34 @@
 import type { Anki } from "src/services/anki/anki";
-import {
-  decodeBase64,
-  mediaHashMaxBytes,
-  type MediaEntry,
-} from "src/entities/media";
+import { decodeBase64, mediaHashMaxBytes } from "src/entities/media";
+import { digestBytes, type MediaDigest } from "src/services/notes/media-hash";
 
 export type MediaCache = Map<string, string | null>;
 
-export async function ankiMediaEntries(
+export async function ankiMediaDigests(
   anki: Anki,
   names: readonly string[],
-  cache: MediaCache,
-): Promise<MediaEntry[] | null> {
-  const entries: MediaEntry[] = [];
+  encoded: MediaCache,
+  digests: Map<string, string>,
+): Promise<MediaDigest[] | null> {
+  const result: MediaDigest[] = [];
   for (const name of names) {
-    const encoded = await cachedMediaFile(anki, name, cache);
-    if (encoded === null) {
+    const cached = digests.get(name);
+    if (cached !== undefined) {
+      result.push({ digest: cached, name });
       continue;
     }
-    if (encodedBytes(encoded) > mediaHashMaxBytes) {
+    const payload = await cachedMediaFile(anki, name, encoded);
+    if (payload === null) {
+      continue;
+    }
+    if (encodedBytes(payload) > mediaHashMaxBytes) {
       return null;
     }
-    const bytes = decodeBase64(encoded);
-    entries.push({ bytes, name });
+    const digest = await digestBytes(decodeBase64(payload));
+    digests.set(name, digest);
+    result.push({ digest, name });
   }
-  return entries;
-}
-
-function encodedBytes(base64: string): number {
-  const padding = base64Padding(base64);
-  return (base64.length * 3) / 4 - padding;
-}
-
-function base64Padding(base64: string): number {
-  if (base64.endsWith("==")) {
-    return 2;
-  }
-  return base64.endsWith("=") ? 1 : 0;
+  return result;
 }
 
 async function cachedMediaFile(
@@ -51,4 +43,16 @@ async function cachedMediaFile(
   const encoded = await anki.retrieveMediaFile(name);
   cache.set(name, encoded);
   return encoded;
+}
+
+function encodedBytes(base64: string): number {
+  const padding = base64Padding(base64);
+  return (base64.length * 3) / 4 - padding;
+}
+
+function base64Padding(base64: string): number {
+  if (base64.endsWith("==")) {
+    return 2;
+  }
+  return base64.endsWith("=") ? 1 : 0;
 }

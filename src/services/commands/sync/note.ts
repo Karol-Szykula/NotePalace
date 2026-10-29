@@ -107,6 +107,7 @@ async function deletedNoteResult(
     enrollments: [],
     forgets: [],
     report,
+    untrackedMedia: [],
   };
   return { kind: "deleted", report: await applySync(scope, plan) };
 }
@@ -147,6 +148,7 @@ async function presentNoteResult(
     enrollments: notePlan.enrollments,
     forgets: notePlan.forgets,
     report,
+    untrackedMedia: notePlan.untrackedMedia,
   };
   return { kind: "synced", report: await applySync(scope, plan) };
 }

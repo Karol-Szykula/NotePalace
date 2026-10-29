@@ -7,7 +7,7 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { mediaHashMaxBytes } from "src/entities/media";
-import { mediaFilesByName, vaultMediaEntries } from "src/services/vault/media";
+import { mediaFilesByName, vaultMediaDigests } from "src/services/vault/media";
 import { vaultWith } from "../../../helpers/vault-with";
 
 function bytesOf(text: string): ArrayBuffer {
@@ -22,12 +22,15 @@ test("given a file in the deck folder when collected then it is read from there"
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries({
-    byName: index,
-    folder: "Languages/attachments",
-    names: ["pic.png"],
-    vault,
-  });
+  const entries = await vaultMediaDigests(
+    {
+      byName: index,
+      folder: "Languages/attachments",
+      names: ["pic.png"],
+      vault,
+    },
+    new Map(),
+  );
 
   // then
   expect(entries?.map((entry) => entry.name)).toEqual(["pic.png"]);
@@ -40,12 +43,15 @@ test("given a file outside the deck folder when collected then the index finds i
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries({
-    byName: index,
-    folder: "Languages/attachments",
-    names: ["pic.png"],
-    vault,
-  });
+  const entries = await vaultMediaDigests(
+    {
+      byName: index,
+      folder: "Languages/attachments",
+      names: ["pic.png"],
+      vault,
+    },
+    new Map(),
+  );
 
   // then
   expect(entries?.map((entry) => entry.name)).toEqual(["pic.png"]);
@@ -57,12 +63,15 @@ test("given a name with no file anywhere when collected then the note is not tra
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries({
-    byName: index,
-    folder: "Languages/attachments",
-    names: ["missing.png"],
-    vault,
-  });
+  const entries = await vaultMediaDigests(
+    {
+      byName: index,
+      folder: "Languages/attachments",
+      names: ["missing.png"],
+      vault,
+    },
+    new Map(),
+  );
 
   // then
   expect(entries).toBeNull();
@@ -78,12 +87,15 @@ test("given a file above the limit when collected then the note is not tracked",
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries({
-    byName: index,
-    folder: "Languages/attachments",
-    names: ["big.png"],
-    vault,
-  });
+  const entries = await vaultMediaDigests(
+    {
+      byName: index,
+      folder: "Languages/attachments",
+      names: ["big.png"],
+      vault,
+    },
+    new Map(),
+  );
 
   // then
   expect(entries).toBeNull();
@@ -95,13 +107,38 @@ test("given a note without media when collected then the result is empty, not un
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries({
-    byName: index,
-    folder: "Languages/attachments",
-    names: [],
-    vault,
-  });
+  const entries = await vaultMediaDigests(
+    {
+      byName: index,
+      folder: "Languages/attachments",
+      names: [],
+      vault,
+    },
+    new Map(),
+  );
 
   // then
   expect(entries).toEqual([]);
+});
+
+test("given the same file twice in one run when collected then it is read once", async () => {
+  // given
+  const vault = vaultWith({ "Languages/Q.md": "x" });
+  await vault.createBinary("Languages/attachments/pic.png", bytesOf("pic"));
+  const index = mediaFilesByName(vault);
+  const read = jest.spyOn(vault, "readBinary");
+  const cache = new Map<string, string>();
+  const lookup = {
+    byName: index,
+    folder: "Languages/attachments",
+    names: ["pic.png"],
+    vault,
+  };
+
+  // when
+  await vaultMediaDigests(lookup, cache);
+  await vaultMediaDigests(lookup, cache);
+
+  // then
+  expect(read).toHaveBeenCalledTimes(1);
 });

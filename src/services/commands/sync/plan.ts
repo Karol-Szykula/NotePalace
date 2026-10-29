@@ -39,6 +39,7 @@ interface PlannedOperations {
   enrollments: PlannedEnrollment[];
   forgets: number[];
   purgedFromMissing: number;
+  untrackedMedia: number[];
 }
 
 function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
@@ -53,6 +54,7 @@ function emptyOperations(): PlannedOperations {
     enrollments: [],
     forgets: [],
     purgedFromMissing: 0,
+    untrackedMedia: [],
   };
 }
 
@@ -61,6 +63,7 @@ function addDeckPlan(operations: PlannedOperations, plan: DeckPlan): void {
   operations.enrollments.push(...plan.enrollments);
   operations.forgets.push(...plan.forgets);
   operations.purgedFromMissing += plan.purged;
+  operations.untrackedMedia.push(...plan.untrackedMedia);
 }
 
 function plannedNoteIds(scope: SyncScope, settings: ISettings): number[] {
@@ -213,5 +216,6 @@ export async function planSync(
       operations,
       outsideRoot: scope.scan.outsideRoot.size,
     }),
+    untrackedMedia: [...new Set(operations.untrackedMedia)],
   };
 }

@@ -6,7 +6,7 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { Anki } from "src/services/anki/anki";
-import { ankiMediaEntries } from "src/services/anki/media";
+import { ankiMediaDigests } from "src/services/anki/media";
 import { mediaHashMaxBytes } from "src/entities/media";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 
@@ -26,7 +26,12 @@ test("given a file below the limit when fetched then its bytes come back", async
   AnkiConnectMock.respondWith(encoded);
 
   // when
-  const entries = await ankiMediaEntries(new Anki(), ["pic.png"], new Map());
+  const entries = await ankiMediaDigests(
+    new Anki(),
+    ["pic.png"],
+    new Map(),
+    new Map(),
+  );
 
   // then
   expect(entries?.map((entry) => entry.name)).toEqual(["pic.png"]);
@@ -37,7 +42,12 @@ test("given a file exactly at the limit when fetched then it is still tracked", 
   AnkiConnectMock.respondWith(base64Of(mediaHashMaxBytes));
 
   // when
-  const entries = await ankiMediaEntries(new Anki(), ["edge.png"], new Map());
+  const entries = await ankiMediaDigests(
+    new Anki(),
+    ["edge.png"],
+    new Map(),
+    new Map(),
+  );
 
   // then
   expect(entries).toHaveLength(1);
@@ -48,7 +58,12 @@ test("given a file above the limit when fetched then the note is not tracked", a
   AnkiConnectMock.respondWith(base64Of(mediaHashMaxBytes + 1));
 
   // when
-  const entries = await ankiMediaEntries(new Anki(), ["big.png"], new Map());
+  const entries = await ankiMediaDigests(
+    new Anki(),
+    ["big.png"],
+    new Map(),
+    new Map(),
+  );
 
   // then
   expect(entries).toBeNull();
@@ -57,11 +72,12 @@ test("given a file above the limit when fetched then the note is not tracked", a
 test("given the same file twice in one run when fetched then Anki is asked once", async () => {
   // given
   AnkiConnectMock.respondWith(base64Of(16));
-  const cache = new Map<string, string | null>();
+  const payloads = new Map<string, string | null>();
+  const digests = new Map<string, string>();
 
   // when
-  await ankiMediaEntries(new Anki(), ["pic.png"], cache);
-  await ankiMediaEntries(new Anki(), ["pic.png"], cache);
+  await ankiMediaDigests(new Anki(), ["pic.png"], payloads, digests);
+  await ankiMediaDigests(new Anki(), ["pic.png"], payloads, digests);
 
   // then
   expect(

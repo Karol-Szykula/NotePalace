@@ -40,6 +40,7 @@ export interface DeckPlan {
   forgets: number[];
   planned: PlannedDeck;
   purged: number;
+  untrackedMedia: number[];
 }
 
 interface DeckScan {
@@ -56,6 +57,7 @@ function createDeckScan(scope: SyncScope, deckName: string): DeckScan {
       ...scope,
       ledger: { ...scope.settings.noteLifecycle },
       pushes: [],
+      untrackedMedia: [],
     },
     counts: emptyDeckReport(deckName),
     enrollments: [],
@@ -172,6 +174,7 @@ function deckPlanFor(scan: DeckScan): DeckPlan {
       report: scan.counts,
     },
     purged: scan.purged,
+    untrackedMedia: scan.context.untrackedMedia,
   };
 }
 
