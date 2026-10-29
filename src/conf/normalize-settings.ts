@@ -10,11 +10,22 @@ function normalizedRecord<T>(value: unknown): Record<string, T> {
   return isRecord(value) ? (value as Record<string, T>) : {};
 }
 
+function isCurrentRecord(record: unknown): record is NoteLifecycleRecord {
+  return (
+    isRecord(record) &&
+    record["v"] === noteLifecycleRecordVersion &&
+    typeof record["lastDeck"] === "string" &&
+    typeof record["lastHash"] === "string" &&
+    typeof record["lastMediaHash"] === "string" &&
+    typeof record["lastMod"] === "number"
+  );
+}
+
 function currentRecords(value: unknown): Record<number, NoteLifecycleRecord> {
   const stored = normalizedRecord<NoteLifecycleRecord>(value);
   const records: Record<number, NoteLifecycleRecord> = {};
   for (const [noteId, record] of Object.entries(stored)) {
-    if (!isRecord(record) || record.v !== noteLifecycleRecordVersion) {
+    if (!isCurrentRecord(record)) {
       continue;
     }
     records[Number(noteId)] = record;
