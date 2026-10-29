@@ -62,14 +62,14 @@ export class SettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName(t("settings.ignoredDirectories"))
-      .setDesc(t("settings.ignoredDesc"))
+      .setName(t("settings.rootFolder"))
+      .setDesc(t("settings.rootFolderDesc"))
       .addText((text) => {
         text
-          .setValue(plugin.settings.ignoredDirectories)
-          .setPlaceholder(t("settings.ignoredPlaceholder"))
+          .setValue(plugin.settings.rootFolder)
+          .setPlaceholder(t("settings.rootFolderPlaceholder"))
           .onChange((value) => {
-            plugin.settings.ignoredDirectories = value;
+            plugin.settings.rootFolder = value;
             void plugin.saveData(plugin.settings);
           });
       });

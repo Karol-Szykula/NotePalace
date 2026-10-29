@@ -194,14 +194,14 @@ describe("forgetRecordsWithoutFiles", () => {
     expect(Object.keys(settings.noteLifecycle)).toEqual(["501"]);
   });
 
-  test("given a record inside an ignored directory when the ledger is purged then it is kept and counted as out of scope", async () => {
+  test("given a record outside the root when the ledger is purged then it is kept and counted as out of scope", async () => {
     // given
     const app = App.createConfigured__({
       files: { "Archive/Kept-501.md": `${formBlock("Kept", 501)}\n` },
     });
     const settings = createSettings({
-      ignoredDirectories: "Archive",
       noteLifecycle: { 501: syncedCleanRecord(100, "hash", 0) },
+      rootFolder: "Notes",
     });
 
     // when

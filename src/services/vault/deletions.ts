@@ -3,7 +3,7 @@ import type { EventRef, TAbstractFile, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import {
   extractYamlNoteIds,
-  isIgnoredPath,
+  isOutsideRoot,
   noteFilesInVault,
 } from "src/services/vault/vault";
 
@@ -175,7 +175,7 @@ async function primeTracker(
   tracker: NoteIdTracker,
 ): Promise<void> {
   const entries = new Map<string, Set<number>>();
-  const files = noteFilesInVault(vault, settings.ignoredDirectories).tracked;
+  const files = noteFilesInVault(vault, settings.rootFolder).tracked;
   for (const file of files) {
     entries.set(file.path, await readNoteIds(vault, file));
   }
@@ -208,12 +208,12 @@ function createDeletionHandlers(
     );
   }
 
-  function isIgnored(file: TAbstractFile): boolean {
-    return isIgnoredPath(file.path, settings.ignoredDirectories);
+  function isFileOutsideRoot(file: TAbstractFile): boolean {
+    return isOutsideRoot(file.path, settings.rootFolder);
   }
 
   function onCreated(file: TAbstractFile): void {
-    if (isMarkdownFile(file) && !isIgnored(file)) {
+    if (isMarkdownFile(file) && !isFileOutsideRoot(file)) {
       remember(file);
     }
   }
@@ -222,7 +222,7 @@ function createDeletionHandlers(
     if (!isMarkdownFile(file)) {
       return;
     }
-    if (isIgnored(file)) {
+    if (isFileOutsideRoot(file)) {
       revisions.invalidate(file.path);
       tracker.forgetPath(file.path);
       return;
@@ -235,7 +235,7 @@ function createDeletionHandlers(
   function onDeleted(file: TAbstractFile): void {
     revisions.invalidate(file.path);
     const removed = tracker.forgetPath(file.path);
-    if (!isIgnored(file)) {
+    if (!isFileOutsideRoot(file)) {
       markDeleted(settings, save, removed);
     }
   }
@@ -243,7 +243,7 @@ function createDeletionHandlers(
   function onRenamed(file: TAbstractFile, oldPath: string): void {
     revisions.invalidate(oldPath);
     revisions.invalidate(file.path);
-    if (!isMarkdownFile(file) || isIgnored(file)) {
+    if (!isMarkdownFile(file) || isFileOutsideRoot(file)) {
       tracker.forgetPath(oldPath);
       return;
     }

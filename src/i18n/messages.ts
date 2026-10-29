@@ -40,7 +40,7 @@ const en = {
     importingProgress: "Importing\u2026 {processed}/{total}",
     purgeLedger:
       "Ledger: forgot {forgotten} records (a later sync offers the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{invalid}{unreadable}.",
-    purgeOutOfScope: ", {count} in ignored folders",
+    purgeOutOfScope: ", {count} outside the root folder",
     purgeUnreadable: ", {count} unreadable",
   },
   notice: {
@@ -82,10 +82,10 @@ const en = {
     testAnki: "Test Anki",
     testDesc: "Test that connection between Anki and Obsidian actually works.",
     testButton: "Test",
-    ignoredDirectories: "Ignored directories",
-    ignoredDesc:
-      "Comma-separated list of directories to skip when generating cards (e.g. templates, daily-notes).",
-    ignoredPlaceholder: "templates, daily-notes",
+    rootFolder: "Root folder",
+    rootFolderDesc:
+      "The one folder a sync reads and writes. Leave empty to use the whole vault.",
+    rootFolderPlaceholder: "Notes",
   },
   preview: {
     noteCount: {
@@ -298,6 +298,10 @@ const en = {
       other: "{count} block ids would be filled",
     },
     planTitle: "Sync plan (dry run)",
+    outsideRoot: {
+      one: "1 note is outside the root folder and was left alone",
+      other: "{count} notes are outside the root folder and were left alone",
+    },
     summary:
       "Sync: {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
   },

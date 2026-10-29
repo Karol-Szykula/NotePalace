@@ -88,11 +88,11 @@ interface TrackedNotes {
 
 async function readTrackedNotes(
   vault: Vault,
-  ignoredDirectories: string,
+  rootFolder: string,
 ): Promise<TrackedNotes> {
   const contents = new Map<string, string>();
   const takenIds = new Set<number>();
-  const files = noteFilesInVault(vault, ignoredDirectories).tracked;
+  const files = noteFilesInVault(vault, rootFolder).tracked;
   for (const file of files) {
     const content = await vault.read(file);
     for (const noteId of extractYamlNoteIds(content)) {
@@ -146,7 +146,7 @@ export async function planBlockIdFills(
   }
   const { contents, takenIds } = await readTrackedNotes(
     vault,
-    settings.ignoredDirectories,
+    settings.rootFolder,
   );
   return await fillsInContents(
     contents,

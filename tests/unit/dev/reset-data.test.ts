@@ -41,9 +41,9 @@ describe("resetPluginData", () => {
     const settings = createSettings({
       ankiConnectPermission: true,
       fieldMappings: { Basic: { Front: "Front" } },
-      ignoredDirectories: "Archive",
-
+      isImportNewNotesEnabled: false,
       noteLifecycle: { 101: syncedCleanRecord(1, "hash-101") },
+      rootFolder: "Archive",
     });
 
     // when

@@ -1,9 +1,9 @@
 /**
  * @jest-environment jsdom
  *
- * Ignored directories stay outside sync: their blocks neither shadow tracked
- * files nor receive ids, and an ignored-only record is never pushed, imported
- * or purged.
+ * Notes outside the root stay outside sync: their blocks neither shadow the
+ * tracked copy nor receive ids, and a record whose only file is outside the
+ * root is never pushed, imported or purged.
  */
 import "obsidian-test-mocks/jest-setup";
 import { TFile } from "obsidian-test-mocks/obsidian";
@@ -37,19 +37,19 @@ async function readPath(vault: ObsidianVault, path: string): Promise<string> {
   return vault.read(file);
 }
 
-describe("planSync with ignored directories", () => {
-  test("given a tracked note and an ignored copy when planned then the tracked file is used", async () => {
+describe("planSync outside the root", () => {
+  test("given a note inside the root and a copy outside it when planned then the inside file is used", async () => {
     // given
     const trackedPath = "Languages/Q-101.md";
-    const ignoredPath = "Archive/Q-101.md";
+    const outsidePath = "Archive/Q-101.md";
     const vault = vaultWith({
       [trackedPath]: `${formBlock("Q", "A", 101)}\n`,
-      [ignoredPath]: `${formBlock("Other", "Other", 101)}\n`,
+      [outsidePath]: `${formBlock("Other", "Other", 101)}\n`,
     });
     const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
-    settings.ignoredDirectories = "Archive";
+    settings.rootFolder = "Languages";
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
     // when
@@ -64,16 +64,16 @@ describe("planSync with ignored directories", () => {
     expect(plan.decks[0]?.pushes).toEqual([]);
   });
 
-  test("given a record whose only file is ignored when the note still exists then it is left alone", async () => {
+  test("given a record whose only file is outside the root when the note still exists then it is left alone", async () => {
     // given
-    const ignoredPath = "Archive/Q-101.md";
+    const outsidePath = "Archive/Q-101.md";
     const vault = vaultWith({
-      [ignoredPath]: `${formBlock("Q", "A", 101)}\n`,
+      [outsidePath]: `${formBlock("Q", "A", 101)}\n`,
     });
     const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
-    settings.ignoredDirectories = "Archive";
+    settings.rootFolder = "Languages";
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
     // when
@@ -86,16 +86,16 @@ describe("planSync with ignored directories", () => {
     expect(Object.keys(settings.noteLifecycle)).toEqual(["101"]);
   });
 
-  test("given a record whose only file is ignored and the note is gone when planned then it is not purged", async () => {
+  test("given a record whose only file is outside the root and the note is gone when planned then it is not purged", async () => {
     // given
-    const ignoredPath = "Archive/Q-101.md";
+    const outsidePath = "Archive/Q-101.md";
     const vault = vaultWith({
-      [ignoredPath]: `${formBlock("Q", "A", 101)}\n`,
+      [outsidePath]: `${formBlock("Q", "A", 101)}\n`,
     });
     const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
-    settings.ignoredDirectories = "Archive";
+    settings.rootFolder = "Languages";
     respondWithDecks({ Languages: [] });
 
     // when
@@ -106,15 +106,34 @@ describe("planSync with ignored directories", () => {
     expect(plan.forgets).toEqual([]);
     expect(plan.report).toMatchObject({ deleted: 0, purgedRecords: 0 });
   });
+
+  test("given notes on both sides of the root when planned then the report counts the ones left out", async () => {
+    // given
+    const trackedPath = "Languages/Q-101.md";
+    const outsidePath = "Archive/Q-102.md";
+    const vault = vaultWith({
+      [trackedPath]: `${formBlock("Q", "A", 101)}\n`,
+      [outsidePath]: `${formBlock("Q2", "A2", 102)}\n`,
+    });
+    const settings = await syncedSettings({});
+    settings.rootFolder = "Languages";
+    respondWithDecks({ Languages: [] });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.report.outsideRoot).toBe(1);
+  });
 });
 
-describe("fillMissingBlockIds with ignored directories", () => {
-  test("given an id-less block in an ignored directory matching a known hash when filled then it is left alone", async () => {
+describe("fillMissingBlockIds outside the root", () => {
+  test("given an id-less block outside the root matching a known hash when filled then it is left alone", async () => {
     // given
-    const ignoredPath = "Archive/Q-101.md";
+    const outsidePath = "Archive/Q-101.md";
     const before = `${formBlock("Q", "A", null)}\n`;
-    const vault = vaultWith({ [ignoredPath]: before });
-    const settings = createSettings({ ignoredDirectories: "Archive" });
+    const vault = vaultWith({ [outsidePath]: before });
+    const settings = createSettings({ rootFolder: "Languages" });
     settings.noteLifecycle[101] = syncedCleanRecord(
       100,
       await computeContentHash("Q", "A", "math", "Basic"),
@@ -126,6 +145,6 @@ describe("fillMissingBlockIds with ignored directories", () => {
 
     // then
     expect(filled).toBe(0);
-    expect(await readPath(vault, ignoredPath)).toBe(before);
+    expect(await readPath(vault, outsidePath)).toBe(before);
   });
 });

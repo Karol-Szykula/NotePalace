@@ -31,11 +31,11 @@ export async function buildStatusReport(
     }
     counts[record.status] += 1;
   }
-  const scan = await collectVaultScan(vault, settings.ignoredDirectories);
+  const scan = await collectVaultScan(vault, settings.rootFolder);
   const decks = [
     ...new Set(
       [...scan.tracked.values()].flatMap((entry) =>
-        entry.paths.map((path) => deckForPath(path)),
+        entry.paths.map((path) => deckForPath(path, settings.rootFolder)),
       ),
     ),
   ].sort((first, second) => first.localeCompare(second));

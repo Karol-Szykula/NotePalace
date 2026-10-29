@@ -18,14 +18,14 @@ export function normalizeSettings(stored: unknown): ISettings {
     fieldMappings: normalizedRecord<Record<string, string>>(
       stored["fieldMappings"],
     ),
-    ignoredDirectories:
-      typeof stored["ignoredDirectories"] === "string"
-        ? stored["ignoredDirectories"]
-        : defaultSettings().ignoredDirectories,
     isImportNewNotesEnabled:
       typeof stored["isImportNewNotesEnabled"] === "boolean"
         ? stored["isImportNewNotesEnabled"]
         : defaultSettings().isImportNewNotesEnabled,
     noteLifecycle: normalizedRecord(stored["noteLifecycle"]),
+    rootFolder:
+      typeof stored["rootFolder"] === "string"
+        ? stored["rootFolder"]
+        : defaultSettings().rootFolder,
   };
 }

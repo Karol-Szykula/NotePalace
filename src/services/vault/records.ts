@@ -31,7 +31,7 @@ async function recordVerdict(
   }
   const entry = indexes.tracked.get(noteId);
   if (entry === undefined) {
-    return indexes.ignored.has(noteId) ? "outOfScope" : "forgotten";
+    return indexes.outsideRoot.has(noteId) ? "outOfScope" : "forgotten";
   }
   if (entry.occurrences > 1) {
     return "duplicated";
@@ -45,7 +45,7 @@ export async function forgetRecordsWithoutFiles(
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
 ): Promise<PurgeLedgerReport> {
-  const indexes = await collectVaultScan(vault, settings.ignoredDirectories);
+  const indexes = await collectVaultScan(vault, settings.rootFolder);
   const records = settings.noteLifecycle;
   const forgotten: number[] = [];
   let duplicated = 0;
