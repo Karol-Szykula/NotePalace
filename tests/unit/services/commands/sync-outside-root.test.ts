@@ -106,6 +106,25 @@ describe("planSync outside the root", () => {
     expect(plan.forgets).toEqual([]);
     expect(plan.report).toMatchObject({ deleted: 0, purgedRecords: 0 });
   });
+
+  test("given notes on both sides of the root when planned then the report counts the ones left out", async () => {
+    // given
+    const trackedPath = "Languages/Q-101.md";
+    const outsidePath = "Archive/Q-102.md";
+    const vault = vaultWith({
+      [trackedPath]: `${formBlock("Q", "A", 101)}\n`,
+      [outsidePath]: `${formBlock("Q2", "A2", 102)}\n`,
+    });
+    const settings = await syncedSettings({});
+    settings.rootFolder = "Languages";
+    respondWithDecks({ Languages: [] });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.report.outsideRoot).toBe(1);
+  });
 });
 
 describe("fillMissingBlockIds outside the root", () => {

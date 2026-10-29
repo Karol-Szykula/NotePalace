@@ -97,6 +97,7 @@ async function deletedNoteResult(
     enrolled: 0,
     invalid: 0,
     invalidFiles: [],
+    outsideRoot: scope.scan.outsideRoot.size,
     purgedRecords: 1,
   };
   const plan: SyncPlan = {
@@ -136,6 +137,7 @@ async function presentNoteResult(
     enrolled: notePlan.enrollments.length,
     invalid: 0,
     invalidFiles: [],
+    outsideRoot: scope.scan.outsideRoot.size,
     purgedRecords: notePlan.purged,
   };
   const plan: SyncPlan = {

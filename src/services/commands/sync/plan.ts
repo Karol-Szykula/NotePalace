@@ -153,6 +153,7 @@ function reportFor(
   deletions: PlannedDeletions,
   duplicates: SyncReport["duplicates"],
   invalidFiles: SyncReport["invalidFiles"],
+  outsideRoot: number,
 ): SyncReport {
   return {
     decks: operations.decks.map((deck) => deck.report),
@@ -162,6 +163,7 @@ function reportFor(
     enrolled: operations.enrollments.length,
     invalid: invalidFiles.length,
     invalidFiles,
+    outsideRoot,
     purgedRecords: deletions.purgedRecords + operations.purgedFromMissing,
   };
 }
@@ -205,6 +207,7 @@ export async function planSync(
       deletions,
       duplicateNoteIds(scope.scan.tracked),
       scope.scan.invalidFiles,
+      scope.scan.outsideRoot.size,
     ),
   };
 }

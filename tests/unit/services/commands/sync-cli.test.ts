@@ -117,6 +117,7 @@ describe("createSyncCliHandler", () => {
       invalid: 0,
       invalidFiles: [],
       enrolled: 0,
+      outsideRoot: 0,
       purgedRecords: 0,
     };
     const save = jest.fn(async () => {});

@@ -24,6 +24,7 @@ export interface SyncReport {
   enrolled: number;
   invalid: number;
   invalidFiles: InvalidVaultFile[];
+  outsideRoot: number;
   purgedRecords: number;
 }
 
@@ -85,6 +86,10 @@ function deckLine(deck: SyncDeckReport): string {
   });
 }
 
+function outsideRootPart(count: number): string | undefined {
+  return count === 0 ? undefined : plural("sync.outsideRoot", count);
+}
+
 export function formatSyncReport(report: SyncReport): string {
   const summary = t("sync.summary", {
     ...syncTotals(report),
@@ -94,8 +99,9 @@ export function formatSyncReport(report: SyncReport): string {
   });
   const duplicate = duplicatePart(report.duplicates);
   const invalid = invalidPart(report.invalidFiles);
+  const outside = outsideRootPart(report.outsideRoot);
   const lines = [summary, ...report.decks.map(deckLine)];
-  for (const part of [duplicate, invalid]) {
+  for (const part of [duplicate, invalid, outside]) {
     if (part !== undefined) {
       lines.push(part);
     }

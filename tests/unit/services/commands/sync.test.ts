@@ -874,6 +874,7 @@ describe("formatSyncReport", () => {
       invalid: 0,
       invalidFiles: [],
       enrolled: 7,
+      outsideRoot: 0,
       purgedRecords: 6,
     };
 
@@ -914,6 +915,7 @@ describe("formatSyncReport", () => {
       invalid: 0,
       invalidFiles: [],
       enrolled: 0,
+      outsideRoot: 0,
       purgedRecords: 0,
     };
 

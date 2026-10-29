@@ -298,6 +298,10 @@ const en = {
       other: "{count} block ids would be filled",
     },
     planTitle: "Sync plan (dry run)",
+    outsideRoot: {
+      one: "1 note is outside the root folder and was left alone",
+      other: "{count} notes are outside the root folder and were left alone",
+    },
     summary:
       "Sync: {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
   },
