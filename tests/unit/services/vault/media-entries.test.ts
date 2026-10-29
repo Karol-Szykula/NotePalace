@@ -142,3 +142,35 @@ test("given the same file twice in one run when collected then it is read once",
   // then
   expect(read).toHaveBeenCalledTimes(1);
 });
+
+test("given the same name in two decks when collected then each deck hashes its own file", async () => {
+  // given
+  const vault = vaultWith({ "Languages/Q.md": "x", "Math/Q.md": "x" });
+  await vault.createBinary("Languages/attachments/pic.png", bytesOf("left"));
+  await vault.createBinary("Math/attachments/pic.png", bytesOf("right"));
+  const index = mediaFilesByName(vault);
+  const cache = new Map<string, string>();
+
+  // when
+  const languages = await vaultMediaDigests(
+    {
+      byName: index,
+      folder: "Languages/attachments",
+      names: ["pic.png"],
+      vault,
+    },
+    cache,
+  );
+  const math = await vaultMediaDigests(
+    {
+      byName: index,
+      folder: "Math/attachments",
+      names: ["pic.png"],
+      vault,
+    },
+    cache,
+  );
+
+  // then
+  expect(languages?.[0]?.digest).not.toBe(math?.[0]?.digest);
+});

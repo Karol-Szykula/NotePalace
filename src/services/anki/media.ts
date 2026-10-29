@@ -4,12 +4,17 @@ import { digestBytes, type MediaDigest } from "src/services/notes/media-hash";
 
 export type MediaCache = Map<string, string | null>;
 
+export interface AnkiMediaLookup {
+  readonly anki: Anki;
+  readonly digests: Map<string, string>;
+  readonly encoded: MediaCache;
+  readonly names: readonly string[];
+}
+
 export async function ankiMediaDigests(
-  anki: Anki,
-  names: readonly string[],
-  encoded: MediaCache,
-  digests: Map<string, string>,
+  lookup: AnkiMediaLookup,
 ): Promise<MediaDigest[] | null> {
+  const { anki, digests, encoded, names } = lookup;
   const result: MediaDigest[] = [];
   for (const name of names) {
     const cached = digests.get(name);

@@ -26,12 +26,12 @@ test("given a file below the limit when fetched then its bytes come back", async
   AnkiConnectMock.respondWith(encoded);
 
   // when
-  const entries = await ankiMediaDigests(
-    new Anki(),
-    ["pic.png"],
-    new Map(),
-    new Map(),
-  );
+  const entries = await ankiMediaDigests({
+    anki: new Anki(),
+    digests: new Map(),
+    encoded: new Map(),
+    names: ["pic.png"],
+  });
 
   // then
   expect(entries?.map((entry) => entry.name)).toEqual(["pic.png"]);
@@ -42,12 +42,12 @@ test("given a file exactly at the limit when fetched then it is still tracked", 
   AnkiConnectMock.respondWith(base64Of(mediaHashMaxBytes));
 
   // when
-  const entries = await ankiMediaDigests(
-    new Anki(),
-    ["edge.png"],
-    new Map(),
-    new Map(),
-  );
+  const entries = await ankiMediaDigests({
+    anki: new Anki(),
+    digests: new Map(),
+    encoded: new Map(),
+    names: ["edge.png"],
+  });
 
   // then
   expect(entries).toHaveLength(1);
@@ -58,12 +58,12 @@ test("given a file above the limit when fetched then the note is not tracked", a
   AnkiConnectMock.respondWith(base64Of(mediaHashMaxBytes + 1));
 
   // when
-  const entries = await ankiMediaDigests(
-    new Anki(),
-    ["big.png"],
-    new Map(),
-    new Map(),
-  );
+  const entries = await ankiMediaDigests({
+    anki: new Anki(),
+    digests: new Map(),
+    encoded: new Map(),
+    names: ["big.png"],
+  });
 
   // then
   expect(entries).toBeNull();
@@ -74,10 +74,16 @@ test("given the same file twice in one run when fetched then Anki is asked once"
   AnkiConnectMock.respondWith(base64Of(16));
   const payloads = new Map<string, string | null>();
   const digests = new Map<string, string>();
+  const lookup = {
+    anki: new Anki(),
+    digests,
+    encoded: payloads,
+    names: ["pic.png"],
+  };
 
   // when
-  await ankiMediaDigests(new Anki(), ["pic.png"], payloads, digests);
-  await ankiMediaDigests(new Anki(), ["pic.png"], payloads, digests);
+  await ankiMediaDigests(lookup);
+  await ankiMediaDigests(lookup);
 
   // then
   expect(

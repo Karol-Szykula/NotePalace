@@ -87,12 +87,12 @@ async function mediaSidesOf(
   if (vaultDigests === null) {
     return undefined;
   }
-  const ankiDigests = await ankiMediaDigests(
-    context.anki,
+  const ankiDigests = await ankiMediaDigests({
+    anki: context.anki,
+    digests: context.mediaDigests.anki,
+    encoded: context.mediaCache,
     names,
-    context.mediaCache,
-    context.mediaDigests.anki,
-  );
+  });
   if (ankiDigests === null) {
     return undefined;
   }

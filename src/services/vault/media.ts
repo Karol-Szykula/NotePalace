@@ -175,21 +175,21 @@ export async function vaultMediaDigests(
   const { byName, folder, names, vault } = lookup;
   const digests: MediaDigest[] = [];
   for (const name of names) {
-    const cached = cache.get(name);
-    if (cached !== undefined) {
-      digests.push({ digest: cached, name });
-      continue;
-    }
     const found =
       vault.getAbstractFileByPath(`${folder}/${name}`) ?? byName.get(name);
     if (!(found instanceof TFile)) {
       return null;
     }
+    const cached = cache.get(found.path);
+    if (cached !== undefined) {
+      digests.push({ digest: cached, name });
+      continue;
+    }
     if (found.stat.size > mediaHashMaxBytes) {
       return null;
     }
     const digest = await digestBytes(await vault.readBinary(found));
-    cache.set(name, digest);
+    cache.set(found.path, digest);
     digests.push({ digest, name });
   }
   return digests;
