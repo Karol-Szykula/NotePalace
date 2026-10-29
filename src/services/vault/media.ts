@@ -1,6 +1,7 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
+import type { MediaEntry } from "src/entities/media";
 import { escapeRegExp } from "src/utils";
 import { ensureFolderExists } from "src/services/vault/vault";
 import { deckSegments, uniquePath } from "src/services/vault/paths";
@@ -196,4 +197,35 @@ export function mediaNameAllocator(): MediaNameAllocator {
       return name;
     },
   };
+}
+
+export const mediaHashMaxBytes = 10 * 1024 * 1024;
+
+export async function vaultMediaEntries(
+  vault: Vault,
+  folder: string,
+  names: readonly string[],
+): Promise<MediaEntry[] | null> {
+  if (names.length === 0) {
+    return [];
+  }
+  const byName = new Map<string, TFile>();
+  for (const file of vault.getFiles()) {
+    if (!byName.has(file.name)) {
+      byName.set(file.name, file);
+    }
+  }
+  const entries: MediaEntry[] = [];
+  for (const name of names) {
+    const found =
+      vault.getAbstractFileByPath(`${folder}/${name}`) ?? byName.get(name);
+    if (!(found instanceof TFile)) {
+      continue;
+    }
+    if (found.stat.size > mediaHashMaxBytes) {
+      return null;
+    }
+    entries.push({ bytes: await vault.readBinary(found), name });
+  }
+  return entries;
 }

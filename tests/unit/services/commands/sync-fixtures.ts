@@ -156,7 +156,13 @@ export function respondWithDecks(decks: Record<string, AnkiNoteInfo[]>): void {
 function lifecycleRecords(synced: SyncedNotes): ISettings["noteLifecycle"] {
   const noteLifecycle: ISettings["noteLifecycle"] = {};
   for (const [id, record] of Object.entries(synced)) {
-    noteLifecycle[Number(id)] = syncedCleanRecord(record.mod, "pending", 0);
+    noteLifecycle[Number(id)] = syncedCleanRecord({
+      deck: "",
+      hash: "pending",
+      mediaHash: "",
+      mod: record.mod,
+      updatedAt: 0,
+    });
   }
   return noteLifecycle;
 }

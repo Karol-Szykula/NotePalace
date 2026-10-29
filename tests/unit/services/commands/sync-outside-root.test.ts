@@ -134,11 +134,13 @@ describe("fillMissingBlockIds outside the root", () => {
     const before = `${formBlock("Q", "A", null)}\n`;
     const vault = vaultWith({ [outsidePath]: before });
     const settings = createSettings({ rootFolder: "Languages" });
-    settings.noteLifecycle[101] = syncedCleanRecord(
-      100,
-      await computeContentHash("Q", "A", "math", "Basic"),
-      0,
-    );
+    settings.noteLifecycle[101] = syncedCleanRecord({
+      deck: "",
+      hash: await computeContentHash("Q", "A", "math", "Basic"),
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 0,
+    });
 
     // when
     const filled = await fillMissingBlockIds(vault, settings, jsonEngine);

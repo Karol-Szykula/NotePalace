@@ -50,7 +50,13 @@ async function purgeWith(
   const app = App.createConfigured__({ files });
   const noteLifecycle: ISettings["noteLifecycle"] = {};
   for (const noteId of noteIds) {
-    noteLifecycle[noteId] = syncedCleanRecord(100, "hash", 0);
+    noteLifecycle[noteId] = syncedCleanRecord({
+      deck: "",
+      hash: "hash",
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 0,
+    });
   }
   const settings = createSettings({ noteLifecycle });
   const report = await forgetRecordsWithoutFiles(
@@ -89,7 +95,16 @@ describe("forgetRecordsWithoutFiles", () => {
     const app = App.createConfigured__({ files: {} });
     const settings = createSettings({
       noteLifecycle: {
-        404: { ...syncedCleanRecord(100, "hash", 0), deletedAt: 50 },
+        404: {
+          ...syncedCleanRecord({
+            deck: "",
+            hash: "hash",
+            mediaHash: "",
+            mod: 100,
+            updatedAt: 0,
+          }),
+          deletedAt: 50,
+        },
       },
     });
 
@@ -151,8 +166,20 @@ describe("forgetRecordsWithoutFiles", () => {
     });
     const settings = createSettings({
       noteLifecycle: {
-        201: syncedCleanRecord(100, "hash", 0),
-        301: syncedCleanRecord(100, "hash", 0),
+        201: syncedCleanRecord({
+          deck: "",
+          hash: "hash",
+          mediaHash: "",
+          mod: 100,
+          updatedAt: 0,
+        }),
+        301: syncedCleanRecord({
+          deck: "",
+          hash: "hash",
+          mediaHash: "",
+          mod: 100,
+          updatedAt: 0,
+        }),
       },
     });
     const vault = app.vault as unknown as ObsidianVault;
@@ -200,7 +227,15 @@ describe("forgetRecordsWithoutFiles", () => {
       files: { "Archive/Kept-501.md": `${formBlock("Kept", 501)}\n` },
     });
     const settings = createSettings({
-      noteLifecycle: { 501: syncedCleanRecord(100, "hash", 0) },
+      noteLifecycle: {
+        501: syncedCleanRecord({
+          deck: "",
+          hash: "hash",
+          mediaHash: "",
+          mod: 100,
+          updatedAt: 0,
+        }),
+      },
       rootFolder: "Notes",
     });
 

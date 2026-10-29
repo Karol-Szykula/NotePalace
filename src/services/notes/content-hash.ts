@@ -52,7 +52,7 @@ export async function syncedContentHash(
   return fromAnki === fromVault ? fromVault : fromAnki;
 }
 
-function utf8Encode(input: string): Uint8Array<ArrayBuffer> {
+export function utf8Encode(input: string): Uint8Array<ArrayBuffer> {
   const bytes: number[] = [];
   for (const character of input) {
     bytes.push(...utf8Bytes(character.codePointAt(0) ?? 0));

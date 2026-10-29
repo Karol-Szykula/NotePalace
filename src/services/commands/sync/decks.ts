@@ -216,7 +216,9 @@ export async function planNote(
 
 function baselinesFor(pushes: readonly PushedNote[]): SyncedBaseline[] {
   return pushes.map((pushed) => ({
+    deck: pushed.note.deckName,
     hash: pushed.hash,
+    mediaHash: pushed.mediaHash,
     noteId: pushed.source.noteId,
   }));
 }

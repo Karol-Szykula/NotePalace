@@ -62,7 +62,13 @@ async function watchWith(
   const vault = app.vault as unknown as ObsidianVault;
   const noteLifecycle: ISettings["noteLifecycle"] = {};
   for (const noteId of noteIds) {
-    noteLifecycle[noteId] = syncedCleanRecord(100, "hash", 0);
+    noteLifecycle[noteId] = syncedCleanRecord({
+      deck: "",
+      hash: "hash",
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 0,
+    });
   }
   const settings = createSettings({ noteLifecycle, rootFolder });
   const save = jest.fn();
@@ -238,7 +244,15 @@ describe("watchNoteDeletions", () => {
     const app = App.createConfigured__({ files });
     const vault = app.vault as unknown as ObsidianVault;
     const settings = createSettings({
-      noteLifecycle: { 101: syncedCleanRecord(100, "hash", 0) },
+      noteLifecycle: {
+        101: syncedCleanRecord({
+          deck: "",
+          hash: "hash",
+          mediaHash: "",
+          mod: 100,
+          updatedAt: 0,
+        }),
+      },
     });
     const watch = watchNoteDeletions(vault, settings, jest.fn());
     await watch.prime();

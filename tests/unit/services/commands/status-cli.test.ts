@@ -24,7 +24,16 @@ import { errorText, parseSuccess } from "../../../helpers/cli";
 import { vaultWith } from "../../../helpers/vault-with";
 
 function record(status: NoteLifecycleStatus): NoteLifecycleRecord {
-  return { ...syncedCleanRecord(100, "hash", 1), status };
+  return {
+    ...syncedCleanRecord({
+      deck: "",
+      hash: "hash",
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 1,
+    }),
+    status,
+  };
 }
 
 function noteBlock(noteId: number): string {
@@ -92,7 +101,13 @@ describe("createStatusCliHandler", () => {
   test("given an unknown persisted status when run then ignores it instead of counting NaN", async () => {
     // given
     const legacy = {
-      ...syncedCleanRecord(100, "hash", 1),
+      ...syncedCleanRecord({
+        deck: "",
+        hash: "hash",
+        mediaHash: "",
+        mod: 100,
+        updatedAt: 1,
+      }),
       status: "legacy.status" as NoteLifecycleStatus,
     };
     const settings = createSettings({

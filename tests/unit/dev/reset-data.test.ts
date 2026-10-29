@@ -42,7 +42,14 @@ describe("resetPluginData", () => {
       ankiConnectPermission: true,
       fieldMappings: { Basic: { Front: "Front" } },
       isImportNewNotesEnabled: false,
-      noteLifecycle: { 101: syncedCleanRecord(1, "hash-101") },
+      noteLifecycle: {
+        101: syncedCleanRecord({
+          deck: "",
+          hash: "hash-101",
+          mediaHash: "",
+          mod: 1,
+        }),
+      },
       rootFolder: "Archive",
     });
 
@@ -76,7 +83,14 @@ describe("resetPluginData", () => {
     await resetPluginData(
       vault,
       createSettings({
-        noteLifecycle: { 101: syncedCleanRecord(1, "hash-101") },
+        noteLifecycle: {
+          101: syncedCleanRecord({
+            deck: "",
+            hash: "hash-101",
+            mediaHash: "",
+            mod: 1,
+          }),
+        },
       }),
     );
 
@@ -106,8 +120,18 @@ describe("resetPluginData", () => {
     const settings = createSettings({
       fieldMappings: { Basic: { Front: "Front" } },
       noteLifecycle: {
-        101: syncedCleanRecord(1, "hash-101"),
-        102: syncedCleanRecord(2, "hash-102"),
+        101: syncedCleanRecord({
+          deck: "",
+          hash: "hash-101",
+          mediaHash: "",
+          mod: 1,
+        }),
+        102: syncedCleanRecord({
+          deck: "",
+          hash: "hash-102",
+          mediaHash: "",
+          mod: 2,
+        }),
       },
     });
 

@@ -32,13 +32,20 @@ function vaultBlock(id: number | undefined, hash: string) {
   return { id, hash };
 }
 
-function syncRecord(mod: number, hash: string): NoteLifecycleRecord {
+function syncRecord(
+  mod: number,
+  hash: string,
+  deck = "",
+  mediaHash = "",
+): NoteLifecycleRecord {
   return {
+    lastDeck: deck,
     lastHash: hash,
+    lastMediaHash: mediaHash,
     lastMod: mod,
     status: "synced.clean",
     updatedAt: 0,
-    v: 1,
+    v: 2,
   };
 }
 
@@ -245,6 +252,102 @@ describe("classifyNoteLifecycle", () => {
 
   test("given nothing when classified then throws", () => {
     expect(() => classifyNoteLifecycle({})).toThrow();
+  });
+
+  test("given a note moved in Anki when classified then anki is newer", () => {
+    // given
+    const inputs = {
+      anki: ankiNote(1, 100),
+      block: vaultBlock(1, "h"),
+      decks: { anki: "Biology::Cells", vault: "Biology" },
+      record: syncRecord(100, "h", "Biology"),
+    };
+
+    // when
+    const status = classifyNoteLifecycle(inputs);
+
+    // then
+    expect(status).toBe("synced.ankiNewer");
+  });
+
+  test("given a note moved in the vault when classified then the vault is newer", () => {
+    // given
+    const inputs = {
+      anki: ankiNote(1, 100),
+      block: vaultBlock(1, "h"),
+      decks: { anki: "Biology", vault: "Biology::Cells" },
+      record: syncRecord(100, "h", "Biology"),
+    };
+
+    // when
+    const status = classifyNoteLifecycle(inputs);
+
+    // then
+    expect(status).toBe("synced.vaultNewer");
+  });
+
+  test("given both sides moved to the same deck when classified then clean", () => {
+    // given
+    const inputs = {
+      anki: ankiNote(1, 100),
+      block: vaultBlock(1, "h"),
+      decks: { anki: "Chemistry", vault: "Chemistry" },
+      record: syncRecord(100, "h", "Biology"),
+    };
+
+    // when
+    const status = classifyNoteLifecycle(inputs);
+
+    // then
+    expect(status).toBe("synced.clean");
+  });
+
+  test("given both sides moved to different decks when classified then diverged", () => {
+    // given
+    const inputs = {
+      anki: ankiNote(1, 100),
+      block: vaultBlock(1, "h"),
+      decks: { anki: "Chemistry", vault: "Physics" },
+      record: syncRecord(100, "h", "Biology"),
+    };
+
+    // when
+    const status = classifyNoteLifecycle(inputs);
+
+    // then
+    expect(status).toBe("synced.diverged");
+  });
+
+  test("given a replaced image in the vault when classified then the vault is newer", () => {
+    // given
+    const inputs = {
+      anki: ankiNote(1, 100),
+      block: vaultBlock(1, "h"),
+      media: { anki: "same", vault: "replaced" },
+      record: syncRecord(100, "h", "", "same"),
+    };
+
+    // when
+    const status = classifyNoteLifecycle(inputs);
+
+    // then
+    expect(status).toBe("synced.vaultNewer");
+  });
+
+  test("given a replaced image in Anki when classified then anki is newer", () => {
+    // given
+    const inputs = {
+      anki: ankiNote(1, 100),
+      block: vaultBlock(1, "h"),
+      media: { anki: "replaced", vault: "same" },
+      record: syncRecord(100, "h", "", "same"),
+    };
+
+    // when
+    const status = classifyNoteLifecycle(inputs);
+
+    // then
+    expect(status).toBe("synced.ankiNewer");
   });
 });
 
