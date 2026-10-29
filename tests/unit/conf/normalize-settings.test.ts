@@ -29,6 +29,28 @@ describe("normalizeSettings", () => {
     expect(settings.noteLifecycle).toEqual({});
   });
 
+  test("given a current record without its values when normalized then it is dropped", () => {
+    // given
+    const stored: unknown = { noteLifecycle: { 101: { v: 2 } } };
+
+    // when
+    const settings = normalizeSettings(stored);
+
+    // then
+    expect(settings.noteLifecycle).toEqual({});
+  });
+
+  test("given a stored record that is not an object when normalized then it is dropped", () => {
+    // given
+    const stored: unknown = { noteLifecycle: { 101: null, 102: 7 } };
+
+    // when
+    const settings = normalizeSettings(stored);
+
+    // then
+    expect(settings.noteLifecycle).toEqual({});
+  });
+
   test("given stored values of the wrong type when normalized then the defaults win", () => {
     // given
     const stored: unknown = {

@@ -7,6 +7,18 @@ import type { PlannedEnrollment } from "src/services/commands/sync/scan";
 import type { SyncApplyScope } from "src/services/commands/sync/scope";
 import type { SyncReport } from "src/services/commands/sync/report";
 
+function applyUntrackedMedia(
+  settings: ISettings,
+  untrackedMedia: readonly number[],
+): void {
+  for (const noteId of untrackedMedia) {
+    const record = settings.noteLifecycle[noteId];
+    if (record !== undefined) {
+      record.lastMediaHash = "";
+    }
+  }
+}
+
 function applyEnrollments(
   settings: ISettings,
   enrollments: readonly PlannedEnrollment[],
@@ -31,6 +43,7 @@ export async function applySync(
 ): Promise<SyncReport> {
   await applyBlockIdFills(scope.vault, plan.blockIdFills, scope.yaml);
   applyEnrollments(scope.settings, plan.enrollments);
+  applyUntrackedMedia(scope.settings, plan.untrackedMedia);
   await applyDecks(scope, plan.decks);
   const deleted = await applyAnkiDeletions(scope, plan.deletions, plan.forgets);
   return { ...plan.report, deleted };

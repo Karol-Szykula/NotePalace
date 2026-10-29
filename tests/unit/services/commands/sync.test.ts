@@ -107,11 +107,13 @@ describe("executeSync", () => {
       "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
     });
     const settings = createSettings({});
-    settings.noteLifecycle[101] = syncedCleanRecord(
-      100,
-      await computeContentHash("Q", "A", "math", "My Model"),
-      0,
-    );
+    settings.noteLifecycle[101] = syncedCleanRecord({
+      deck: "",
+      hash: await computeContentHash("Q", "A", "math", "My Model"),
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 0,
+    });
     respondWithDecks({
       Languages: [
         {
@@ -629,11 +631,13 @@ describe("executeSync", () => {
     const vault = vaultWith({ "Other/Q-101.md": before });
     const settings = createSettings({
       noteLifecycle: {
-        101: syncedCleanRecord(
-          100,
-          await computeContentHash("Q", "A", "math", "Basic"),
-          0,
-        ),
+        101: syncedCleanRecord({
+          deck: "",
+          hash: await computeContentHash("Q", "A", "math", "Basic"),
+          mediaHash: "",
+          mod: 100,
+          updatedAt: 0,
+        }),
       },
     });
     respondWithDecks({
@@ -749,11 +753,13 @@ describe("executeSync", () => {
       "Languages/Q-101.md": `${formBlock("Q", "A", null)}\n`,
     });
     const settings = createSettings();
-    settings.noteLifecycle[101] = syncedCleanRecord(
-      100,
-      await computeContentHash("Q", "A", "math", "Basic"),
-      0,
-    );
+    settings.noteLifecycle[101] = syncedCleanRecord({
+      deck: "",
+      hash: await computeContentHash("Q", "A", "math", "Basic"),
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 0,
+    });
 
     // when
     const filled = await fillMissingBlockIds(vault, settings, jsonEngine);
@@ -788,11 +794,13 @@ describe("executeSync", () => {
       [secondPath]: `${formBlock("Q", "A", null)}\n`,
     });
     const settings = createSettings();
-    settings.noteLifecycle[101] = syncedCleanRecord(
-      100,
-      await computeContentHash("Q", "A", "math", "Basic"),
-      0,
-    );
+    settings.noteLifecycle[101] = syncedCleanRecord({
+      deck: "",
+      hash: await computeContentHash("Q", "A", "math", "Basic"),
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 0,
+    });
 
     // when
     const filled = await fillMissingBlockIds(vault, settings, jsonEngine);
@@ -812,11 +820,13 @@ describe("executeSync", () => {
     const before = `${formBlock("Q", "A", null)}\n${formBlock("Q", "A", 999)}\n`;
     const vault = vaultWith({ [path]: before });
     const settings = createSettings();
-    settings.noteLifecycle[101] = syncedCleanRecord(
-      100,
-      await computeContentHash("Q", "A", "math", "Basic"),
-      0,
-    );
+    settings.noteLifecycle[101] = syncedCleanRecord({
+      deck: "",
+      hash: await computeContentHash("Q", "A", "math", "Basic"),
+      mediaHash: "",
+      mod: 100,
+      updatedAt: 0,
+    });
 
     // when
     const filled = await fillMissingBlockIds(vault, settings, jsonEngine);

@@ -145,10 +145,17 @@ function respondToRequest(
   }
 }
 
-export function respondWithDecks(decks: Record<string, AnkiNoteInfo[]>): void {
+export function respondWithDecks(
+  decks: Record<string, AnkiNoteInfo[]>,
+  media: Record<string, string> = {},
+): void {
   requests = [];
   AnkiConnectMock.setResponder((request) => {
     requests.push({ action: request.action, params: request.params });
+    if (request.action === "retrieveMediaFile") {
+      const filename = request.params["filename"] as string;
+      return { error: null, result: media[filename] ?? null };
+    }
     return respondToRequest(decks, request);
   });
 }
@@ -156,7 +163,13 @@ export function respondWithDecks(decks: Record<string, AnkiNoteInfo[]>): void {
 function lifecycleRecords(synced: SyncedNotes): ISettings["noteLifecycle"] {
   const noteLifecycle: ISettings["noteLifecycle"] = {};
   for (const [id, record] of Object.entries(synced)) {
-    noteLifecycle[Number(id)] = syncedCleanRecord(record.mod, "pending", 0);
+    noteLifecycle[Number(id)] = syncedCleanRecord({
+      deck: "",
+      hash: "pending",
+      mediaHash: "",
+      mod: record.mod,
+      updatedAt: 0,
+    });
   }
   return noteLifecycle;
 }

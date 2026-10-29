@@ -3,7 +3,7 @@ import {
   pushNotesToAnki,
   recordSyncedBaselines,
   type PushedNote,
-  type SyncedBaseline,
+  type PushedBaseline,
 } from "src/services/commands/push";
 import {
   emptyDeckReport,
@@ -24,6 +24,7 @@ import {
 } from "src/services/commands/sync/scope";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 import {
+  deckForPath,
   findVaultNoteBlock,
   noteFileAt,
   type VaultNoteIndex,
@@ -40,6 +41,7 @@ export interface DeckPlan {
   forgets: number[];
   planned: PlannedDeck;
   purged: number;
+  untrackedMedia: number[];
 }
 
 interface DeckScan {
@@ -56,6 +58,7 @@ function createDeckScan(scope: SyncScope, deckName: string): DeckScan {
       ...scope,
       ledger: { ...scope.settings.noteLifecycle },
       pushes: [],
+      untrackedMedia: [],
     },
     counts: emptyDeckReport(deckName),
     enrollments: [],
@@ -107,7 +110,12 @@ async function enrollIfLinked(
   if (block === null) {
     return false;
   }
-  const record = await enrollmentFor(scan.context, note, block);
+  const file = noteFileAt(vault, index, note.noteId);
+  const blockDeck =
+    file === null
+      ? (note.deckName ?? "")
+      : deckForPath(file.path, scan.context.settings.rootFolder);
+  const record = await enrollmentFor(scan.context, note, block, blockDeck);
   scan.context.ledger[note.noteId] = record;
   scan.enrollments.push({ noteId: note.noteId, record });
   return true;
@@ -172,6 +180,7 @@ function deckPlanFor(scan: DeckScan): DeckPlan {
       report: scan.counts,
     },
     purged: scan.purged,
+    untrackedMedia: scan.context.untrackedMedia,
   };
 }
 
@@ -214,9 +223,11 @@ export async function planNote(
   return deckPlanFor(scan);
 }
 
-function baselinesFor(pushes: readonly PushedNote[]): SyncedBaseline[] {
+function baselinesFor(pushes: readonly PushedNote[]): PushedBaseline[] {
   return pushes.map((pushed) => ({
+    deck: pushed.note.deckName,
     hash: pushed.hash,
+    mediaHash: pushed.mediaHash,
     noteId: pushed.source.noteId,
   }));
 }

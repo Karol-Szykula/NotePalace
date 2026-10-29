@@ -12,6 +12,15 @@ import { buildPushedNote, type PushedNote } from "src/services/commands/push";
 import { deckForPath } from "src/services/vault/vault";
 import { resolveDeckName } from "src/services/vault/paths";
 import { syncedContentHash } from "src/services/notes/content-hash";
+import {
+  combineMediaDigests,
+  noteMediaNames,
+} from "src/services/notes/media-hash";
+import { ankiMediaDigests } from "src/services/anki/media";
+import {
+  deckAttachmentsFolder,
+  vaultMediaDigests,
+} from "src/services/vault/media";
 import type { NotePack } from "src/services/notes/packs";
 import type { YamlNote } from "src/services/notes/document";
 import type { SyncDeckReport } from "src/services/commands/sync/report";
@@ -22,6 +31,7 @@ export type { SyncScope };
 export interface SyncContext extends SyncScope {
   ledger: Record<number, NoteLifecycleRecord>;
   pushes: PushedNote[];
+  untrackedMedia: number[];
 }
 
 export type PresentStep =
@@ -36,13 +46,71 @@ export async function enrollmentFor(
   context: SyncContext,
   note: AnkiNoteInfo,
   block: YamlNote,
+  blockDeck: string,
 ): Promise<NoteLifecycleRecord> {
   const pack = await context.packFor(note.modelName ?? "Unknown");
-  return syncedCleanRecord(
-    note.mod ?? 0,
-    await syncedContentHash(note, pack?.mapping ?? {}, block),
-    Date.now(),
+  return syncedCleanRecord({
+    deck: blockDeck,
+    hash: await syncedContentHash(note, pack?.mapping ?? {}, block),
+    mediaHash: await agreedMediaHash(context, note, blockDeck),
+    mod: note.mod ?? 0,
+  });
+}
+
+interface MediaSides {
+  readonly anki: string;
+  readonly vault: string;
+}
+
+async function mediaSides(
+  context: SyncScope,
+  note: AnkiNoteInfo,
+  deck: string,
+): Promise<MediaSides | undefined> {
+  const names = noteMediaNames(note);
+  const vaultDigests = await vaultMediaDigests(
+    {
+      byName: context.mediaIndex,
+      folder: deckAttachmentsFolder(deck),
+      names,
+      vault: context.vault,
+    },
+    context.mediaDigests.vault,
   );
+  if (vaultDigests === null) {
+    return undefined;
+  }
+  const ankiDigests = await ankiMediaDigests({
+    anki: context.anki,
+    digests: context.mediaDigests.anki,
+    encoded: context.mediaCache,
+    names,
+  });
+  if (ankiDigests === null) {
+    return undefined;
+  }
+  return {
+    anki: await combineMediaDigests(ankiDigests),
+    vault: await combineMediaDigests(vaultDigests),
+  };
+}
+
+async function agreedMediaHash(
+  context: SyncScope,
+  note: AnkiNoteInfo,
+  deck: string,
+): Promise<string> {
+  const sides = await mediaSides(context, note, deck);
+  if (sides === undefined || sides.anki !== sides.vault) {
+    return "";
+  }
+  return sides.anki;
+}
+
+function isMediaTracked(
+  record: NoteLifecycleRecord | undefined,
+): record is NoteLifecycleRecord {
+  return record !== undefined && record.lastMediaHash !== "";
 }
 
 export function decideMissingFile(
@@ -83,7 +151,22 @@ export async function stepForPresentNote(
   pack: NotePack,
 ): Promise<PresentStep> {
   const record = context.ledger[note.noteId];
-  const status = await classifyVaultBlock(block, note, record);
+  const blockDeck = deckForPath(file.path, context.settings.rootFolder);
+  const media = isMediaTracked(record)
+    ? await mediaSides(context, note, blockDeck)
+    : undefined;
+  if (isMediaTracked(record) && media === undefined) {
+    context.untrackedMedia.push(note.noteId);
+  }
+  const status = await classifyVaultBlock({
+    anki: note,
+    block,
+    record,
+    sides: {
+      decks: { anki: note.deckName ?? blockDeck, vault: blockDeck },
+      media,
+    },
+  });
   if (status === "synced.clean") {
     return "upToDate";
   }

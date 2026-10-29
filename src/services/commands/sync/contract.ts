@@ -11,4 +11,5 @@ export interface SyncPlan {
   enrollments: PlannedEnrollment[];
   forgets: number[];
   report: SyncReport;
+  untrackedMedia: number[];
 }

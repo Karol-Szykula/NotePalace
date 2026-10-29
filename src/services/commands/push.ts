@@ -9,11 +9,10 @@ import { parentFolderOf } from "src/services/vault/paths";
 import { escapeRegExp } from "src/utils";
 import { fetchNotesByIdMap } from "src/services/anki/read";
 import type { FieldTarget } from "src/entities/field-mapping";
-import {
-  encodeBase64,
-  type MediaNameAllocator,
-} from "src/services/vault/media";
+import { decodeBase64, encodeBase64 } from "src/entities/media";
+import type { MediaNameAllocator } from "src/services/vault/media";
 import { blockContentHash } from "src/services/notes/content-hash";
+import { combineMediaHash } from "src/services/notes/media-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import type { NotePack } from "src/services/notes/packs";
 import type { YamlNote } from "src/services/notes/document";
@@ -29,6 +28,7 @@ export interface PushTarget {
 export interface PushedNote {
   file: string;
   hash: string;
+  mediaHash: string;
   note: AnkiNote;
   source: AnkiNoteInfo;
 }
@@ -165,8 +165,21 @@ async function mediaAwareBlock(
   };
 }
 
+function mediaHashOf(media: {
+  encoded: readonly string[];
+  mediaNames: readonly string[];
+}): Promise<string> {
+  return combineMediaHash(
+    media.encoded.map((encoded, index) => ({
+      bytes: decodeBase64(encoded),
+      name: media.mediaNames[index] ?? "",
+    })),
+  );
+}
+
 interface NoteDraft {
   hash: string;
+  mediaHash: string;
   note: CustomMappedNote;
 }
 
@@ -193,7 +206,11 @@ async function draftNote(params: DraftNoteParams): Promise<NoteDraft> {
     tags: noteTags(target.block.tags),
   });
   note.mediaBase64Encoded = media.encoded;
-  return { hash: await blockContentHash(target.block), note };
+  return {
+    hash: await blockContentHash(target.block),
+    mediaHash: await mediaHashOf(media),
+    note,
+  };
 }
 
 export async function buildPushedNote(
@@ -203,7 +220,7 @@ export async function buildPushedNote(
   source: AnkiNoteInfo,
   allocator: MediaNameAllocator,
 ): Promise<PushedNote> {
-  const { hash, note } = await draftNote({
+  const { hash, mediaHash, note } = await draftNote({
     allocator,
     cards: source.cards ?? [],
     noteId: source.noteId,
@@ -212,7 +229,7 @@ export async function buildPushedNote(
     vault,
   });
   note.oldTags = source.tags;
-  return { file: target.file.path, hash, note, source };
+  return { file: target.file.path, hash, mediaHash, note, source };
 }
 
 function notesByDeck(pushed: PushedNote[]): Map<string, PushedNote[]> {
@@ -248,15 +265,17 @@ export async function pushNotesToAnki(
   }
 }
 
-export interface SyncedBaseline {
+export interface PushedBaseline {
+  deck: string;
   hash: string;
+  mediaHash: string;
   noteId: number;
 }
 
 export async function recordSyncedBaselines(
   anki: Anki,
   settings: ISettings,
-  baselines: SyncedBaseline[],
+  baselines: PushedBaseline[],
 ): Promise<void> {
   if (baselines.length === 0) {
     return;
@@ -266,10 +285,12 @@ export async function recordSyncedBaselines(
     baselines.map((baseline) => baseline.noteId),
   );
   for (const baseline of baselines) {
-    settings.noteLifecycle[baseline.noteId] = syncedCleanRecord(
-      fresh.get(baseline.noteId)?.mod ?? 0,
-      baseline.hash,
-      Date.now(),
-    );
+    settings.noteLifecycle[baseline.noteId] = syncedCleanRecord({
+      deck: baseline.deck,
+      hash: baseline.hash,
+      mediaHash: baseline.mediaHash,
+      mod: fresh.get(baseline.noteId)?.mod ?? 0,
+      updatedAt: Date.now(),
+    });
   }
 }

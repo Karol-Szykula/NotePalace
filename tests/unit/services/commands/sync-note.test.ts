@@ -213,11 +213,13 @@ test("given a folder with no imported deck when synced then the note syncs witho
   });
   const settings = createSettings({
     noteLifecycle: {
-      101: syncedCleanRecord(
-        100,
-        await computeContentHash("Q", "A", "math", "Basic"),
-        0,
-      ),
+      101: syncedCleanRecord({
+        deck: "",
+        hash: await computeContentHash("Q", "A", "math", "Basic"),
+        mediaHash: "",
+        mod: 100,
+        updatedAt: 0,
+      }),
     },
   });
   respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
