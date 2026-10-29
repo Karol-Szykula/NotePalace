@@ -38,7 +38,7 @@ export type SyncScopeDeps = Omit<
   "deckIndex" | "mediaAllocator" | "packFor" | "scan"
 >;
 
-function isNoteIgnored(scope: SyncScope, noteId: number): boolean {
+function isNoteOutsideRoot(scope: SyncScope, noteId: number): boolean {
   return !scope.scan.tracked.has(noteId) && scope.scan.outsideRoot.has(noteId);
 }
 
@@ -49,7 +49,7 @@ function isNoteDuplicated(scope: SyncScope, noteId: number): boolean {
 export function isNoteSkipped(scope: SyncScope, noteId: number): boolean {
   return (
     scope.scan.invalidIndex.has(noteId) ||
-    isNoteIgnored(scope, noteId) ||
+    isNoteOutsideRoot(scope, noteId) ||
     isNoteDuplicated(scope, noteId)
   );
 }

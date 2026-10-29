@@ -208,12 +208,12 @@ function createDeletionHandlers(
     );
   }
 
-  function isIgnored(file: TAbstractFile): boolean {
+  function isFileOutsideRoot(file: TAbstractFile): boolean {
     return isOutsideRoot(file.path, settings.rootFolder);
   }
 
   function onCreated(file: TAbstractFile): void {
-    if (isMarkdownFile(file) && !isIgnored(file)) {
+    if (isMarkdownFile(file) && !isFileOutsideRoot(file)) {
       remember(file);
     }
   }
@@ -222,7 +222,7 @@ function createDeletionHandlers(
     if (!isMarkdownFile(file)) {
       return;
     }
-    if (isIgnored(file)) {
+    if (isFileOutsideRoot(file)) {
       revisions.invalidate(file.path);
       tracker.forgetPath(file.path);
       return;
@@ -235,7 +235,7 @@ function createDeletionHandlers(
   function onDeleted(file: TAbstractFile): void {
     revisions.invalidate(file.path);
     const removed = tracker.forgetPath(file.path);
-    if (!isIgnored(file)) {
+    if (!isFileOutsideRoot(file)) {
       markDeleted(settings, save, removed);
     }
   }
@@ -243,7 +243,7 @@ function createDeletionHandlers(
   function onRenamed(file: TAbstractFile, oldPath: string): void {
     revisions.invalidate(oldPath);
     revisions.invalidate(file.path);
-    if (!isMarkdownFile(file) || isIgnored(file)) {
+    if (!isMarkdownFile(file) || isFileOutsideRoot(file)) {
       tracker.forgetPath(oldPath);
       return;
     }

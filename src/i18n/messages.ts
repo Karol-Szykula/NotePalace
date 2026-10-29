@@ -40,7 +40,7 @@ const en = {
     importingProgress: "Importing\u2026 {processed}/{total}",
     purgeLedger:
       "Ledger: forgot {forgotten} records (a later sync offers the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{invalid}{unreadable}.",
-    purgeOutOfScope: ", {count} in ignored folders",
+    purgeOutOfScope: ", {count} outside the root folder",
     purgeUnreadable: ", {count} unreadable",
   },
   notice: {

@@ -148,13 +148,17 @@ async function planPlannedDecks(
   }
 }
 
-function reportFor(
-  operations: PlannedOperations,
-  deletions: PlannedDeletions,
-  duplicates: SyncReport["duplicates"],
-  invalidFiles: SyncReport["invalidFiles"],
-  outsideRoot: number,
-): SyncReport {
+interface SyncReportInputs {
+  readonly deletions: PlannedDeletions;
+  readonly duplicates: SyncReport["duplicates"];
+  readonly invalidFiles: SyncReport["invalidFiles"];
+  readonly operations: PlannedOperations;
+  readonly outsideRoot: number;
+}
+
+function reportFor(inputs: SyncReportInputs): SyncReport {
+  const { deletions, duplicates, invalidFiles, operations, outsideRoot } =
+    inputs;
   return {
     decks: operations.decks.map((deck) => deck.report),
     deleted: deletions.deletions.filter((item) => item.path !== null).length,
@@ -202,12 +206,12 @@ export async function planSync(
     deletions: deletions.deletions,
     enrollments: operations.enrollments,
     forgets: operations.forgets,
-    report: reportFor(
-      operations,
+    report: reportFor({
       deletions,
-      duplicateNoteIds(scope.scan.tracked),
-      scope.scan.invalidFiles,
-      scope.scan.outsideRoot.size,
-    ),
+      duplicates: duplicateNoteIds(scope.scan.tracked),
+      invalidFiles: scope.scan.invalidFiles,
+      operations,
+      outsideRoot: scope.scan.outsideRoot.size,
+    }),
   };
 }
