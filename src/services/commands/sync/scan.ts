@@ -66,13 +66,20 @@ async function mediaSides(
   note: AnkiNoteInfo,
   deck: string,
 ): Promise<MediaSides | undefined> {
-  const names = noteMediaNames(note);
-  const vaultEntries = await vaultMediaEntries(
-    context.vault,
-    deckAttachmentsFolder(deck),
+  return await mediaSidesOf(context, noteMediaNames(note), deck);
+}
+
+async function mediaSidesOf(
+  context: SyncScope,
+  names: readonly string[],
+  deck: string,
+): Promise<MediaSides | undefined> {
+  const vaultEntries = await vaultMediaEntries({
+    byName: context.mediaIndex,
+    folder: deckAttachmentsFolder(deck),
     names,
-    context.mediaIndex,
-  );
+    vault: context.vault,
+  });
   if (vaultEntries === null) {
     return undefined;
   }
@@ -102,16 +109,10 @@ async function agreedMediaHash(
   return sides.anki;
 }
 
-function trackedMedia(
-  context: SyncScope,
-  note: AnkiNoteInfo,
+function isMediaTracked(
   record: NoteLifecycleRecord | undefined,
-  deck: string,
-): Promise<MediaSides | undefined> {
-  if (record === undefined || record.lastMediaHash === "") {
-    return Promise.resolve(undefined);
-  }
-  return mediaSides(context, note, deck);
+): record is NoteLifecycleRecord {
+  return record !== undefined && record.lastMediaHash !== "";
 }
 
 export function decideMissingFile(
@@ -153,9 +154,12 @@ export async function stepForPresentNote(
 ): Promise<PresentStep> {
   const record = context.ledger[note.noteId];
   const blockDeck = deckForPath(file.path, context.settings.rootFolder);
+  const media = isMediaTracked(record)
+    ? await mediaSides(context, note, blockDeck)
+    : undefined;
   const status = await classifyVaultBlock(block, note, record, {
     decks: { anki: note.deckName ?? blockDeck, vault: blockDeck },
-    media: await trackedMedia(context, note, record, blockDeck),
+    media,
   });
   if (status === "synced.clean") {
     return "upToDate";

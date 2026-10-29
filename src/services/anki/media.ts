@@ -1,6 +1,9 @@
 import type { Anki } from "src/services/anki/anki";
-import { decodeBase64 } from "src/services/vault/media";
-import { mediaHashMaxBytes, type MediaEntry } from "src/entities/media";
+import {
+  decodeBase64,
+  mediaHashMaxBytes,
+  type MediaEntry,
+} from "src/entities/media";
 
 export type MediaCache = Map<string, string | null>;
 

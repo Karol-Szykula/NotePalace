@@ -9,11 +9,8 @@ import { parentFolderOf } from "src/services/vault/paths";
 import { escapeRegExp } from "src/utils";
 import { fetchNotesByIdMap } from "src/services/anki/read";
 import type { FieldTarget } from "src/entities/field-mapping";
-import {
-  decodeBase64,
-  encodeBase64,
-  type MediaNameAllocator,
-} from "src/services/vault/media";
+import { decodeBase64, encodeBase64 } from "src/entities/media";
+import type { MediaNameAllocator } from "src/services/vault/media";
 import { blockContentHash } from "src/services/notes/content-hash";
 import { combineMediaHash } from "src/services/notes/media-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";

@@ -1,7 +1,11 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
-import { mediaHashMaxBytes, type MediaEntry } from "src/entities/media";
+import {
+  decodeBase64,
+  mediaHashMaxBytes,
+  type MediaEntry,
+} from "src/entities/media";
 import { escapeRegExp } from "src/utils";
 import { ensureFolderExists } from "src/services/vault/vault";
 import { deckSegments, uniquePath } from "src/services/vault/paths";
@@ -59,24 +63,6 @@ export function resolveMediaPath(
     takenPaths,
     () => false,
   );
-}
-
-export function decodeBase64(base64: string): ArrayBuffer {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes.buffer;
-}
-
-export function encodeBase64(data: ArrayBuffer): string {
-  const bytes = new Uint8Array(data);
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary);
 }
 
 async function matchesExisting(
@@ -209,12 +195,17 @@ export function mediaFilesByName(vault: Vault): Map<string, TFile> {
   return byName;
 }
 
+export interface MediaLookup {
+  readonly byName: ReadonlyMap<string, TFile>;
+  readonly folder: string;
+  readonly names: readonly string[];
+  readonly vault: Vault;
+}
+
 export async function vaultMediaEntries(
-  vault: Vault,
-  folder: string,
-  names: readonly string[],
-  byName: ReadonlyMap<string, TFile>,
+  lookup: MediaLookup,
 ): Promise<MediaEntry[] | null> {
+  const { byName, folder, names, vault } = lookup;
   if (names.length === 0) {
     return [];
   }
@@ -223,7 +214,7 @@ export async function vaultMediaEntries(
     const found =
       vault.getAbstractFileByPath(`${folder}/${name}`) ?? byName.get(name);
     if (!(found instanceof TFile)) {
-      continue;
+      return null;
     }
     if (found.stat.size > mediaHashMaxBytes) {
       return null;

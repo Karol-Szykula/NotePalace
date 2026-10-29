@@ -10,7 +10,7 @@ import { Anki } from "src/services/anki/anki";
 import { planSync } from "src/services/commands/sync";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { combineMediaHash } from "src/services/notes/media-hash";
-import { encodeBase64 } from "src/services/vault/media";
+import { encodeBase64 } from "src/entities/media";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { createSettings } from "../../../helpers/settings";
 import { jsonEngine } from "../../../helpers/json-engine";
@@ -135,6 +135,34 @@ test("given a note whose media was never recorded when planned then Anki is not 
       (request) => request.action === "retrieveMediaFile",
     ),
   ).toHaveLength(0);
+});
+
+test("given a note whose media name has no file in the vault when planned twice then it is not pushed", async () => {
+  // given
+  const content = "image bytes";
+  const settings = createSettings({});
+  answerAnki(content);
+  const first = await planSync(
+    new Anki(),
+    vaultWith({ [filePath]: blockWithImage() }),
+    settings,
+    jsonEngine,
+  );
+  for (const enrollment of first.enrollments) {
+    settings.noteLifecycle[enrollment.noteId] = enrollment.record;
+  }
+
+  // when
+  answerAnki(content);
+  const second = await planSync(
+    new Anki(),
+    vaultWith({ [filePath]: blockWithImage() }),
+    settings,
+    jsonEngine,
+  );
+
+  // then
+  expect(second.decks[0]?.pushes).toHaveLength(0);
 });
 
 test("given an enrolled note whose image was replaced when planned again then it is pushed", async () => {

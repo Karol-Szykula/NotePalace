@@ -7,9 +7,9 @@ import "obsidian-test-mocks/jest-setup";
 import { App, TFile } from "obsidian-test-mocks/obsidian";
 import type { Vault as ObsidianVault } from "obsidian";
 import { Anki } from "src/services/anki/anki";
+import { decodeBase64 } from "src/entities/media";
 import {
   deckAttachmentsFolder,
-  decodeBase64,
   importDeckMedia,
   mediaFilenamesIn,
   resolveMediaPath,

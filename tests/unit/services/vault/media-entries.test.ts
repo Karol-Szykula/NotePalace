@@ -22,12 +22,12 @@ test("given a file in the deck folder when collected then it is read from there"
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries(
+  const entries = await vaultMediaEntries({
+    byName: index,
+    folder: "Languages/attachments",
+    names: ["pic.png"],
     vault,
-    "Languages/attachments",
-    ["pic.png"],
-    index,
-  );
+  });
 
   // then
   expect(entries?.map((entry) => entry.name)).toEqual(["pic.png"]);
@@ -40,15 +40,32 @@ test("given a file outside the deck folder when collected then the index finds i
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries(
+  const entries = await vaultMediaEntries({
+    byName: index,
+    folder: "Languages/attachments",
+    names: ["pic.png"],
     vault,
-    "Languages/attachments",
-    ["pic.png"],
-    index,
-  );
+  });
 
   // then
   expect(entries?.map((entry) => entry.name)).toEqual(["pic.png"]);
+});
+
+test("given a name with no file anywhere when collected then the note is not tracked", async () => {
+  // given
+  const vault = vaultWith({ "Languages/Q.md": "x" });
+  const index = mediaFilesByName(vault);
+
+  // when
+  const entries = await vaultMediaEntries({
+    byName: index,
+    folder: "Languages/attachments",
+    names: ["missing.png"],
+    vault,
+  });
+
+  // then
+  expect(entries).toBeNull();
 });
 
 test("given a file above the limit when collected then the note is not tracked", async () => {
@@ -61,12 +78,12 @@ test("given a file above the limit when collected then the note is not tracked",
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries(
+  const entries = await vaultMediaEntries({
+    byName: index,
+    folder: "Languages/attachments",
+    names: ["big.png"],
     vault,
-    "Languages/attachments",
-    ["big.png"],
-    index,
-  );
+  });
 
   // then
   expect(entries).toBeNull();
@@ -78,12 +95,12 @@ test("given a note without media when collected then the result is empty, not un
   const index = mediaFilesByName(vault);
 
   // when
-  const entries = await vaultMediaEntries(
+  const entries = await vaultMediaEntries({
+    byName: index,
+    folder: "Languages/attachments",
+    names: [],
     vault,
-    "Languages/attachments",
-    [],
-    index,
-  );
+  });
 
   // then
   expect(entries).toEqual([]);
