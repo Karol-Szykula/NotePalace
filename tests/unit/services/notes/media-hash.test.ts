@@ -1,4 +1,3 @@
-import { mediaHashMaxBytes } from "src/services/vault/media";
 import {
   combineMediaHash,
   emptyMediaHash,
@@ -57,10 +56,18 @@ test("given the same bytes under another name when hashed then the hash changes"
   expect(originalHash).not.toBe(renamedHash);
 });
 
-test("given the media size limit then a file above it is not tracked", () => {
+test("given two files when hashed then the result is stable across runs and locales", async () => {
   // given
-  const megabytes = 1024 * 1024;
+  const entries = [
+    { bytes: bytesOf("b"), name: "b.png" },
+    { bytes: bytesOf("a"), name: "a.png" },
+  ];
+
+  // when
+  const hash = await combineMediaHash(entries);
 
   // then
-  expect(mediaHashMaxBytes).toBe(10 * megabytes);
+  expect(hash).toBe(
+    "442f424469a95a34d07ae9cfd70664d2f061bb2f9abf85b6912b7e77e1445595",
+  );
 });

@@ -11,6 +11,7 @@ import {
 import type { YamlEngine } from "src/services/yaml-engine";
 import type { MediaCache } from "src/services/anki/media";
 import {
+  mediaFilesByName,
   mediaNameAllocator,
   type MediaNameAllocator,
 } from "src/services/vault/media";
@@ -21,6 +22,7 @@ export interface SyncScope {
   deckIndex: DeckNameIndex;
   mediaAllocator: MediaNameAllocator;
   mediaCache: MediaCache;
+  mediaIndex: Map<string, TFile>;
   packFor: (modelName: string) => Promise<NotePack | undefined>;
   scan: VaultScan;
   settings: ISettings;
@@ -37,7 +39,12 @@ export interface SyncApplyScope {
 
 export type SyncScopeDeps = Omit<
   SyncScope,
-  "deckIndex" | "mediaAllocator" | "mediaCache" | "packFor" | "scan"
+  | "deckIndex"
+  | "mediaAllocator"
+  | "mediaCache"
+  | "mediaIndex"
+  | "packFor"
+  | "scan"
 >;
 
 function isNoteOutsideRoot(scope: SyncScope, noteId: number): boolean {
@@ -66,6 +73,7 @@ export async function createSyncScope(deps: SyncScopeDeps): Promise<SyncScope> {
     deckIndex: deckNameIndex(deckNames),
     mediaAllocator: mediaNameAllocator(),
     mediaCache: new Map(),
+    mediaIndex: mediaFilesByName(deps.vault),
     packFor: cachedPackResolver(deps.vault),
     scan,
   };

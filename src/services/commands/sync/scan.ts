@@ -66,6 +66,7 @@ async function agreedMediaHash(
     context.vault,
     deckAttachmentsFolder(deck),
     names,
+    context.mediaIndex,
   );
   if (vaultEntries === null) {
     return "";
@@ -75,6 +76,9 @@ async function agreedMediaHash(
     names,
     context.mediaCache,
   );
+  if (ankiEntries === null) {
+    return "";
+  }
   const vaultHash = await combineMediaHash(vaultEntries);
   const ankiHash = await combineMediaHash(ankiEntries);
   return vaultHash === ankiHash ? vaultHash : "";
@@ -93,6 +97,7 @@ async function mediaSidesFor(
     context.vault,
     deckAttachmentsFolder(blockDeck),
     names,
+    context.mediaIndex,
   );
   if (vaultEntries === null) {
     return undefined;
@@ -102,6 +107,9 @@ async function mediaSidesFor(
     names,
     context.mediaCache,
   );
+  if (ankiEntries === null) {
+    return undefined;
+  }
   return {
     anki: await combineMediaHash(ankiEntries),
     vault: await combineMediaHash(vaultEntries),

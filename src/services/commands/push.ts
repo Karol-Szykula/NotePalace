@@ -168,6 +168,18 @@ async function mediaAwareBlock(
   };
 }
 
+function mediaHashOf(media: {
+  encoded: readonly string[];
+  mediaNames: readonly string[];
+}): Promise<string> {
+  return combineMediaHash(
+    media.encoded.map((encoded, index) => ({
+      bytes: decodeBase64(encoded),
+      name: media.mediaNames[index] ?? "",
+    })),
+  );
+}
+
 interface NoteDraft {
   hash: string;
   mediaHash: string;
@@ -199,12 +211,7 @@ async function draftNote(params: DraftNoteParams): Promise<NoteDraft> {
   note.mediaBase64Encoded = media.encoded;
   return {
     hash: await blockContentHash(target.block),
-    mediaHash: await combineMediaHash(
-      media.encoded.map((encoded, index) => ({
-        bytes: decodeBase64(encoded),
-        name: media.mediaNames[index] ?? "",
-      })),
-    ),
+    mediaHash: await mediaHashOf(media),
     note,
   };
 }
@@ -261,7 +268,7 @@ export async function pushNotesToAnki(
   }
 }
 
-export interface SyncedBaseline {
+export interface PushedBaseline {
   deck: string;
   hash: string;
   mediaHash: string;
@@ -271,7 +278,7 @@ export interface SyncedBaseline {
 export async function recordSyncedBaselines(
   anki: Anki,
   settings: ISettings,
-  baselines: SyncedBaseline[],
+  baselines: PushedBaseline[],
 ): Promise<void> {
   if (baselines.length === 0) {
     return;

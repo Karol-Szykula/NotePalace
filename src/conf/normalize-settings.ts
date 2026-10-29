@@ -14,9 +14,10 @@ function currentRecords(value: unknown): Record<number, NoteLifecycleRecord> {
   const stored = normalizedRecord<NoteLifecycleRecord>(value);
   const records: Record<number, NoteLifecycleRecord> = {};
   for (const [noteId, record] of Object.entries(stored)) {
-    if (record.v === noteLifecycleRecordVersion) {
-      records[Number(noteId)] = record;
+    if (!isRecord(record) || record.v !== noteLifecycleRecordVersion) {
+      continue;
     }
+    records[Number(noteId)] = record;
   }
   return records;
 }

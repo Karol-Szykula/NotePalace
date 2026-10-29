@@ -3,7 +3,7 @@ import {
   pushNotesToAnki,
   recordSyncedBaselines,
   type PushedNote,
-  type SyncedBaseline,
+  type PushedBaseline,
 } from "src/services/commands/push";
 import {
   emptyDeckReport,
@@ -214,7 +214,7 @@ export async function planNote(
   return deckPlanFor(scan);
 }
 
-function baselinesFor(pushes: readonly PushedNote[]): SyncedBaseline[] {
+function baselinesFor(pushes: readonly PushedNote[]): PushedBaseline[] {
   return pushes.map((pushed) => ({
     deck: pushed.note.deckName,
     hash: pushed.hash,
