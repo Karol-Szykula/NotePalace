@@ -1,4 +1,11 @@
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -86,27 +93,51 @@ export interface E2eVault {
 }
 
 export async function prepareVault(repoRoot: string): Promise<E2eVault> {
+  const missing = await firstMissingPluginFile(repoRoot);
+  if (missing !== null) {
+    throw new Error(`${missing} is missing; run pnpm run build first`);
+  }
   const root = await mkdtemp(path.join(tmpdir(), "notepalace-e2e-"));
   const vaultPath = path.join(root, "vault");
   const userData = path.join(root, "obsidian");
   const settingsPath = path.join(vaultPath, ".obsidian");
   const pluginPath = path.join(settingsPath, "plugins", pluginId);
 
-  await mkdir(pluginPath, { recursive: true });
-  await mkdir(userData, { recursive: true });
-  await writeJson(path.join(userData, "obsidian.json"), {
-    vaults: { [vaultId]: { open: true, path: vaultPath, ts: 0 } },
-  });
-  await writeJson(path.join(settingsPath, "community-plugins.json"), [
-    pluginId,
-  ]);
-  await writeJson(path.join(settingsPath, "workspace.json"), workspace);
-  await writeFile(path.join(vaultPath, startNoteName), "");
-  await writeFile(path.join(vaultPath, formNoteName), formNote);
-  for (const file of pluginFiles) {
-    await copyFile(path.join(repoRoot, file), path.join(pluginPath, file));
+  try {
+    await mkdir(pluginPath, { recursive: true });
+    await mkdir(userData, { recursive: true });
+    await writeJson(path.join(userData, "obsidian.json"), {
+      vaults: { [vaultId]: { open: true, path: vaultPath, ts: 0 } },
+    });
+    await writeJson(path.join(settingsPath, "community-plugins.json"), [
+      pluginId,
+    ]);
+    await writeJson(path.join(settingsPath, "workspace.json"), workspace);
+    await writeFile(path.join(vaultPath, startNoteName), "");
+    await writeFile(path.join(vaultPath, formNoteName), formNote);
+    for (const file of pluginFiles) {
+      await copyFile(path.join(repoRoot, file), path.join(pluginPath, file));
+    }
+    return { path: vaultPath, root, userData };
+  } catch (error) {
+    await rm(root, { force: true, recursive: true });
+    throw error;
   }
-  return { path: vaultPath, root, userData };
+}
+
+async function firstMissingPluginFile(
+  repoRoot: string,
+): Promise<string | null> {
+  for (const file of pluginFiles) {
+    const exists = await access(path.join(repoRoot, file)).then(
+      () => true,
+      () => false,
+    );
+    if (!exists) {
+      return file;
+    }
+  }
+  return null;
 }
 
 export async function removeVault(vault: E2eVault): Promise<void> {

@@ -17,6 +17,9 @@ test("given a vault with a note-form block when the user opens the note then the
     page.locator(".nav-file-title", { hasText: formNoteTitle }).click(),
   );
   await step("the note opens in reading mode", async () => {
+    await expect(
+      page.locator(".workspace-tab-header.mod-active"),
+    ).toContainText(formNoteTitle);
     await expect(page.locator(".markdown-preview-view")).toBeVisible();
   });
   await step("the form shows the note fields", async () => {
