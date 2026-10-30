@@ -31,17 +31,11 @@ const en = {
     duplicateDetail: "{id}: {paths}",
     invalidFiles: "files holding more than one note: {count} ({details})",
     invalidFileDetail: "{path} ({blocks} blocks)",
-    purgeDuplicated: ", {count} duplicated",
-    purgeInvalid: ", {count} in files with several notes",
     cancelled: " (cancelled)",
     exporting: "Exporting\u2026",
     exportingProgress: "Exporting\u2026 {processed}/{total}",
     importing: "Importing\u2026",
     importingProgress: "Importing\u2026 {processed}/{total}",
-    purgeLedger:
-      "Ledger: forgot {forgotten} records (a later sync offers the ones Anki still has as new), kept {kept}{outOfScope}{duplicated}{invalid}{unreadable}.",
-    purgeOutOfScope: ", {count} outside the root folder",
-    purgeUnreadable: ", {count} unreadable",
   },
   notice: {
     ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
@@ -66,7 +60,6 @@ const en = {
     resetFailed: "Reset failed: {error}",
     exportFailed: "Export failed: {error}",
     importFailed: "Import failed: {error}",
-    purgeFailed: "Purge ledger failed: {error}",
   },
   errors: {
     ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
@@ -263,7 +256,7 @@ const en = {
     },
     orphaned: {
       sync: {
-        rationale: "Only a stale record left: Purge ledger forgets it.",
+        rationale: "Only a stale record left: the sync leaves it untouched.",
       },
     },
   },
@@ -379,7 +372,6 @@ const en = {
     importNote: "Import current note from Anki",
     exportNote: "Export current note to Anki",
     syncNote: "Sync current note with Anki",
-    purgeLedger: "Purge ledger",
     insertNoteForm: "Insert note form",
     newNoteFile: "New note file",
     newClozeNoteFile: "New cloze note file",
