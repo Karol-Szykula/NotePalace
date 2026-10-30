@@ -8,6 +8,7 @@
     "build": "esbuild main.ts --bundle --external:obsidian --format=cjs --platform=browser --target=es2018 --outfile=main.js --sourcemap=inline",
     "test": "jest",
     "test:e2e": "pnpm run build && playwright test --config playwright.e2e.config.ts",
+    "test:e2e:docker": "bash docker/e2e/run.sh",
     "test:visual": "playwright test --project=components",
     "test:visual:update": "playwright test --project=components --update-snapshots",
     "gallery": "node playwright/server/serve.mjs",
