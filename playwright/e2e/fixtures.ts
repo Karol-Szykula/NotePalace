@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -183,12 +183,38 @@ async function attachScreenshot(
       .catch(() => undefined);
     return;
   }
+  const body = Buffer.from(shot.data, "base64");
   await testInfo
     .attach(name, {
-      body: Buffer.from(shot.data, "base64"),
+      body,
       contentType: "image/png",
     })
     .catch(() => undefined);
+  await writeStepPng(testInfo, name, body);
+}
+
+async function writeStepPng(
+  testInfo: TestInfo,
+  name: string,
+  body: Buffer,
+): Promise<void> {
+  try {
+    await writeFile(testInfo.outputPath(`${slugOf(name)}.png`), body);
+  } catch (error) {
+    await testInfo
+      .attach(`${name} (file not written)`, {
+        body: String(error),
+        contentType: "text/plain",
+      })
+      .catch(() => undefined);
+  }
+}
+
+function slugOf(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 async function screenshotSession(

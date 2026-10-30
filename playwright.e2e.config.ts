@@ -4,6 +4,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   fullyParallel: false,
   outputDir: "test-results",
+  preserveOutput: "always",
   reporter: [["list"], ["html", { open: "never" }]],
   retries: 0,
   testDir: "./playwright/e2e",
