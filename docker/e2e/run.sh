@@ -16,7 +16,13 @@ docker create --name "$name" --volume "$repo_root:/src:ro" "$image" >/dev/null |
 status=0
 docker start --attach "$name" || status=$?
 
-rm -rf "$repo_root/test-results" "$repo_root/playwright-report"
-docker cp "$name:/out/." "$repo_root" >/dev/null 2>&1 || true
+staged="$(mktemp -d)"
+if docker cp "$name:/out/." "$staged" 2>/dev/null && [ -d "$staged/playwright-report" ]; then
+  rm -rf "$repo_root/test-results" "$repo_root/playwright-report"
+  cp -a "$staged/." "$repo_root/"
+else
+  echo "no report to copy from the container; leaving the previous one in place" >&2
+fi
+rm -rf "$staged"
 
 exit "$status"
