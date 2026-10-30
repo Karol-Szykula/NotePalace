@@ -95,15 +95,22 @@ async function startObsidian(vault: E2eVault): Promise<RunningObsidian> {
       stdio: "ignore",
     },
   );
-  const spawnFailed = new Promise<never>((_, reject) => {
+  const startupFailed = new Promise<never>((_, reject) => {
     child.once("error", reject);
+    child.once("exit", (code, signal) => {
+      reject(
+        new Error(
+          `Obsidian stopped before its debugging port opened (code: ${String(code)}, signal: ${String(signal)})`,
+        ),
+      );
+    });
   });
-  spawnFailed.catch(() => undefined);
+  startupFailed.catch(() => undefined);
   let browser: Browser | null = null;
   try {
     const endpoint = await Promise.race([
       waitForEndpoint(vault.userData),
-      spawnFailed,
+      startupFailed,
     ]);
     browser = await chromium.connectOverCDP(endpoint);
     const page = await firstPage(browser);
