@@ -1,8 +1,8 @@
 /**
  * Runs the note form inside a real Obsidian: one vault, one note-form block,
- * opened from the file explorer in reading mode. Screenshots leave out the
- * status bar, whose word count and the plugin's Anki polling update on their
- * own schedule.
+ * opened from the file explorer in reading mode. Screenshots stop above the
+ * status bar, where Obsidian's word count and `startAnkiStatusPolling` write on
+ * their own schedule.
  */
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";

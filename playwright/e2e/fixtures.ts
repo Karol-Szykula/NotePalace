@@ -9,7 +9,7 @@ import {
   type Page,
   type TestInfo,
 } from "@playwright/test";
-import { prepareVault, removeVault } from "./vault";
+import { prepareVault, removeVault, type E2eVault } from "./vault";
 
 const cdpPollMs = 250;
 const cdpTimeoutMs = 60_000;
@@ -48,50 +48,80 @@ export const test = base.extend<{ obsidian: Obsidian }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
   obsidian: async ({}, use, testInfo) => {
     const vault = await prepareVault(process.cwd());
-    const port = await freePort();
-    const binary = process.env["OBSIDIAN_BIN"] ?? defaultBinary;
-    const child = spawn(
-      binary,
-      [
-        `--user-data-dir=${vault.userData}`,
-        ...launchFlags,
-        `--remote-debugging-port=${port}`,
-        vault.path,
-      ],
-      {
-        stdio: "ignore",
-      },
-    );
-    let browser: Browser | null = null;
-    let stepIndex = 0;
+    let running: RunningObsidian | null = null;
     try {
-      const endpoint = await waitForCdp(port);
-      browser = await chromium.connectOverCDP(endpoint);
-      const page = await firstPage(browser);
-      await page.waitForSelector(".workspace", { timeout: cdpTimeoutMs });
-      await trustVault(page);
-      const session = await screenshotSession(browser, page);
-      await page.evaluate(() => document.fonts.ready);
+      running = await startObsidian(vault);
+      const started = running;
+      let stepIndex = 0;
       await use({
-        page,
+        page: started.page,
         step: (name, run) => {
           stepIndex += 1;
           return captureStep({
             index: stepIndex,
             name,
             run,
-            session,
+            session: started.session,
             testInfo,
           });
         },
       });
     } finally {
-      await browser?.close().catch(() => undefined);
-      await stop(child);
+      await stopObsidian(running);
       await removeVault(vault);
     }
   },
 });
+
+interface RunningObsidian {
+  readonly browser: Browser;
+  readonly child: ChildProcess;
+  readonly page: Page;
+  readonly session: CDPSession;
+}
+
+async function startObsidian(vault: E2eVault): Promise<RunningObsidian> {
+  const port = await freePort();
+  const child = spawn(
+    process.env["OBSIDIAN_BIN"] ?? defaultBinary,
+    [
+      `--user-data-dir=${vault.userData}`,
+      ...launchFlags,
+      `--remote-debugging-port=${port}`,
+      vault.path,
+    ],
+    {
+      stdio: "ignore",
+    },
+  );
+  const spawnFailed = new Promise<never>((_, reject) => {
+    child.once("error", reject);
+  });
+  spawnFailed.catch(() => undefined);
+  let browser: Browser | null = null;
+  try {
+    const endpoint = await Promise.race([waitForCdp(port), spawnFailed]);
+    browser = await chromium.connectOverCDP(endpoint);
+    const page = await firstPage(browser);
+    await page.waitForSelector(".workspace", { timeout: cdpTimeoutMs });
+    await trustVault(page);
+    const session = await screenshotSession(browser, page);
+    await page.evaluate(() => document.fonts.ready);
+    return { browser, child, page, session };
+  } catch (error) {
+    await browser?.close().catch(() => undefined);
+    await stop(child);
+    throw error;
+  }
+}
+
+async function stopObsidian(running: RunningObsidian | null): Promise<void> {
+  if (running === null) {
+    return;
+  }
+  await running.browser.close().catch(() => undefined);
+  await stop(running.child);
+}
 
 interface StepInput<T> {
   readonly index: number;
@@ -107,23 +137,38 @@ async function captureStep<T>(input: StepInput<T>): Promise<T> {
     try {
       return await input.run();
     } finally {
-      const shot = await input.session.send("Page.captureScreenshot", {
-        captureBeyondViewport: false,
-        clip: {
-          height: screenshotHeight,
-          scale: 1,
-          width: viewportWidth,
-          x: 0,
-          y: 0,
-        },
-        format: "png",
-      });
-      await input.testInfo.attach(attachmentName, {
-        body: Buffer.from(shot.data, "base64"),
-        contentType: "image/png",
-      });
+      await attachScreenshot(input.session, input.testInfo, attachmentName);
     }
   });
+}
+
+async function attachScreenshot(
+  session: CDPSession,
+  testInfo: TestInfo,
+  name: string,
+): Promise<void> {
+  const shot = await session
+    .send("Page.captureScreenshot", {
+      captureBeyondViewport: false,
+      clip: {
+        height: screenshotHeight,
+        scale: 1,
+        width: viewportWidth,
+        x: 0,
+        y: 0,
+      },
+      format: "png",
+    })
+    .catch(() => undefined);
+  if (shot === undefined) {
+    return;
+  }
+  await testInfo
+    .attach(name, {
+      body: Buffer.from(shot.data, "base64"),
+      contentType: "image/png",
+    })
+    .catch(() => undefined);
 }
 
 async function screenshotSession(
