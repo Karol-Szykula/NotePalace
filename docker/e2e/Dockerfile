@@ -40,12 +40,19 @@ RUN curl -fsSL -o /tmp/obsidian.tar.gz \
 
 ENV OBSIDIAN_BIN=/opt/obsidian/obsidian
 
+RUN mkdir -p /deps /opt/e2e /opt/pnpm-store /work /out \
+ && chown --recursive node:node /deps /opt/pnpm-store /work /out
+
+USER node
+
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+
 WORKDIR /deps
-COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --chown=node:node .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --store-dir /opt/pnpm-store
 
-COPY docker/e2e/entrypoint.sh /usr/local/bin/e2e-entrypoint
-RUN chmod +x /usr/local/bin/e2e-entrypoint
+COPY --chmod=755 docker/e2e/entrypoint.sh /usr/local/bin/e2e-entrypoint
+COPY --chmod=644 docker/e2e/Dockerfile /opt/e2e/Dockerfile
 
 WORKDIR /work
 ENTRYPOINT ["/usr/local/bin/e2e-entrypoint"]
