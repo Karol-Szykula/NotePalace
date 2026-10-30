@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import net from "node:net";
 import {
   chromium,
   test as base,
@@ -13,6 +14,7 @@ import { prepareVault, removeVault, type E2eVault } from "./vault";
 
 const cdpPollMs = 250;
 const cdpTimeoutMs = 60_000;
+const debuggingPortFile = "DevToolsActivePort";
 const stopTimeoutMs = 5_000;
 const trustTimeoutMs = 15_000;
 const viewportWidth = 640;
@@ -81,13 +83,12 @@ interface RunningObsidian {
 }
 
 async function startObsidian(vault: E2eVault): Promise<RunningObsidian> {
-  const port = await freePort();
   const child = spawn(
     process.env["OBSIDIAN_BIN"] ?? defaultBinary,
     [
       `--user-data-dir=${vault.userData}`,
       ...launchFlags,
-      `--remote-debugging-port=${port}`,
+      "--remote-debugging-port=0",
       vault.path,
     ],
     {
@@ -100,7 +101,10 @@ async function startObsidian(vault: E2eVault): Promise<RunningObsidian> {
   spawnFailed.catch(() => undefined);
   let browser: Browser | null = null;
   try {
-    const endpoint = await Promise.race([waitForCdp(port), spawnFailed]);
+    const endpoint = await Promise.race([
+      waitForEndpoint(vault.userData),
+      spawnFailed,
+    ]);
     browser = await chromium.connectOverCDP(endpoint);
     const page = await firstPage(browser);
     await page.waitForSelector(".workspace", { timeout: cdpTimeoutMs });
@@ -159,8 +163,17 @@ async function attachScreenshot(
       },
       format: "png",
     })
-    .catch(() => undefined);
-  if (shot === undefined) {
+    .then(
+      (value) => ({ data: value.data }),
+      (error: unknown) => ({ error }),
+    );
+  if ("error" in shot) {
+    await testInfo
+      .attach(`${name} (capture failed)`, {
+        body: String(shot.error),
+        contentType: "text/plain",
+      })
+      .catch(() => undefined);
     return;
   }
   await testInfo
@@ -216,20 +229,33 @@ async function firstPage(browser: Browser): Promise<Page> {
   throw new Error("Obsidian exposed no window");
 }
 
-async function waitForCdp(port: number): Promise<string> {
-  const endpoint = `http://127.0.0.1:${port}`;
+async function waitForEndpoint(userData: string): Promise<string> {
   const deadline = Date.now() + cdpTimeoutMs;
   while (Date.now() < deadline) {
-    if (await isListening(endpoint)) {
-      return endpoint;
+    const port = await debuggingPort(userData);
+    if (port !== null && (await isListening(port))) {
+      return `http://127.0.0.1:${String(port)}`;
     }
     await sleep(cdpPollMs);
   }
-  throw new Error(`Obsidian did not open a debugging port on ${endpoint}`);
+  throw new Error(`Obsidian did not open a debugging port in ${userData}`);
 }
 
-function isListening(endpoint: string): Promise<boolean> {
-  return fetch(`${endpoint}/json/version`).then(
+async function debuggingPort(userData: string): Promise<number | null> {
+  const contents = await readFile(
+    path.join(userData, debuggingPortFile),
+    "utf8",
+  ).catch(() => null);
+  if (contents === null) {
+    return null;
+  }
+  const [firstLine = ""] = contents.split("\n");
+  const port = Number(firstLine.trim());
+  return Number.isInteger(port) && port > 0 ? port : null;
+}
+
+function isListening(port: number): Promise<boolean> {
+  return fetch(`http://127.0.0.1:${String(port)}/json/version`).then(
     (response) => response.ok,
     () => false,
   );
@@ -251,19 +277,6 @@ function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
     child.once("exit", () => {
       clearTimeout(timer);
       resolve(true);
-    });
-  });
-}
-
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port =
-        typeof address === "object" && address !== null ? address.port : 0;
-      server.close(() => resolve(port));
     });
   });
 }
