@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim
+FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
 
 ARG OBSIDIAN_SHA256=e70b7cd63787e7f798a84fec453f5c446b91877bd3f612e8fb98e9b76cc81120
 ARG OBSIDIAN_VERSION=1.14.4
@@ -10,6 +10,7 @@ RUN apt-get update \
     ca-certificates \
     curl \
     fonts-dejavu-core \
+    fonts-liberation \
     libasound2 \
     libatk-bridge2.0-0 \
     libatspi2.0-0 \

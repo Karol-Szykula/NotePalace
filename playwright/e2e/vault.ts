@@ -29,6 +29,15 @@ const formNote =
     "",
   ].join("\n") + "\n";
 
+const appearance = {
+  baseFontSize: 16,
+  cssTheme: "",
+  interfaceFontFamily: "Liberation Sans",
+  monospaceFontFamily: "Liberation Mono",
+  textFontFamily: "Liberation Sans",
+  theme: "obsidian",
+};
+
 const workspace = {
   active: "e2e-leaf",
   lastOpenFiles: [],
@@ -112,6 +121,7 @@ export async function prepareVault(repoRoot: string): Promise<E2eVault> {
     await writeJson(path.join(settingsPath, "community-plugins.json"), [
       pluginId,
     ]);
+    await writeJson(path.join(settingsPath, "appearance.json"), appearance);
     await writeJson(path.join(settingsPath, "workspace.json"), workspace);
     await writeFile(path.join(vaultPath, startNoteName), "");
     await writeFile(path.join(vaultPath, formNoteName), formNote);
