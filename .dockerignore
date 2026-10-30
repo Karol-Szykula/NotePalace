@@ -1,0 +1,11 @@
+.git
+.env
+coverage
+docs
+main.js
+node_modules
+playwright-report
+playwright/.cache
+playwright/gallery/build
+test-results
+ux
