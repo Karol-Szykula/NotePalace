@@ -1,0 +1,118 @@
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+export const formNoteTitle = "Forms-7";
+const formNoteName = `${formNoteTitle}.md`;
+
+const vaultId = "e2e";
+const pluginId = "notepalace";
+const pluginFiles = ["main.js", "manifest.json", "styles.css"];
+const startNoteName = "Start.md";
+const formNote =
+  [
+    "```note-form",
+    "{",
+    '  "front": "What is 2 + 2?",',
+    '  "back": "4",',
+    '  "tags": "math",',
+    '  "id": 7',
+    "}",
+    "```",
+    "",
+  ].join("\n") + "\n";
+
+const workspace = {
+  active: "e2e-leaf",
+  lastOpenFiles: [],
+  left: {
+    children: [
+      {
+        children: [
+          {
+            id: "e2e-explorer",
+            state: {
+              icon: "lucide-folder-closed",
+              state: {
+                autoReveal: false,
+                searchQuery: "",
+                showSearch: false,
+                sortOrder: "alphabetical",
+              },
+              title: "Files",
+              type: "file-explorer",
+            },
+            type: "leaf",
+          },
+        ],
+        id: "e2e-left-tabs",
+        type: "tabs",
+      },
+    ],
+    direction: "horizontal" as const,
+    id: "e2e-left",
+    type: "split",
+    width: 240,
+  },
+  main: {
+    children: [
+      {
+        children: [
+          {
+            id: "e2e-leaf",
+            state: {
+              icon: "lucide-file",
+              state: { file: startNoteName, mode: "preview", source: false },
+              title: "Start",
+              type: "markdown",
+            },
+            type: "leaf",
+          },
+        ],
+        id: "e2e-tabs",
+        type: "tabs",
+      },
+    ],
+    direction: "vertical" as const,
+    id: "e2e-main",
+    type: "split",
+  },
+};
+
+export interface E2eVault {
+  readonly path: string;
+  readonly root: string;
+  readonly userData: string;
+}
+
+export async function prepareVault(repoRoot: string): Promise<E2eVault> {
+  const root = await mkdtemp(path.join(tmpdir(), "notepalace-e2e-"));
+  const vaultPath = path.join(root, "vault");
+  const userData = path.join(root, "obsidian");
+  const settingsPath = path.join(vaultPath, ".obsidian");
+  const pluginPath = path.join(settingsPath, "plugins", pluginId);
+
+  await mkdir(pluginPath, { recursive: true });
+  await mkdir(userData, { recursive: true });
+  await writeJson(path.join(userData, "obsidian.json"), {
+    vaults: { [vaultId]: { open: true, path: vaultPath, ts: 0 } },
+  });
+  await writeJson(path.join(settingsPath, "community-plugins.json"), [
+    pluginId,
+  ]);
+  await writeJson(path.join(settingsPath, "workspace.json"), workspace);
+  await writeFile(path.join(vaultPath, startNoteName), "");
+  await writeFile(path.join(vaultPath, formNoteName), formNote);
+  for (const file of pluginFiles) {
+    await copyFile(path.join(repoRoot, file), path.join(pluginPath, file));
+  }
+  return { path: vaultPath, root, userData };
+}
+
+export async function removeVault(vault: E2eVault): Promise<void> {
+  await rm(vault.root, { force: true, recursive: true });
+}
+
+function writeJson(target: string, value: unknown): Promise<void> {
+  return writeFile(target, JSON.stringify(value, null, 2));
+}
