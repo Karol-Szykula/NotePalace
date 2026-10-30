@@ -14,6 +14,7 @@ export default defineConfig({
     {
       name: "components",
       testDir: "./playwright",
+      testIgnore: "e2e/**",
       testMatch: "**/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
