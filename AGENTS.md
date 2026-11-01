@@ -175,15 +175,19 @@ unless it is a strictly technical question
 
 ## Practice over invention
 
-- Every proposal and every solution names the established practice or pattern
-  the ecosystem already settled on for the problem at hand, and follows it;
-  "the closest equivalent" counts only when the usual answer does not fit, and
-  then the reason is said out loud.
+- Every proposal and every solution follows the practice or pattern the
+  industry settled on for the problem at hand. The repository is not the
+  reference: it carries habits of its own, and some of them are the reason the
+  work is being cleaned up.
+- Existing code is not precedent. "It is already like that here" never
+  justifies repeating a shape; the accepted practice does, or the reason it
+  cannot be used here.
+- When the usual answer does not fit, say why, then take the closest
+  equivalent and name the gap.
 - The platform's own mechanism wins over one this repository maintains: a
   content-addressed artefact, a documented flag, a framework hook.
 - A home-grown check, marker or convention is a decision to defend, never a
   detail to slip in with the rest of the change.
-- When the pattern and the code disagree, one of them is wrong: fix the code
-  or pick another pattern, never rename the problem.
 - The same bar applies to review: a finding names the practice it relies on,
-  not only the line it dislikes.
+  not only the line it dislikes, and it does not lean on surrounding code as
+  the measure.
