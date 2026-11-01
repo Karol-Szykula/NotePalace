@@ -4,22 +4,16 @@ stages:
 
 .image-check:
   before_script:
-    - 'expected="$(bash docker/tag.sh e2e)"'
+    - 'expected="$(bash docker/tag.sh "$IMAGE_KIND")"'
     - 'actual="${CI_JOB_IMAGE##*:}"'
-    - 'if [ "$expected" != "$actual" ]; then echo "stale image: the checkout resolves to e2e:$expected but the job runs e2e:$actual; run docker/e2e/publish.sh and bump the tag" >&2; exit 1; fi'
+    - 'if [ "$expected" != "$actual" ]; then echo "stale image: the checkout resolves to $IMAGE_KIND:$expected but the job runs $IMAGE_KIND:$actual; run docker/$IMAGE_KIND/publish.sh and bump the tag" >&2; exit 1; fi'
 
-e2e:
-  extends: .image-check
+.test-suite:
   stage: test
-  image:
-    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
-    entrypoint: [""]
   variables:
     OUT_DIR: $CI_PROJECT_DIR
     SRC_DIR: $CI_PROJECT_DIR
     WORK_DIR: $CI_PROJECT_DIR
-  script:
-    - bash docker/e2e/entrypoint.sh
   artifacts:
     when: always
     paths:
@@ -31,6 +25,31 @@ e2e:
   interruptible: true
   timeout: 20m
 
+e2e:
+  extends:
+    - .image-check
+    - .test-suite
+  image:
+    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
+    entrypoint: [""]
+  variables:
+    IMAGE_KIND: e2e
+  script:
+    - bash docker/e2e/entrypoint.sh
+
+visual:
+  extends:
+    - .image-check
+    - .test-suite
+  image:
+    name: $CI_REGISTRY_IMAGE/visual:1.64.0-04d67e8e
+    entrypoint: [""]
+  variables:
+    IMAGE_KIND: visual
+  script:
+    - 'if [ "${UPDATE_SNAPSHOTS:-0}" != "0" ]; then echo "the visual job only compares; UPDATE_SNAPSHOTS is not allowed here" >&2; exit 1; fi'
+    - bash docker/visual/entrypoint.sh
+
 pages:
   extends: .image-check
   stage: pages
@@ -40,6 +59,8 @@ pages:
   needs:
     - artifacts: true
       job: e2e
+  variables:
+    IMAGE_KIND: e2e
   when: always
   script:
     - if [ ! -d playwright-report ]; then echo "no report to publish"; exit 0; fi
