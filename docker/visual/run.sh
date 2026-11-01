@@ -12,6 +12,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+mark_failed() {
+  if [ "$status" -eq 0 ]; then
+    status=1
+  fi
+}
+
 copy_artifact() {
   local artifact="$1"
   [ -d "$staged/$artifact" ] || return 0
@@ -21,7 +27,10 @@ copy_artifact() {
 
 restore_snapshots() {
   [ "$update" = "1" ] || return 0
-  [ -d "$staged/snapshots" ] || return 0
+  if [ ! -d "$staged/snapshots" ]; then
+    echo "the container produced no snapshots to restore" >&2
+    return 1
+  fi
   rm -rf "$repo_root/$snapshots"
   cp -a "$staged/snapshots" "$repo_root/$snapshots"
 }
@@ -34,11 +43,12 @@ docker start --attach "$name" || status=$?
 
 staged="$(mktemp -d)"
 if docker cp "$name:/out/." "$staged"; then
-  copy_artifact test-results
-  copy_artifact playwright-report
-  restore_snapshots
+  copy_artifact test-results || mark_failed
+  copy_artifact playwright-report || mark_failed
+  restore_snapshots || mark_failed
 else
   echo "could not copy results from the container" >&2
+  mark_failed
 fi
 rm -rf "$staged"
 
