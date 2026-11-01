@@ -40,7 +40,7 @@ RUN curl -fsSL -o /tmp/obsidian.tar.gz \
 ENV OBSIDIAN_ASAR=/opt/obsidian/resources/obsidian.asar
 ENV PLAYWRIGHT_NO_SANDBOX=1
 
-RUN mkdir -p /deps /opt/playwright /opt/visual /opt/pnpm-store /work /out \
+RUN mkdir -p /deps /opt/playwright /opt/pnpm-store /work /out \
  && chown --recursive node:node /deps /opt/playwright /opt/pnpm-store /work /out
 
 USER node
@@ -52,8 +52,4 @@ COPY --chown=node:node .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --store-dir /opt/pnpm-store \
  && pnpm exec playwright install chromium
 
-COPY --chmod=755 docker/visual/entrypoint.sh /usr/local/bin/visual-entrypoint
-COPY --chmod=644 docker/visual/Dockerfile /opt/visual/Dockerfile
-
 WORKDIR /work
-ENTRYPOINT ["/usr/local/bin/visual-entrypoint"]

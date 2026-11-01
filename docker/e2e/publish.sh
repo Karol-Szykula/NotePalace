@@ -10,7 +10,9 @@ if [ -z "$version" ]; then
   exit 1
 fi
 
-tag="${TAG:-$version}"
+hash="$(cat "$repo_root/docker/e2e/Dockerfile" "$repo_root/package.json" "$repo_root/pnpm-lock.yaml" "$repo_root/pnpm-workspace.yaml" "$repo_root/.npmrc" | sha256sum | cut -c1-8)"
+
+tag="${TAG:-$version-$hash}"
 
 docker build --file "$repo_root/docker/e2e/Dockerfile" --tag "$registry/e2e:$tag" "$repo_root"
 docker push "$registry/e2e:$tag"

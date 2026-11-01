@@ -5,14 +5,14 @@ stages:
 e2e:
   stage: test
   image:
-    name: $CI_REGISTRY_IMAGE/e2e:1.14.4
+    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
     entrypoint: [""]
   variables:
     OUT_DIR: $CI_PROJECT_DIR
     SRC_DIR: $CI_PROJECT_DIR
     WORK_DIR: $CI_PROJECT_DIR
   script:
-    - /usr/local/bin/e2e-entrypoint
+    - bash docker/e2e/entrypoint.sh
   artifacts:
     when: always
     paths:
@@ -27,7 +27,7 @@ e2e:
 pages:
   stage: pages
   image:
-    name: $CI_REGISTRY_IMAGE/e2e:1.14.4
+    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
     entrypoint: [""]
   needs:
     - artifacts: true

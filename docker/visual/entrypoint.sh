@@ -6,13 +6,6 @@ work="${WORK_DIR:-/work}"
 out="${OUT_DIR:-/out}"
 snapshots="playwright/specs/note-form.visual.spec.ts-snapshots"
 
-if [ -d "$src/docker/visual" ] && \
-   { ! cmp -s /usr/local/bin/visual-entrypoint "$src/docker/visual/entrypoint.sh" || \
-     ! cmp -s /opt/visual/Dockerfile "$src/docker/visual/Dockerfile"; }; then
-  echo "the image predates docker/visual; bump the tag and republish" >&2
-  exit 1
-fi
-
 mkdir -p "$work" "$out" || exit 1
 if [ "$src" != "$work" ]; then
   rsync -a --delete \

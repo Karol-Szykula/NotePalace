@@ -36,7 +36,8 @@ restore_snapshots() {
 }
 
 docker build --file "$repo_root/docker/visual/Dockerfile" --tag "$image" "$repo_root" || exit 1
-docker create --name "$name" --env "UPDATE_SNAPSHOTS=$update" --volume "$repo_root:/src:ro" "$image" >/dev/null || exit 1
+docker create --name "$name" --env "UPDATE_SNAPSHOTS=$update" --volume "$repo_root:/src:ro" "$image" \
+  bash /src/docker/visual/entrypoint.sh >/dev/null || exit 1
 
 status=0
 docker start --attach "$name" || status=$?
