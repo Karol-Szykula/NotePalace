@@ -41,11 +41,13 @@ copy_out() {
   cp -a "$1" "$out"/ || return 1
 }
 
-copy_out test-results || fail_results
-copy_out playwright-report || fail_results
-if [ -d "$snapshots" ]; then
-  mkdir -p "$out/snapshots" || fail_results
-  cp -a "$snapshots"/. "$out/snapshots"/ || fail_results
+if [ "$out" != "$work" ]; then
+  copy_out test-results || fail_results
+  copy_out playwright-report || fail_results
+  if [ -d "$snapshots" ]; then
+    mkdir -p "$out/snapshots" || fail_results
+    cp -a "$snapshots"/. "$out/snapshots"/ || fail_results
+  fi
 fi
 
 exit "$status"
