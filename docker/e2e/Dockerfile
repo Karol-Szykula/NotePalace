@@ -1,5 +1,9 @@
 FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
 
+ARG ANKI_TEMPLATE_CONFIRM_X=802
+ARG ANKI_TEMPLATE_CONFIRM_Y=487
+ARG ANKI_TEMPLATE_PICKER_X=836
+ARG ANKI_TEMPLATE_PICKER_Y=587
 ARG ANKI_CONNECT_SHA256=dac969b9dc65c4711966a85b3ad387b33a7cd8cf31943cd283eef74f9c782cce
 ARG ANKI_CONNECT_VERSION=23.10.29.0
 ARG ANKI_SHA256=d70e01971a7aa190b189927573ee643f2525ff840eafaecc7a8f8cde505650b3
@@ -99,13 +103,13 @@ RUN mkdir -p /opt/anki-template/addons21/2055492159 \
  && (DISPLAY=:99 LANG=C.UTF-8 QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox /opt/anki/anki -b /opt/anki-template >/tmp/anki-build.log 2>&1 &) \
  && for attempt in 1 2 3; do \
       sleep 8; \
-      DISPLAY=:99 xdotool mousemove 836 587 click 1; \
+      DISPLAY=:99 xdotool mousemove "${ANKI_TEMPLATE_PICKER_X}" "${ANKI_TEMPLATE_PICKER_Y}" click 1; \
       sleep 4; \
-      DISPLAY=:99 xdotool mousemove 802 487 click 1; \
+      DISPLAY=:99 xdotool mousemove "${ANKI_TEMPLATE_CONFIRM_X}" "${ANKI_TEMPLATE_CONFIRM_Y}" click 1; \
       sleep 6; \
       if grep -aq en_US /opt/anki-template/prefs21.db 2>/dev/null; then break; fi; \
     done \
- && grep -aq en_US /opt/anki-template/prefs21.db \
+ && if ! grep -aq en_US /opt/anki-template/prefs21.db; then echo "the template holds no language: the first-run clicks did not land, adjust the ANKI_TEMPLATE_* coordinates for this Anki version" >&2; exit 1; fi \
  && curl -fsS -X POST -d '{"action":"version","version":6}' http://127.0.0.1:8765 \
  && curl -fsS -X POST -d '{"action":"guiExitAnki","version":6}' http://127.0.0.1:8765 \
  && sleep 6 \

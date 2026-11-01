@@ -10,6 +10,7 @@ const ankiBinary = process.env["ANKI_BIN"] ?? "/opt/anki/anki";
 const ankiConnectDir = process.env["ANKI_CONNECT_DIR"] ?? "/opt/anki-connect";
 const ankiProfileTemplate =
   process.env["ANKI_PROFILE_TEMPLATE"] ?? "/opt/anki-template/prefs21.db";
+const apiTimeoutMs = 5_000;
 const apiVersion = 6;
 const pollMs = 250;
 const startTimeoutMs = 60_000;
@@ -96,6 +97,7 @@ async function invoke<T>(
   const response = await fetch(ankiConnectUrl, {
     body: JSON.stringify({ action, params, version: apiVersion }),
     method: "POST",
+    signal: AbortSignal.timeout(apiTimeoutMs),
   });
   const payload = (await response.json()) as {
     readonly error: string | null;
