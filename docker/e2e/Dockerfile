@@ -97,11 +97,15 @@ RUN mkdir -p /opt/anki-template/addons21/2055492159 \
  && (Xvfb :99 -screen 0 1400x1000x24 >/tmp/xvfb.log 2>&1 & echo $! > /tmp/xvfb.pid) \
  && sleep 2 \
  && (DISPLAY=:99 LANG=C.UTF-8 QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox /opt/anki/anki -b /opt/anki-template >/tmp/anki-build.log 2>&1 &) \
- && sleep 10 \
- && DISPLAY=:99 xdotool mousemove 836 587 click 1 \
- && sleep 4 \
- && DISPLAY=:99 xdotool mousemove 802 487 click 1 \
- && sleep 12 \
+ && for attempt in 1 2 3; do \
+      sleep 8; \
+      DISPLAY=:99 xdotool mousemove 836 587 click 1; \
+      sleep 4; \
+      DISPLAY=:99 xdotool mousemove 802 487 click 1; \
+      sleep 6; \
+      if grep -aq en_US /opt/anki-template/prefs21.db 2>/dev/null; then break; fi; \
+    done \
+ && grep -aq en_US /opt/anki-template/prefs21.db \
  && curl -fsS -X POST -d '{"action":"version","version":6}' http://127.0.0.1:8765 \
  && curl -fsS -X POST -d '{"action":"guiExitAnki","version":6}' http://127.0.0.1:8765 \
  && sleep 6 \
