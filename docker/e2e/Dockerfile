@@ -94,7 +94,7 @@ RUN curl -fsSL -o /tmp/ankiconnect.zip \
 
 RUN mkdir -p /opt/anki-template/addons21/2055492159 \
  && cp -a /opt/anki-connect/. /opt/anki-template/addons21/2055492159/ \
- && (Xvfb :99 -screen 0 1400x1000x24 >/tmp/xvfb.log 2>&1 &) \
+ && (Xvfb :99 -screen 0 1400x1000x24 >/tmp/xvfb.log 2>&1 & echo $! > /tmp/xvfb.pid) \
  && sleep 2 \
  && (DISPLAY=:99 LANG=C.UTF-8 QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox /opt/anki/anki -b /opt/anki-template >/tmp/anki-build.log 2>&1 &) \
  && sleep 10 \
@@ -106,8 +106,8 @@ RUN mkdir -p /opt/anki-template/addons21/2055492159 \
  && curl -fsS -X POST -d '{"action":"guiExitAnki","version":6}' http://127.0.0.1:8765 \
  && sleep 6 \
  && rm -rf /opt/anki-template/addons21 /opt/anki-template/User* /opt/anki-template/logs /opt/anki-template/crash.log \
- && pkill -f "Xvfb :99" || true \
- && rm -f /tmp/.X99-lock /tmp/.X11-unix/X99 /tmp/xvfb.log /tmp/anki-build.log
+ && kill "$(cat /tmp/xvfb.pid)" \
+ && rm -f /tmp/xvfb.pid /tmp/.X99-lock /tmp/.X11-unix/X99 /tmp/xvfb.log /tmp/anki-build.log
 
 ENV ANKI_BIN=/opt/anki/anki
 ENV ANKI_CONNECT_DIR=/opt/anki-connect
