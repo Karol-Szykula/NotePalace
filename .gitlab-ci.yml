@@ -1,5 +1,6 @@
 stages:
   - test
+  - pages
 
 e2e:
   stage: test
@@ -22,3 +23,27 @@ e2e:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   interruptible: true
   timeout: 20m
+
+pages:
+  stage: pages
+  image:
+    name: $CI_REGISTRY_IMAGE/e2e:1.14.4
+    entrypoint: [""]
+  needs:
+    - artifacts: true
+      job: e2e
+  when: always
+  script:
+    - if [ ! -d playwright-report ]; then echo "no report to publish"; exit 0; fi
+    - mkdir -p public
+    - cp --recursive playwright-report/. public/
+  pages: true
+  environment:
+    name: pages
+    url: $CI_PAGES_URL
+  artifacts:
+    paths:
+      - public/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  timeout: 10m
