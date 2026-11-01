@@ -10,6 +10,7 @@ import {
   type Page,
   type TestInfo,
 } from "@playwright/test";
+import { startAnki, type Anki } from "./anki";
 import { prepareVault, removeVault, type E2eVault } from "./vault";
 
 const cdpPollMs = 250;
@@ -46,7 +47,16 @@ export interface Obsidian {
   step<T>(name: string, run: () => Promise<T>): Promise<T>;
 }
 
-export const test = base.extend<{ obsidian: Obsidian }>({
+export const test = base.extend<{ anki: Anki; obsidian: Obsidian }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
+  anki: async ({}, use) => {
+    const anki = await startAnki();
+    try {
+      await use(anki);
+    } finally {
+      await anki.stop();
+    }
+  },
   // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
   obsidian: async ({}, use, testInfo) => {
     const vault = await prepareVault(process.cwd());
