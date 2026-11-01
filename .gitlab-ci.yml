@@ -47,6 +47,7 @@ visual:
   variables:
     IMAGE_KIND: visual
   script:
+    - 'if [ "${UPDATE_SNAPSHOTS:-0}" != "0" ]; then echo "the visual job only compares; UPDATE_SNAPSHOTS is not allowed here" >&2; exit 1; fi'
     - bash docker/visual/entrypoint.sh
 
 pages:
