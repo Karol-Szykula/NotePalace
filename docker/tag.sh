@@ -16,12 +16,14 @@ dockerfile="$repo_root/docker/$kind/Dockerfile"
 
 if [ "$kind" = "e2e" ]; then
   version="$(sed -n 's/^ARG OBSIDIAN_VERSION=//p' "$dockerfile")"
+  source="$dockerfile (ARG OBSIDIAN_VERSION)"
 else
-  version="$(node -p "require('$repo_root/package.json').devDependencies['@playwright/test']")"
+  version="$(node -p "require('$repo_root/package.json').devDependencies['@playwright/test'] ?? ''")"
+  source="$repo_root/package.json (devDependencies['@playwright/test'])"
 fi
 
 if [ -z "$version" ]; then
-  echo "no version for $kind in $dockerfile" >&2
+  echo "no version for $kind in $source" >&2
   exit 1
 fi
 

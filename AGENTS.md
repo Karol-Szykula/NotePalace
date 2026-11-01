@@ -171,6 +171,9 @@ unless it is a strictly technical question
   the next reviewer sees the boundary that was checked instead of guessing.
 - Re-run the gate and the affected suite after the sweep; a green run of the
   patched case alone does not prove the rest still works.
+- Close the round in the merge request: write what the round covered into the
+  merge request description, then ask for the next review. A round the reviewer
+  cannot see did not happen.
 
 
 ## Practice over invention
