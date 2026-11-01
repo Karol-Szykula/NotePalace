@@ -8,19 +8,12 @@ stages:
     - 'actual="${CI_JOB_IMAGE##*:}"'
     - 'if [ "$expected" != "$actual" ]; then echo "stale image: the checkout resolves to $IMAGE_KIND:$expected but the job runs $IMAGE_KIND:$actual; run docker/$IMAGE_KIND/publish.sh and bump the tag" >&2; exit 1; fi'
 
-e2e:
-  extends: .image-check
+.test-suite:
   stage: test
-  image:
-    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
-    entrypoint: [""]
   variables:
-    IMAGE_KIND: e2e
     OUT_DIR: $CI_PROJECT_DIR
     SRC_DIR: $CI_PROJECT_DIR
     WORK_DIR: $CI_PROJECT_DIR
-  script:
-    - bash docker/e2e/entrypoint.sh
   artifacts:
     when: always
     paths:
@@ -32,29 +25,29 @@ e2e:
   interruptible: true
   timeout: 20m
 
+e2e:
+  extends:
+    - .image-check
+    - .test-suite
+  image:
+    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
+    entrypoint: [""]
+  variables:
+    IMAGE_KIND: e2e
+  script:
+    - bash docker/e2e/entrypoint.sh
+
 visual:
-  extends: .image-check
-  stage: test
+  extends:
+    - .image-check
+    - .test-suite
   image:
     name: $CI_REGISTRY_IMAGE/visual:1.64.0-04d67e8e
     entrypoint: [""]
   variables:
     IMAGE_KIND: visual
-    OUT_DIR: $CI_PROJECT_DIR
-    SRC_DIR: $CI_PROJECT_DIR
-    WORK_DIR: $CI_PROJECT_DIR
   script:
     - bash docker/visual/entrypoint.sh
-  artifacts:
-    when: always
-    paths:
-      - playwright-report/
-      - test-results/
-    expire_in: 1 week
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  interruptible: true
-  timeout: 20m
 
 pages:
   extends: .image-check
