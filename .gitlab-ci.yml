@@ -2,7 +2,14 @@ stages:
   - test
   - pages
 
+.image-check:
+  before_script:
+    - expected="$(bash docker/tag.sh e2e)"
+    - actual="${CI_JOB_IMAGE##*:}"
+    - if [ "$expected" != "$actual" ]; then echo "stale image: the checkout resolves to e2e:$expected but the job runs e2e:$actual; run docker/e2e/publish.sh and bump the tag" >&2; exit 1; fi
+
 e2e:
+  extends: .image-check
   stage: test
   image:
     name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
@@ -25,6 +32,7 @@ e2e:
   timeout: 20m
 
 pages:
+  extends: .image-check
   stage: pages
   image:
     name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
