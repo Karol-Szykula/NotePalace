@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+echo "harness: $0" >&2
+
 src="${SRC_DIR:-/src}"
 work="${WORK_DIR:-/work}"
 out="${OUT_DIR:-/out}"
