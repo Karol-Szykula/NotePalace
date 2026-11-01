@@ -172,3 +172,18 @@ unless it is a strictly technical question
 - Re-run the gate and the affected suite after the sweep; a green run of the
   patched case alone does not prove the rest still works.
 
+
+## Practice over invention
+
+- Every proposal and every solution names the established practice or pattern
+  the ecosystem already settled on for the problem at hand, and follows it;
+  "the closest equivalent" counts only when the usual answer does not fit, and
+  then the reason is said out loud.
+- The platform's own mechanism wins over one this repository maintains: a
+  content-addressed artefact, a documented flag, a framework hook.
+- A home-grown check, marker or convention is a decision to defend, never a
+  detail to slip in with the rest of the change.
+- When the pattern and the code disagree, one of them is wrong: fix the code
+  or pick another pattern, never rename the problem.
+- The same bar applies to review: a finding names the practice it relies on,
+  not only the line it dislikes.
