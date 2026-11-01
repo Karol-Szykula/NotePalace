@@ -5,13 +5,6 @@ src="${SRC_DIR:-/src}"
 work="${WORK_DIR:-/work}"
 out="${OUT_DIR:-/out}"
 
-if [ -d "$src/docker/e2e" ] && \
-   { ! cmp -s /usr/local/bin/e2e-entrypoint "$src/docker/e2e/entrypoint.sh" || \
-     ! cmp -s /opt/e2e/Dockerfile "$src/docker/e2e/Dockerfile"; }; then
-  echo "the image predates docker/e2e; bump the tag and republish" >&2
-  exit 1
-fi
-
 mkdir -p "$work" "$out" || exit 1
 if [ "$src" != "$work" ]; then
   rsync -a --delete \

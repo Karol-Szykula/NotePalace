@@ -122,7 +122,7 @@ ENV ANKI_CONNECT_DIR=/opt/anki-connect
 ENV ANKI_PROFILE_TEMPLATE=/opt/anki-template/prefs21.db
 ENV OBSIDIAN_BIN=/opt/obsidian/obsidian
 
-RUN mkdir -p /deps /opt/e2e /opt/pnpm-store /work /out \
+RUN mkdir -p /deps /opt/pnpm-store /work /out \
  && chown --recursive node:node /deps /opt/pnpm-store /work /out
 
 USER node
@@ -133,8 +133,4 @@ WORKDIR /deps
 COPY --chown=node:node .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --store-dir /opt/pnpm-store
 
-COPY --chmod=755 docker/e2e/entrypoint.sh /usr/local/bin/e2e-entrypoint
-COPY --chmod=644 docker/e2e/Dockerfile /opt/e2e/Dockerfile
-
 WORKDIR /work
-ENTRYPOINT ["/usr/local/bin/e2e-entrypoint"]
