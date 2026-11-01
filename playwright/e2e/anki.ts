@@ -21,16 +21,37 @@ export interface Anki {
   readonly version: () => Promise<number>;
 }
 
-export async function startAnki(): Promise<Anki> {
-  const base = await mkdtemp(path.join(tmpdir(), "notepalace-anki-"));
-  await mkdir(path.join(base, "addons21", ankiConnectAddonId), {
-    recursive: true,
-  });
-  await copyFile(ankiProfileTemplate, path.join(base, "prefs21.db"));
-  await cp(ankiConnectDir, path.join(base, "addons21", ankiConnectAddonId), {
-    recursive: true,
-  });
+interface SpawnedAnki {
+  readonly child: ChildProcess;
+  readonly exited: Promise<never>;
+}
 
+export async function startAnki(): Promise<Anki> {
+  const base = await prepareProfile();
+  const { child, exited } = spawnAnki(base);
+  try {
+    await Promise.race([waitForApi(), exited]);
+  } catch (error) {
+    await stopAnki(child, base);
+    throw error;
+  }
+  return {
+    deckNames: () => invoke<string[]>("deckNames"),
+    stop: () => stopAnki(child, base),
+    version: () => invoke<number>("version"),
+  };
+}
+
+async function prepareProfile(): Promise<string> {
+  const base = await mkdtemp(path.join(tmpdir(), "notepalace-anki-"));
+  const addonPath = path.join(base, "addons21", ankiConnectAddonId);
+  await mkdir(addonPath, { recursive: true });
+  await copyFile(ankiProfileTemplate, path.join(base, "prefs21.db"));
+  await cp(ankiConnectDir, addonPath, { recursive: true });
+  return base;
+}
+
+function spawnAnki(base: string): SpawnedAnki {
   const child = spawn(ankiBinary, ["-b", base], {
     env: {
       ...process.env,
@@ -40,6 +61,7 @@ export async function startAnki(): Promise<Anki> {
     stdio: "ignore",
   });
   const exited = new Promise<never>((_, reject) => {
+    child.once("error", reject);
     child.once("exit", (code, signal) => {
       reject(
         new Error(
@@ -49,19 +71,7 @@ export async function startAnki(): Promise<Anki> {
     });
   });
   exited.catch(() => undefined);
-
-  try {
-    await Promise.race([waitForApi(), exited]);
-  } catch (error) {
-    await stopAnki(child, base);
-    throw error;
-  }
-
-  return {
-    deckNames: () => invoke<string[]>("deckNames"),
-    stop: () => stopAnki(child, base),
-    version: () => invoke<number>("version"),
-  };
+  return { child, exited };
 }
 
 async function waitForApi(): Promise<void> {
