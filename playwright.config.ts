@@ -20,6 +20,7 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         baseURL: galleryUrl,
         deviceScaleFactor: 1,
+        launchOptions: { args: ["--no-sandbox"] },
         reuseContext: true,
         serviceWorkers: "block",
         viewport: { height: 900, width: 1200 },
