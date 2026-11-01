@@ -38,6 +38,7 @@ RUN curl -fsSL -o /tmp/obsidian.tar.gz \
  && rm /tmp/obsidian.tar.gz
 
 ENV OBSIDIAN_ASAR=/opt/obsidian/resources/obsidian.asar
+ENV PLAYWRIGHT_NO_SANDBOX=1
 
 RUN mkdir -p /deps /opt/e2e /opt/playwright /opt/pnpm-store /work /out \
  && chown --recursive node:node /deps /opt/playwright /opt/pnpm-store /work /out
