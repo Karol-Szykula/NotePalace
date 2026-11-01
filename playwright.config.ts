@@ -20,6 +20,12 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         baseURL: galleryUrl,
         deviceScaleFactor: 1,
+        launchOptions: {
+          args:
+            process.env["PLAYWRIGHT_NO_SANDBOX"] === "1"
+              ? ["--no-sandbox"]
+              : [],
+        },
         reuseContext: true,
         serviceWorkers: "block",
         viewport: { height: 900, width: 1200 },
@@ -27,6 +33,7 @@ export default defineConfig({
     },
   ],
   snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{ext}",
+  reporter: [["list"], ["html", { open: "never" }]],
   webServer: {
     command: `GALLERY_PORT=${galleryPort} node playwright/server/serve.mjs`,
     reuseExistingServer: !process.env["CI"],
