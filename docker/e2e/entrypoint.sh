@@ -12,7 +12,7 @@ if [ -d "$src/docker/e2e" ] && \
   exit 1
 fi
 
-mkdir -p "$work" "$out"
+mkdir -p "$work" "$out" || exit 1
 if [ "$src" != "$work" ]; then
   rsync -a --delete \
     --exclude .env \
@@ -22,7 +22,7 @@ if [ "$src" != "$work" ]; then
     --exclude node_modules \
     --exclude playwright-report \
     --exclude test-results \
-    "$src"/ "$work"/
+    "$src"/ "$work"/ || exit 1
 fi
 
 cd "$work" || exit 1
@@ -31,8 +31,19 @@ pnpm install --frozen-lockfile --prefer-offline --store-dir /opt/pnpm-store || e
 status=0
 xvfb-run -a --server-args="-screen 0 1400x1000x24" pnpm run test:e2e || status=$?
 
-if [ "$out" != "$work" ]; then
-  cp -a test-results playwright-report "$out"/ 2>/dev/null || true
-fi
+fail_results() {
+  if [ "$status" -eq 0 ]; then
+    status=1
+  fi
+}
+
+copy_out() {
+  [ "$out" = "$work" ] && return 0
+  [ -d "$1" ] || return 0
+  cp -a "$1" "$out"/ || return 1
+}
+
+copy_out test-results || fail_results
+copy_out playwright-report || fail_results
 
 exit "$status"
