@@ -161,3 +161,14 @@ unless it is a strictly technical question
   even when it is stale or factually wrong: say what is stale and wait for the
   command. A description is the reporter's record, not a cache to refresh.
 
+## Review rounds
+
+- A round ends when the whole change has been swept for the class of the
+  reported mistake, not when the reported line is patched: read the sibling
+  script, the other branch of the same condition and the next command that
+  can fail silently.
+- Say in the commit body what the sweep covered beyond the reported line, so
+  the next reviewer sees the boundary that was checked instead of guessing.
+- Re-run the gate and the affected suite after the sweep; a green run of the
+  patched case alone does not prove the rest still works.
+
