@@ -134,3 +134,4 @@ COPY --chown=node:node .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --store-dir /opt/pnpm-store
 
 WORKDIR /work
+
