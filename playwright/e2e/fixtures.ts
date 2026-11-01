@@ -143,12 +143,13 @@ interface StepInput<T> {
 }
 
 async function captureStep<T>(input: StepInput<T>): Promise<T> {
-  const attachmentName = `${String(input.index).padStart(2, "0")} ${input.name}`;
+  const label = `${String(input.index).padStart(2, "0")} ${input.name}`;
   return base.step(input.name, async () => {
+    await attachScreenshot(input.session, input.testInfo, `${label} (before)`);
     try {
       return await input.run();
     } finally {
-      await attachScreenshot(input.session, input.testInfo, attachmentName);
+      await attachScreenshot(input.session, input.testInfo, `${label} (after)`);
     }
   });
 }
