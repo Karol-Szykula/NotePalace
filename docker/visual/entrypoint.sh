@@ -37,10 +37,22 @@ else
   pnpm run test:visual || status=$?
 fi
 
-cp -a test-results playwright-report "$out"/ 2>/dev/null || true
+fail_results() {
+  if [ "$status" -eq 0 ]; then
+    status=1
+  fi
+}
+
+copy_out() {
+  [ -d "$1" ] || return 0
+  cp -a "$1" "$out"/ || return 1
+}
+
+copy_out test-results || fail_results
+copy_out playwright-report || fail_results
 if [ -d "$snapshots" ]; then
   mkdir -p "$out/snapshots"
-  cp -a "$snapshots"/. "$out/snapshots"/
+  cp -a "$snapshots"/. "$out/snapshots"/ || fail_results
 fi
 
 exit "$status"

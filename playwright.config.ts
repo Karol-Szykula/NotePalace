@@ -33,6 +33,7 @@ export default defineConfig({
     },
   ],
   snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{ext}",
+  reporter: [["list"], ["html", { open: "never" }]],
   webServer: {
     command: `GALLERY_PORT=${galleryPort} node playwright/server/serve.mjs`,
     reuseExistingServer: !process.env["CI"],
