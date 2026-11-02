@@ -10,6 +10,7 @@
     "test:e2e": "pnpm run build && playwright test --config playwright.e2e.config.ts",
     "test:e2e:debug": "pnpm run build && playwright test --config playwright.e2e.config.ts --debug",
     "test:e2e:docker": "bash docker/e2e/run.sh",
+    "test:e2e:ui": "bash docker/e2e/ui.sh",
     "test:visual": "playwright test --project=components",
     "test:visual:docker": "bash docker/visual/run.sh",
     "test:visual:docker:update": "UPDATE_SNAPSHOTS=1 bash docker/visual/run.sh",

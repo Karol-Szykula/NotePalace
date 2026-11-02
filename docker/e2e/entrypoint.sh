@@ -21,8 +21,10 @@ fi
 cd "$work" || exit 1
 pnpm install --frozen-lockfile --prefer-offline --store-dir /opt/pnpm-store || exit 1
 
+command="${E2E_COMMAND:-pnpm run test:e2e}"
+
 status=0
-xvfb-run -a --server-args="-screen 0 1400x1000x24" pnpm run test:e2e || status=$?
+xvfb-run -a --server-args="-screen 0 1400x1000x24" sh -c "$command" || status=$?
 
 fail_results() {
   if [ "$status" -eq 0 ]; then
