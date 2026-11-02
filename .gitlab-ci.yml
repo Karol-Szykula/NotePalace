@@ -30,7 +30,7 @@ e2e:
     - .image-check
     - .test-suite
   image:
-    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-4c06f9a7
+    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-61dfaf4a
     entrypoint: [""]
   variables:
     IMAGE_KIND: e2e
@@ -45,7 +45,7 @@ visual:
     - .image-check
     - .test-suite
   image:
-    name: $CI_REGISTRY_IMAGE/visual:1.64.0-04d67e8e
+    name: $CI_REGISTRY_IMAGE/visual:1.64.0-9ca7d139
     entrypoint: [""]
   variables:
     IMAGE_KIND: visual
