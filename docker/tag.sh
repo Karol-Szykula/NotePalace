@@ -29,7 +29,6 @@ fi
 
 hash="$(cat \
   "$dockerfile" \
-  "$repo_root/package.json" \
   "$repo_root/pnpm-lock.yaml" \
   "$repo_root/pnpm-workspace.yaml" \
   "$repo_root/.npmrc" | sha256sum | cut -c1-8)"
