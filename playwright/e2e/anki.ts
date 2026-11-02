@@ -9,7 +9,8 @@ const ankiConnectUrl = "http://127.0.0.1:8765";
 const ankiBinary = process.env["ANKI_BIN"] ?? "/opt/anki/anki";
 const ankiConnectDir = process.env["ANKI_CONNECT_DIR"] ?? "/opt/anki-connect";
 const ankiProfileTemplate =
-  process.env["ANKI_PROFILE_TEMPLATE"] ?? "/opt/anki-template/prefs21.db";
+  process.env["ANKI_PROFILE_TEMPLATE"] ??
+  path.join(process.cwd(), "docker/e2e/anki/prefs21.db");
 const apiTimeoutMs = 5_000;
 const apiVersion = 6;
 const pollMs = 250;
@@ -47,7 +48,13 @@ async function prepareProfile(): Promise<string> {
   const base = await mkdtemp(path.join(tmpdir(), "notepalace-anki-"));
   const addonPath = path.join(base, "addons21", ankiConnectAddonId);
   await mkdir(addonPath, { recursive: true });
-  await copyFile(ankiProfileTemplate, path.join(base, "prefs21.db"));
+  await copyFile(ankiProfileTemplate, path.join(base, "prefs21.db")).catch(
+    () => {
+      throw new Error(
+        `the Anki profile template is missing at ${ankiProfileTemplate}`,
+      );
+    },
+  );
   await cp(ankiConnectDir, addonPath, { recursive: true });
   return base;
 }
