@@ -1,19 +1,47 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { copyFile, cp, mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import {
+  access,
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import net from "node:net";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const ankiConnectAddonId = "2055492159";
-const ankiConnectUrl = "http://127.0.0.1:8765";
-const ankiBinary = process.env["ANKI_BIN"] ?? "/opt/anki/anki";
-const ankiConnectDir = process.env["ANKI_CONNECT_DIR"] ?? "/opt/anki-connect";
+const ankiConnectConfig = {
+  apiKey: null,
+  apiLogPath: null,
+  ignoreOriginList: [],
+  webBindAddress: "127.0.0.1",
+  webBindPort: 8765,
+  webCorsOriginList: ["http://localhost"],
+};
+const ankiConnectPort = 8765;
+const ankiConnectUrl = `http://127.0.0.1:${String(ankiConnectPort)}`;
 const ankiProfileTemplate =
   process.env["ANKI_PROFILE_TEMPLATE"] ??
   path.join(process.cwd(), "docker/e2e/anki/prefs21.db");
 const apiTimeoutMs = 5_000;
 const apiVersion = 6;
+const bundledAnkiBinary = "/opt/anki/anki";
+const bundledAnkiConnectDir = "/opt/anki-connect";
+const hostAnkiConnectDir = path.join(
+  homedir(),
+  ".local",
+  "share",
+  "Anki2",
+  "addons21",
+  ankiConnectAddonId,
+);
 const pollMs = 250;
+const portCheckTimeoutMs = 1_000;
+const requirements = "Obsidian 1.14.4, Anki 26.09.3 and AnkiConnect 23.10.29.0";
 const startTimeoutMs = 60_000;
 const stopTimeoutMs = 5_000;
 
@@ -29,8 +57,13 @@ interface SpawnedAnki {
 }
 
 export async function startAnki(): Promise<Anki> {
-  const base = await prepareProfile();
-  const { child, exited } = spawnAnki(base);
+  await assertPortFree();
+  const [binary, connectDir] = await Promise.all([
+    resolveAnkiBinary(),
+    resolveAnkiConnectDir(),
+  ]);
+  const base = await prepareProfile(connectDir);
+  const { child, exited } = spawnAnki(binary, base);
   try {
     await Promise.race([waitForApi(), exited]);
   } catch (error) {
@@ -44,23 +77,81 @@ export async function startAnki(): Promise<Anki> {
   };
 }
 
-async function prepareProfile(): Promise<string> {
-  const base = await mkdtemp(path.join(tmpdir(), "notepalace-anki-"));
-  const addonPath = path.join(base, "addons21", ankiConnectAddonId);
-  await mkdir(addonPath, { recursive: true });
-  await copyFile(ankiProfileTemplate, path.join(base, "prefs21.db")).catch(
-    () => {
-      throw new Error(
-        `the Anki profile template is missing at ${ankiProfileTemplate}`,
-      );
-    },
-  );
-  await cp(ankiConnectDir, addonPath, { recursive: true });
-  return base;
+async function resolveAnkiBinary(): Promise<string> {
+  const configured = process.env["ANKI_BIN"];
+  if (configured !== undefined && configured !== "") {
+    return configured;
+  }
+  return (await exists(bundledAnkiBinary)) ? bundledAnkiBinary : "anki";
 }
 
-function spawnAnki(base: string): SpawnedAnki {
-  const child = spawn(ankiBinary, ["-b", base], {
+async function resolveAnkiConnectDir(): Promise<string> {
+  const configured = process.env["ANKI_CONNECT_DIR"];
+  if (configured !== undefined && configured !== "") {
+    if (await exists(configured)) {
+      return configured;
+    }
+    throw new Error(
+      `ANKI_CONNECT_DIR points at ${configured}, which does not exist; the Anki suite needs ${requirements}`,
+    );
+  }
+  for (const candidate of [bundledAnkiConnectDir, hostAnkiConnectDir]) {
+    if (await exists(candidate)) {
+      return candidate;
+    }
+  }
+  throw new Error(
+    `no AnkiConnect add-on found; the Anki suite needs ${requirements}`,
+  );
+}
+
+async function assertPortFree(): Promise<void> {
+  const isBusy = await new Promise<boolean>((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port: ankiConnectPort });
+    const finish = (busy: boolean) => {
+      socket.destroy();
+      resolve(busy);
+    };
+    socket.setTimeout(portCheckTimeoutMs, () => finish(false));
+    socket.once("connect", () => finish(true));
+    socket.once("error", () => finish(false));
+  });
+  if (isBusy) {
+    throw new Error(
+      `another Anki already answers on ${ankiConnectUrl}; close it before running the suite`,
+    );
+  }
+}
+
+async function prepareProfile(connectDir: string): Promise<string> {
+  const base = await mkdtemp(path.join(tmpdir(), "notepalace-anki-"));
+  try {
+    const addonPath = path.join(base, "addons21", ankiConnectAddonId);
+    await mkdir(addonPath, { recursive: true });
+    await copyFile(ankiProfileTemplate, path.join(base, "prefs21.db")).catch(
+      () => {
+        throw new Error(
+          `the Anki profile template is missing at ${ankiProfileTemplate}`,
+        );
+      },
+    );
+    await cp(connectDir, addonPath, {
+      filter: (source) => path.basename(source) !== "config.json",
+      recursive: true,
+    });
+    await writeFile(
+      path.join(addonPath, "config.json"),
+      `${JSON.stringify(ankiConnectConfig, null, 2)}\n`,
+    );
+    return base;
+  } catch (error) {
+    await rm(base, { force: true, recursive: true });
+    throw error;
+  }
+}
+
+function spawnAnki(binary: string, base: string): SpawnedAnki {
+  const child = spawn(binary, ["-b", base], {
     env: {
       ...process.env,
       LANG: "C.UTF-8",
@@ -69,7 +160,13 @@ function spawnAnki(base: string): SpawnedAnki {
     stdio: "ignore",
   });
   const exited = new Promise<never>((_, reject) => {
-    child.once("error", reject);
+    child.once("error", (error) => {
+      reject(
+        new Error(
+          `could not start ${binary}: ${error.message}; the Anki suite needs ${requirements}`,
+        ),
+      );
+    });
     child.once("exit", (code, signal) => {
       reject(
         new Error(
@@ -139,4 +236,11 @@ function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
       resolve(true);
     });
   });
+}
+
+function exists(target: string): Promise<boolean> {
+  return access(target).then(
+    () => true,
+    () => false,
+  );
 }
