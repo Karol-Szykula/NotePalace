@@ -7,7 +7,7 @@ import { materializeSkin } from "./obsidian-skin.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const galleryDir = path.resolve(here, "..", "gallery");
 const repoRoot = path.resolve(here, "..", "..");
-const skinCacheDir = path.join(repoRoot, "playwright", ".cache");
+const skinCacheDir = path.join(repoRoot, "tests", ".cache");
 const port = Number(process.env.GALLERY_PORT ?? 4271);
 
 const obsidianAsarCandidates = [

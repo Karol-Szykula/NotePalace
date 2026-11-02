@@ -16,18 +16,17 @@ const vaultId = "e2e";
 const pluginId = "notepalace";
 const pluginFiles = ["main.js", "manifest.json", "styles.css"];
 const startNoteName = "Start.md";
-const formNote =
-  [
-    "```note-form",
-    "{",
-    '  "front": "What is 2 + 2?",',
-    '  "back": "4",',
-    '  "tags": "math",',
-    '  "id": 7',
-    "}",
-    "```",
-    "",
-  ].join("\n") + "\n";
+const formNote = `${[
+  "```note-form",
+  "{",
+  '  "front": "What is 2 + 2?",',
+  '  "back": "4",',
+  '  "tags": "math",',
+  '  "id": 7',
+  "}",
+  "```",
+  "",
+].join("\n")}\n`;
 
 const appearance = {
   baseFontSize: 16,

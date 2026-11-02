@@ -4,7 +4,7 @@ set -uo pipefail
 src="${SRC_DIR:-/src}"
 work="${WORK_DIR:-/work}"
 out="${OUT_DIR:-/out}"
-snapshots="playwright/specs/note-form.visual.spec.ts-snapshots"
+snapshots="tests/components/note-form.visual.spec.ts-snapshots"
 
 mkdir -p "$work" "$out" || exit 1
 if [ "$src" != "$work" ]; then

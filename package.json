@@ -15,7 +15,7 @@
     "test:visual:docker": "bash docker/visual/run.sh",
     "test:visual:docker:update": "UPDATE_SNAPSHOTS=1 bash docker/visual/run.sh",
     "test:visual:update": "pnpm run test:visual:docker:update",
-    "gallery": "node playwright/server/serve.mjs",
+    "gallery": "node tests/server/serve.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "knip": "knip",
