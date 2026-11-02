@@ -47,7 +47,7 @@ move.sh
 docs/test-vault/.obsidian/themes/
 
 # playwright
-playwright/.cache/
-playwright/gallery/build/
+tests/.cache/
+tests/gallery/build/
 playwright-report/
 test-results/

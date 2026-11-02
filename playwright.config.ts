@@ -13,8 +13,7 @@ export default defineConfig({
   projects: [
     {
       name: "components",
-      testDir: "./playwright",
-      testIgnore: "e2e/**",
+      testDir: "./tests/components",
       testMatch: "**/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
@@ -35,7 +34,7 @@ export default defineConfig({
   snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{ext}",
   reporter: [["list"], ["html", { open: "never" }]],
   webServer: {
-    command: `GALLERY_PORT=${galleryPort} node playwright/server/serve.mjs`,
+    command: `GALLERY_PORT=${galleryPort} node tests/server/serve.mjs`,
     reuseExistingServer: !process.env["CI"],
     stderr: "pipe",
     stdout: "pipe",

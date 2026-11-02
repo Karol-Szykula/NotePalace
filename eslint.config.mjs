@@ -36,8 +36,8 @@ export default [
       "dist/",
       "main.js",
       "docs/**",
-      "playwright/.cache/**",
-      "playwright/gallery/build/**",
+      "tests/.cache/**",
+      "tests/gallery/build/**",
       "playwright-report/**",
       "test-results/**",
     ],
@@ -114,7 +114,7 @@ export default [
     },
   },
   {
-    files: [...productionFiles, "tests/**/*"],
+    files: [...productionFiles, "tests/**/*.{ts,tsx}"],
     rules: {
       "@typescript-eslint/prefer-nullish-coalescing": "error",
       "@typescript-eslint/prefer-optional-chain": "error",
@@ -176,7 +176,14 @@ export default [
     },
   },
   {
-    files: ["playwright/**/*", "playwright.config.ts"],
+    files: [
+      "tests/components/**/*",
+      "tests/e2e/**/*",
+      "tests/gallery/**/*",
+      "tests/server/**/*",
+      "playwright.config.ts",
+      "playwright.e2e.config.ts",
+    ],
     languageOptions: {
       globals: {
         ...globals.browser,

@@ -16,9 +16,12 @@ unless it is a strictly technical question
 
 ## Tests
 
-- The `tests/` root holds only the suites' homes and the shared support:
-  `unit/` (mirroring `src/`), `integration/`, `helpers/`, `mocks/` and
-  `setup.ts`. Every unit suite lives under `tests/unit/`.
+- The `tests/` root holds every suite and the support they share:
+  `unit/` (jest, mirroring `src/`), `integration/` (jest), `components/`
+  (Playwright against the gallery) and `e2e/` (Playwright against Obsidian
+  and Anki), plus `helpers/`, `mocks/` and `setup.ts`. The gallery app and
+  the server that serves it sit in `gallery/` and `server/` under the same
+  root. Every unit suite lives under `tests/unit/`.
 - Never change a test that already exists without the developer's explicit
   approval. Tests written for a feature under construction may be edited
   while that feature is being built; once the feature is done, rewriting,

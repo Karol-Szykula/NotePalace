@@ -2,13 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "tests/**/*.{test,spec}.{ts,tsx}",
-    "playwright/gallery/main.tsx",
-    "playwright/**/*.spec.ts",
-    "playwright/**/*.story.tsx"
+    "tests/gallery/main.tsx",
+    "tests/**/*.story.tsx"
   ],
-  "project": [
-    "src/**/*.{ts,tsx}",
-    "tests/**/*.{ts,tsx}",
-    "playwright/**/*.{ts,tsx}"
-  ]
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"]
 }
