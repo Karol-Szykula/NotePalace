@@ -17,7 +17,7 @@ stages:
   artifacts:
     when: always
     paths:
-      - playwright-report/
+      - reports/
       - test-results/
     expire_in: 1 week
   rules:
@@ -35,7 +35,10 @@ e2e:
   variables:
     IMAGE_KIND: e2e
   script:
-    - bash docker/e2e/entrypoint.sh
+    - status=0
+    - bash docker/e2e/entrypoint.sh || status=$?
+    - sh docker/collect-report.sh e2e || status=$?
+    - exit $status
 
 visual:
   extends:
@@ -48,24 +51,24 @@ visual:
     IMAGE_KIND: visual
   script:
     - 'if [ "${UPDATE_SNAPSHOTS:-0}" != "0" ]; then echo "the visual job only compares; UPDATE_SNAPSHOTS is not allowed here" >&2; exit 1; fi'
-    - bash docker/visual/entrypoint.sh
+    - status=0
+    - bash docker/visual/entrypoint.sh || status=$?
+    - sh docker/collect-report.sh visual || status=$?
+    - exit $status
 
 pages:
-  extends: .image-check
   stage: pages
-  image:
-    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-e02b4a82
-    entrypoint: [""]
+  image: alpine:3.20
   needs:
-    - artifacts: true
-      job: e2e
-  variables:
-    IMAGE_KIND: e2e
+    - job: e2e
+      artifacts: true
+      optional: true
+    - job: visual
+      artifacts: true
+      optional: true
   when: always
   script:
-    - if [ ! -d playwright-report ]; then echo "no report to publish"; exit 0; fi
-    - mkdir -p public
-    - cp --recursive playwright-report/. public/
+    - sh docker/pages/publish.sh
   pages: true
   environment:
     name: pages
