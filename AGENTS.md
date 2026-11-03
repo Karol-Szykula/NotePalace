@@ -22,6 +22,11 @@ unless it is a strictly technical question
   and Anki), plus `helpers/`, `mocks/` and `setup.ts`. The gallery app and
   the server that serves it sit in `gallery/` and `server/` under the same
   root. Every unit suite lives under `tests/unit/`.
+- Browser suites speak in page objects: `tests/e2e/model/<app>/<Surface>.po.ts`
+  returns a locator or the next object and never asserts, while the spec
+  asserts through the source the claim is about - AnkiConnect for Anki state,
+  the vault fixture for files, the page object for what is on screen. Fixtures
+  own the application lifecycle.
 - Never change a test that already exists without the developer's explicit
   approval. Tests written for a feature under construction may be edited
   while that feature is being built; once the feature is done, rewriting,
