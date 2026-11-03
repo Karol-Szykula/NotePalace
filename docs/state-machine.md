@@ -6,25 +6,27 @@
 ## 1. State Machine Topology
 
 **Location:** `src/services/notes/lifecycle-machine.ts`  
-**11 states, 12 events, ~28 transitions**
+**11 states, 12 events, 18 transitions between states**
 
 This is the **single source of truth** for legal state transitions. The xstate machine, Mermaid diagram, and runtime validation all derive from this table.
 
+The diagram draws one more arrow entering the first state: the entry from the start marker, which is not a transition between states.
+
 ```mermaid
 stateDiagram-v2
-  direction TB
+  direction LR
   [*] --> ankiOnly_neverImported
-  ankiOnly_neverImported["ankiOnly.neverImported"]
-  ankiOnly_fileDeleted["ankiOnly.fileDeleted"]
-  synced_clean["synced.clean"]
-  synced_ankiNewer["synced.ankiNewer"]
-  synced_vaultNewer["synced.vaultNewer"]
-  synced_diverged["synced.diverged"]
-  linked_unenrolled["linked.unenrolled"]
-  vaultOnly_unexported["vaultOnly.unexported"]
-  vaultOnly_unenrolled["vaultOnly.unenrolled"]
-  vaultOnly_ankiDeleted["vaultOnly.ankiDeleted"]
-  orphaned["orphaned"]
+  state "ankiOnly.neverImported" as ankiOnly_neverImported
+  state "ankiOnly.fileDeleted" as ankiOnly_fileDeleted
+  state "synced.clean" as synced_clean
+  state "synced.ankiNewer" as synced_ankiNewer
+  state "synced.vaultNewer" as synced_vaultNewer
+  state "synced.diverged" as synced_diverged
+  state "linked.unenrolled" as linked_unenrolled
+  state "vaultOnly.unexported" as vaultOnly_unexported
+  state "vaultOnly.unenrolled" as vaultOnly_unenrolled
+  state "vaultOnly.ankiDeleted" as vaultOnly_ankiDeleted
+  state "orphaned" as orphaned
   ankiOnly_neverImported --> synced_clean: IMPORT
   ankiOnly_neverImported --> ankiOnly_neverImported: SKIP
   ankiOnly_fileDeleted --> synced_ankiNewer: RESURRECT
@@ -44,6 +46,8 @@ stateDiagram-v2
   vaultOnly_ankiDeleted --> synced_clean: EXPORT
   orphaned --> orphaned: PURGE
 ```
+
+Rendered: [`diagrams/state-machine-topology.svg`](diagrams/state-machine-topology.svg).
 
 ## 2. Decision Table
 
@@ -80,6 +84,8 @@ flowchart LR
   status10["orphaned"]
   command --> status10 -->|"—"| outcome10["missing"]
 ```
+
+Rendered: [`diagrams/decision-table.svg`](diagrams/decision-table.svg).
 
 | State | Action | Outcome | Component | Why |
 |-------|--------|---------|-----------|-----|

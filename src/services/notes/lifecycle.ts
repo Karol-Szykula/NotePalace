@@ -1,5 +1,6 @@
 export * from "./lifecycle-classify";
 export {
+  lifecycleTransitions,
   noteLifecycleMachine,
   snapshotForStatus,
   statusOfSnapshot,

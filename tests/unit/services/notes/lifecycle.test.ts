@@ -360,7 +360,7 @@ describe("noteLifecycleMermaid", () => {
     noteLifecycleMermaid();
 
     // then - check that the markdown contains a mermaid stateDiagram for the state machine
-    expect(doc).toContain("```mermaid\nstateDiagram-v2\n  direction TB");
+    expect(doc).toContain("```mermaid\nstateDiagram-v2\n  direction LR");
   });
 });
 
