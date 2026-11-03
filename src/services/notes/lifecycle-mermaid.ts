@@ -5,11 +5,11 @@ export function noteLifecycleMermaid(): string {
   const idOf = (status: string): string => status.replace(".", "_");
   const lines = [
     "stateDiagram-v2",
-    "  direction TB",
+    "  direction LR",
     "  [*] --> ankiOnly_neverImported",
   ];
   for (const status of NOTE_LIFECYCLE_STATUSES) {
-    lines.push(`  ${idOf(status)}["${status}"]`);
+    lines.push(`  state "${status}" as ${idOf(status)}`);
   }
   for (const status of NOTE_LIFECYCLE_STATUSES) {
     for (const [event, target] of Object.entries(

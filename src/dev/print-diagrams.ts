@@ -12,6 +12,7 @@ const diagramDirectory = "docs/diagrams";
 const cacheDirectory = join("node_modules", ".cache", "note-palace-diagrams");
 const cacheBase = join(cacheDirectory, "state-machine.svg");
 const mmdcBinary = join("node_modules", ".bin", "mmdc");
+const mermaidConfig = join("src", "dev", "mermaid-diagrams.json");
 
 const expectedDiagrams: Diagram[] = [
   { heading: "State Machine Topology", output: "state-machine-topology.svg" },
@@ -65,7 +66,7 @@ function renderToCache(): void {
   mkdirSync(cacheDirectory, { recursive: true });
   const render = spawnSync(
     mmdcBinary,
-    ["-i", sourceDocument, "-o", cacheBase],
+    ["-i", sourceDocument, "-o", cacheBase, "-c", mermaidConfig],
     {
       stdio: "inherit",
     },

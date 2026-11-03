@@ -1,9 +1,21 @@
 import { writeFileSync } from "fs";
-import { noteLifecycleMermaid } from "src/services/notes/lifecycle";
+import {
+  lifecycleTransitions,
+  NOTE_LIFECYCLE_EVENTS,
+  NOTE_LIFECYCLE_STATUSES,
+  noteLifecycleMermaid,
+} from "src/services/notes/lifecycle";
 import {
   syncDecisionTableMarkdown,
   syncDecisionTableMermaid,
 } from "src/services/notes/decision-table";
+
+const stateCount = NOTE_LIFECYCLE_STATUSES.length;
+const eventCount = NOTE_LIFECYCLE_EVENTS.length;
+const transitionCount = Object.values(lifecycleTransitions).reduce(
+  (total, events) => total + Object.keys(events).length,
+  0,
+);
 
 const doc = `# Note Lifecycle State Machine & Decision Tables
 
@@ -13,18 +25,22 @@ const doc = `# Note Lifecycle State Machine & Decision Tables
 ## 1. State Machine Topology
 
 **Location:** \`src/services/notes/lifecycle-machine.ts\`  
-**11 states, 12 events, ~28 transitions**
+**${stateCount} states, ${eventCount} events, ${transitionCount} transitions between states**
 
 This is the **single source of truth** for legal state transitions. The xstate machine, Mermaid diagram, and runtime validation all derive from this table.
 
+The diagram draws one more arrow entering the first state: the entry from the start marker, which is not a transition between states.
+
 \`\`\`mermaid
-${noteLifecycleMermaid().replace(/\(/g, "<br/>").replace(/\)/g, "")}
+${noteLifecycleMermaid()}
 \`\`\`
+
+Rendered: [\`diagrams/state-machine-topology.svg\`](diagrams/state-machine-topology.svg).
 
 ## 2. Decision Table
 
 **Location:** \`src/services/notes/decision-table.ts\`  
-**11 states, one action each**
+**${stateCount} states, one action each**
 
 One table, one row per state: which event the sync emits, what kind of outcome
 that is, which component carries it, and why. A state whose \`kind\` is
@@ -33,6 +49,8 @@ that is, which component carries it, and why. A state whose \`kind\` is
 \`\`\`mermaid
 ${syncDecisionTableMermaid()}
 \`\`\`
+
+Rendered: [\`diagrams/decision-table.svg\`](diagrams/decision-table.svg).
 
 ${syncDecisionTableMarkdown()}
 

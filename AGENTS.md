@@ -41,9 +41,10 @@ unless it is a strictly technical question
 - Before asking about a test, say what it checks today and what it would check
   after the edit: name the behaviour of the code, or of the product when what
   the user sees is what the test pins, that the test guards now; then the
-  behaviour the proposed edit would guard; then the edit itself. A request
-  without that pair cannot be answered, because the answer is a decision about
-  behaviour, not about wording.
+  behaviour the proposed edit would guard; then the edit itself, as a diff of
+  the lines that stand today and the lines that would replace them, never a
+  description of them. A request without that pair cannot be answered, because
+  the answer is a decision about behaviour, not about wording.
 - Structure every test as `// given`, `// when`, `// then` sections.
 - Name all input data in `given` (`const fields = [...]`, `const file = ...`).
   Never pass literals directly into the exercised call in `when`.
