@@ -59,6 +59,7 @@ flowchart LR
   services_anki --> conf
   services_anki --> entities
   services_anki --> services
+  services_anki --> services_notes
   services_commands --> conf
   services_commands --> entities
   services_commands --> i18n
@@ -74,7 +75,7 @@ flowchart LR
   services_notes --> services_anki
   services_notes --> utils_ts
   services_vault --> conf
-  services_vault --> i18n
+  services_vault --> entities
   services_vault --> services
   services_vault --> services_anki
   services_vault --> services_notes
