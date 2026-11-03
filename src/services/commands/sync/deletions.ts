@@ -145,17 +145,6 @@ async function planDeletion(
   return { noteId, path: await planVaultRemoval(scope, record, noteId) };
 }
 
-export async function planNoteDeletion(
-  scope: SyncScope,
-  noteId: number,
-): Promise<PlannedDeletion | null> {
-  const record = scope.settings.noteLifecycle[noteId];
-  if (record === undefined || isNoteSkipped(scope, noteId)) {
-    return null;
-  }
-  return await planDeletion(scope, record, noteId);
-}
-
 export async function planAnkiDeletions(
   scope: SyncScope,
   liveIds: Set<number>,

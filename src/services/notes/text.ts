@@ -68,51 +68,6 @@ export function mappedFieldValue(
   return restoreImageTokens(markdown, neutralized.images);
 }
 
-const whitespaceRunPattern = /\s+/g;
-
-export function normalizeNoteText(input: string): string {
-  return stripMarkdown(stripHtml(input))
-    .replace(whitespaceRunPattern, " ")
-    .trim();
-}
-
-const blockTagPattern =
-  /<\/?(p|div|li|ul|ol|br|h[1-6]|tr|table|blockquote)[^>]*>/gi;
-const htmlTagPattern = /<[^>\n]{0,500}>/g;
-const nonBreakingSpacePattern = /&nbsp;/g;
-const greaterThanEntityPattern = /&gt;/g;
-const lessThanEntityPattern = /&lt;/g;
-const ampersandEntityPattern = /&amp;/g;
-const quoteEntityPattern = /&quot;/g;
-
-function stripHtml(input: string): string {
-  return input
-    .replace(blockTagPattern, " ")
-    .replace(htmlTagPattern, "")
-    .replace(nonBreakingSpacePattern, " ")
-    .replace(greaterThanEntityPattern, ">")
-    .replace(lessThanEntityPattern, "<")
-    .replace(ampersandEntityPattern, "&")
-    .replace(quoteEntityPattern, '"');
-}
-
-const boldAsteriskPattern = /\*\*(.*?)\*\*/g;
-const boldUnderscorePattern = /__(.*?)__/g;
-const blockMarkerPattern = /^[ \t]*(?:[-*]|>[ \t]*|\d+\.)[ \t]+/gm;
-const emphasisMarkerPattern = /([*_`#])/g;
-const markdownImagePattern = /!\[([^\]\n]{0,500})\]\(([^)\n]{0,2000})\)/g;
-const markdownLinkPattern = /\[([^\]\n]{0,500})\]\(([^)\n]{0,2000})\)/g;
-
-function stripMarkdown(input: string): string {
-  return input
-    .replace(boldAsteriskPattern, "$1")
-    .replace(boldUnderscorePattern, "$1")
-    .replace(blockMarkerPattern, "")
-    .replace(emphasisMarkerPattern, "")
-    .replace(markdownImagePattern, "$1")
-    .replace(markdownLinkPattern, "$1");
-}
-
 const htmlCommentPattern = /<!--[\s\S]*?-->/g;
 const htmlBreakPattern = /<br\s*\/?>/gi;
 const blockWrapperPattern = /<\/?(div|p)[^>]*>/gi;

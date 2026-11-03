@@ -212,17 +212,6 @@ export async function planDeck(params: PlanDeckParams): Promise<DeckPlan> {
   return deckPlanFor(scan);
 }
 
-export async function planNote(
-  scope: SyncScope,
-  deckName: string,
-  note: AnkiNoteInfo,
-): Promise<DeckPlan> {
-  const scan = createDeckScan(scope, deckName);
-  await scanTrackedNote(scan, note, scope.scan.tracked);
-  finishScan(scan);
-  return deckPlanFor(scan);
-}
-
 function baselinesFor(pushes: readonly PushedNote[]): PushedBaseline[] {
   return pushes.map((pushed) => ({
     deck: pushed.note.deckName,

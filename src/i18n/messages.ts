@@ -40,16 +40,6 @@ const en = {
   notice: {
     ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
     syncFailed: "Sync failed: {error}",
-    syncNoteNotLinked:
-      "Sync current note: this block has no tracked Anki note. Run a sync first.",
-    syncNoteUnavailable:
-      "Sync current note: open a note with a note-form block first.",
-    syncNoteUntracked:
-      "Sync current note: its deck is not tracked. Import or sync the deck first.",
-    syncNoteDuplicated:
-      "This note id is duplicated in: {paths}. Nothing was changed.",
-    syncNoteInvalid:
-      "This file holds more than one note-form block ({paths}). A file can hold only one note, so nothing was changed.",
     singleNotePerFile:
       "This file already holds a note-form block. A file can hold only one note.",
     permissionGranted: "Anki Connect permission granted",
@@ -371,7 +361,6 @@ const en = {
     exportDeck: "Export deck to Anki",
     importNote: "Import current note from Anki",
     exportNote: "Export current note to Anki",
-    syncNote: "Sync current note with Anki",
     insertNoteForm: "Insert note form",
     newNoteFile: "New note file",
     newClozeNoteFile: "New cloze note file",

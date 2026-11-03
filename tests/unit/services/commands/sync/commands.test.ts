@@ -1,8 +1,7 @@
 /**
  * @jest-environment jsdom
  *
- * The sync command surface exposes one global action and one current-note
- * action, the latter available only while editing Markdown.
+ * The sync command surface exposes one global action.
  */
 import "obsidian-test-mocks/jest-setup";
 import type { App, Command } from "obsidian";
@@ -30,13 +29,10 @@ function fakeHost() {
   };
 }
 
-test("given a plugin host when sync commands register then exposes the global and current-note ids", () => {
+test("given a plugin host when sync commands register then exposes the sync command", () => {
   // given
   const { host, commands } = fakeHost();
-  const expectedCommands = [
-    ["sync-with-anki", t("commandNames.sync")],
-    ["sync-note-with-anki", t("commandNames.syncNote")],
-  ];
+  const expectedCommands = [["sync-with-anki", t("commandNames.sync")]];
 
   // when
   registerSyncCommands(host);
@@ -45,22 +41,4 @@ test("given a plugin host when sync commands register then exposes the global an
   expect(commands.map((command) => [command.id, command.name])).toEqual(
     expectedCommands,
   );
-});
-
-test("given no active Markdown file when a current-note command checks availability then it is hidden", () => {
-  // given
-  const { host, commands } = fakeHost();
-  registerSyncCommands(host);
-  const command = commands.find(
-    (candidate) => candidate.id === "sync-note-with-anki",
-  );
-  if (command?.checkCallback === undefined) {
-    throw new Error("sync-note command has no checkCallback");
-  }
-
-  // when
-  const isAvailable = command.checkCallback(true);
-
-  // then
-  expect(isAvailable).toBe(false);
 });
