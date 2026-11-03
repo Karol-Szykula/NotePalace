@@ -122,16 +122,6 @@ export function isNoteIdDuplicated(
   return (index?.get(noteId)?.occurrences ?? 0) > 1;
 }
 
-export function duplicateNoteForId(
-  index: VaultNoteIndex,
-  noteId: number,
-): DuplicateNoteId | undefined {
-  const entry = index.get(noteId);
-  return entry !== undefined && entry.occurrences > 1
-    ? { noteId, ...entry }
-    : undefined;
-}
-
 const noteIdPattern =
   /(?:^|[,{\n])[ \t]*(?:['"]id['"]|id)[ \t]*:[ \t]*['"]?(\d+)['"]?/gm;
 
