@@ -4,27 +4,23 @@
  * status bar, where Obsidian's word count and `startAnkiStatusPolling` write on
  * their own schedule.
  */
-import { expect } from "@playwright/test";
-import { test } from "./fixtures";
-import { formNoteTitle } from "./vault";
+import { expect, test } from "./fixtures";
+import { formNoteTitle } from "./fixtures/vault";
 
 test("given a vault with a note-form block when the user opens the note then the form is rendered", async ({
   obsidian,
 }) => {
-  const { page, step } = obsidian;
+  const { app, step } = obsidian;
 
   await step("click the note in the file explorer", () =>
-    page.locator(".nav-file-title", { hasText: formNoteTitle }).click(),
+    app.openNote(formNoteTitle),
   );
   await step("the note opens in reading mode", async () => {
-    await expect(
-      page.locator(".workspace-tab-header.mod-active"),
-    ).toContainText(formNoteTitle);
-    await expect(page.locator(".markdown-preview-view")).toBeVisible();
+    await expect(app.activeTab).toContainText(formNoteTitle);
+    await expect(app.readingView).toBeVisible();
   });
   await step("the form shows the note fields", async () => {
-    const form = page.locator(".note-form").filter({ visible: true });
-    await expect(form.getByText("What is 2 + 2?")).toBeVisible();
-    await expect(form.getByText("math")).toBeVisible();
+    await expect(app.noteForm.shows("What is 2 + 2?")).toBeVisible();
+    await expect(app.noteForm.shows("math")).toBeVisible();
   });
 });

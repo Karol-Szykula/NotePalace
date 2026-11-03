@@ -5,6 +5,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -12,23 +13,12 @@ import net from "node:net";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { AnkiConnect } from "../model/anki/AnkiConnect.po";
 
 const ankiConnectAddonId = "2055492159";
-const ankiConnectConfig = {
-  apiKey: null,
-  apiLogPath: null,
-  ignoreOriginList: [],
-  webBindAddress: "127.0.0.1",
-  webBindPort: 8765,
-  webCorsOriginList: ["http://localhost"],
-};
-const ankiConnectPort = 8765;
-const ankiConnectUrl = `http://127.0.0.1:${String(ankiConnectPort)}`;
 const ankiProfileTemplate =
   process.env["ANKI_PROFILE_TEMPLATE"] ??
   path.join(process.cwd(), "docker/e2e/anki/prefs21.db");
-const apiTimeoutMs = 5_000;
-const apiVersion = 6;
 const bundledAnkiBinary = "/opt/anki/anki";
 const bundledAnkiConnectDir = "/opt/anki-connect";
 const hostAnkiConnectDir = path.join(
@@ -40,15 +30,14 @@ const hostAnkiConnectDir = path.join(
   ankiConnectAddonId,
 );
 const pollMs = 250;
-const portCheckTimeoutMs = 1_000;
 const requirements = "Obsidian 1.14.4, Anki 26.09.3 and AnkiConnect 23.10.29.0";
+const startAttempts = 3;
 const startTimeoutMs = 60_000;
 const stopTimeoutMs = 5_000;
 
-export interface Anki {
-  readonly deckNames: () => Promise<string[]>;
+export interface RunningAnki {
   readonly stop: () => Promise<void>;
-  readonly version: () => Promise<number>;
+  readonly url: string;
 }
 
 interface SpawnedAnki {
@@ -56,25 +45,60 @@ interface SpawnedAnki {
   readonly exited: Promise<never>;
 }
 
-export async function startAnki(): Promise<Anki> {
-  await assertPortFree();
+export async function startAnki(): Promise<RunningAnki> {
   const [binary, connectDir] = await Promise.all([
     resolveAnkiBinary(),
     resolveAnkiConnectDir(),
   ]);
-  const base = await prepareProfile(connectDir);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await startWithFreePort(binary, connectDir);
+    } catch (error) {
+      const isLastAttempt = attempt >= startAttempts;
+      if (!(error instanceof AnkiNotReadyError) || isLastAttempt) {
+        throw error;
+      }
+    }
+  }
+}
+
+class AnkiNotReadyError extends Error {}
+
+async function startWithFreePort(
+  binary: string,
+  connectDir: string,
+): Promise<RunningAnki> {
+  const port = await freePort();
+  const base = await prepareProfile(connectDir, port);
+  const url = `http://127.0.0.1:${String(port)}`;
   const { child, exited } = spawnAnki(binary, base);
   try {
-    await Promise.race([waitForApi(), exited]);
+    await Promise.race([waitForApi(url), exited]);
   } catch (error) {
-    await stopAnki(child, base);
+    await stopAnki(child, base, url);
     throw error;
   }
   return {
-    deckNames: () => invoke<string[]>("deckNames"),
-    stop: () => stopAnki(child, base),
-    version: () => invoke<number>("version"),
+    stop: () => stopAnki(child, base, url),
+    url,
   };
+}
+
+async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close(() => {
+        if (typeof address === "object" && address !== null) {
+          resolve(address.port);
+          return;
+        }
+        reject(new Error("AnkiConnect could not reserve a port"));
+      });
+    });
+  });
 }
 
 async function resolveAnkiBinary(): Promise<string> {
@@ -105,25 +129,17 @@ async function resolveAnkiConnectDir(): Promise<string> {
   );
 }
 
-async function assertPortFree(): Promise<void> {
-  const isBusy = await new Promise<boolean>((resolve) => {
-    const socket = net.connect({ host: "127.0.0.1", port: ankiConnectPort });
-    const finish = (busy: boolean) => {
-      socket.destroy();
-      resolve(busy);
-    };
-    socket.setTimeout(portCheckTimeoutMs, () => finish(false));
-    socket.once("connect", () => finish(true));
-    socket.once("error", () => finish(false));
-  });
-  if (isBusy) {
-    throw new Error(
-      `another Anki already answers on ${ankiConnectUrl}; close it before running the suite`,
-    );
-  }
+function exists(target: string): Promise<boolean> {
+  return access(target).then(
+    () => true,
+    () => false,
+  );
 }
 
-async function prepareProfile(connectDir: string): Promise<string> {
+async function prepareProfile(
+  connectDir: string,
+  port: number,
+): Promise<string> {
   const base = await mkdtemp(path.join(tmpdir(), "notepalace-anki-"));
   try {
     const addonPath = path.join(base, "addons21", ankiConnectAddonId);
@@ -136,18 +152,69 @@ async function prepareProfile(connectDir: string): Promise<string> {
       },
     );
     await cp(connectDir, addonPath, {
-      filter: (source) => path.basename(source) !== "config.json",
       recursive: true,
     });
-    await writeFile(
-      path.join(addonPath, "config.json"),
-      `${JSON.stringify(ankiConnectConfig, null, 2)}\n`,
-    );
+    await writeAddonSettings(addonPath, port);
     return base;
   } catch (error) {
     await rm(base, { force: true, recursive: true });
     throw error;
   }
+}
+
+async function writeAddonSettings(
+  addonPath: string,
+  port: number,
+): Promise<void> {
+  const metaPath = path.join(addonPath, "meta.json");
+  const meta = await readJson(metaPath);
+  await writeFile(
+    metaPath,
+    `${JSON.stringify(
+      {
+        ...meta,
+        config: {
+          apiKey: null,
+          apiLogPath: null,
+          ignoreOriginList: [],
+          webBindAddress: "127.0.0.1",
+          webBindPort: port,
+          webCorsOriginList: ["http://localhost"],
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
+
+async function readJson(target: string): Promise<Record<string, unknown>> {
+  const contents = await readFile(target, "utf8").catch((error: unknown) => {
+    if (!isMissingFile(error)) {
+      throw error;
+    }
+    return null;
+  });
+  if (contents === null) {
+    return {};
+  }
+  try {
+    return JSON.parse(contents) as Record<string, unknown>;
+  } catch (error) {
+    if (error instanceof Error) {
+      error.message = `could not parse ${target}: ${error.message}`;
+    }
+    throw error;
+  }
+}
+
+function isMissingFile(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
 }
 
 function spawnAnki(binary: string, base: string): SpawnedAnki {
@@ -179,10 +246,11 @@ function spawnAnki(binary: string, base: string): SpawnedAnki {
   return { child, exited };
 }
 
-async function waitForApi(): Promise<void> {
+async function waitForApi(url: string): Promise<void> {
+  const client = new AnkiConnect(url);
   const deadline = Date.now() + startTimeoutMs;
   while (Date.now() < deadline) {
-    const isUp = await invoke<number>("version").then(
+    const isUp = await client.version().then(
       () => true,
       () => false,
     );
@@ -191,30 +259,15 @@ async function waitForApi(): Promise<void> {
     }
     await sleep(pollMs);
   }
-  throw new Error(`AnkiConnect did not answer on ${ankiConnectUrl}`);
+  throw new AnkiNotReadyError(`AnkiConnect did not answer on ${url}`);
 }
 
-async function invoke<T>(
-  action: string,
-  params: Record<string, unknown> = {},
-): Promise<T> {
-  const response = await fetch(ankiConnectUrl, {
-    body: JSON.stringify({ action, params, version: apiVersion }),
-    method: "POST",
-    signal: AbortSignal.timeout(apiTimeoutMs),
-  });
-  const payload = (await response.json()) as {
-    readonly error: string | null;
-    readonly result: T;
-  };
-  if (payload.error !== null) {
-    throw new Error(payload.error);
-  }
-  return payload.result;
-}
-
-async function stopAnki(child: ChildProcess, base: string): Promise<void> {
-  await invoke("guiExitAnki").catch(() => undefined);
+async function stopAnki(
+  child: ChildProcess,
+  base: string,
+  url: string,
+): Promise<void> {
+  await new AnkiConnect(url).exitApplication().catch(() => undefined);
   if (!(await waitForExit(child, stopTimeoutMs))) {
     child.kill("SIGTERM");
   }
@@ -236,11 +289,4 @@ function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
       resolve(true);
     });
   });
-}
-
-function exists(target: string): Promise<boolean> {
-  return access(target).then(
-    () => true,
-    () => false,
-  );
 }

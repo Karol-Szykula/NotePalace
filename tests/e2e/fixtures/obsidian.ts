@@ -1,17 +1,14 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   chromium,
-  test as base,
   type Browser,
   type CDPSession,
   type Page,
-  type TestInfo,
 } from "@playwright/test";
-import { startAnki, type Anki } from "./anki";
-import { prepareVault, removeVault, type E2eVault } from "./vault";
+import type { E2eVault } from "./vault";
 
 const cdpPollMs = 250;
 const cdpTimeoutMs = 60_000;
@@ -21,7 +18,13 @@ const trustTimeoutMs = 15_000;
 const viewportWidth = 640;
 const viewportHeight = 700;
 const statusBarHeight = 40;
-const screenshotHeight = viewportHeight - statusBarHeight;
+export const screenshotClip = {
+  height: viewportHeight - statusBarHeight,
+  scale: 1,
+  width: viewportWidth,
+  x: 0,
+  y: 0,
+};
 const defaultBinary = "/usr/bin/obsidian";
 
 const launchFlags = [
@@ -42,57 +45,14 @@ const launchFlags = [
   "--run-all-compositor-stages-before-draw",
 ];
 
-export interface Obsidian {
-  readonly page: Page;
-  step<T>(name: string, run: () => Promise<T>): Promise<T>;
-}
-
-export const test = base.extend<{ anki: Anki; obsidian: Obsidian }>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
-  anki: async ({}, use) => {
-    const anki = await startAnki();
-    try {
-      await use(anki);
-    } finally {
-      await anki.stop();
-    }
-  },
-  // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
-  obsidian: async ({}, use, testInfo) => {
-    const vault = await prepareVault(process.cwd());
-    let running: RunningObsidian | null = null;
-    try {
-      running = await startObsidian(vault);
-      const started = running;
-      let stepIndex = 0;
-      await use({
-        page: started.page,
-        step: (name, run) => {
-          stepIndex += 1;
-          return captureStep({
-            index: stepIndex,
-            name,
-            run,
-            session: started.session,
-            testInfo,
-          });
-        },
-      });
-    } finally {
-      await stopObsidian(running);
-      await removeVault(vault);
-    }
-  },
-});
-
-interface RunningObsidian {
+export interface RunningObsidian {
   readonly browser: Browser;
   readonly child: ChildProcess;
   readonly page: Page;
   readonly session: CDPSession;
 }
 
-async function startObsidian(vault: E2eVault): Promise<RunningObsidian> {
+export async function startObsidian(vault: E2eVault): Promise<RunningObsidian> {
   const child = spawn(
     process.env["OBSIDIAN_BIN"] ?? defaultBinary,
     [
@@ -136,96 +96,14 @@ async function startObsidian(vault: E2eVault): Promise<RunningObsidian> {
   }
 }
 
-async function stopObsidian(running: RunningObsidian | null): Promise<void> {
+export async function stopObsidian(
+  running: RunningObsidian | null,
+): Promise<void> {
   if (running === null) {
     return;
   }
   await running.browser.close().catch(() => undefined);
   await stop(running.child);
-}
-
-interface StepInput<T> {
-  readonly index: number;
-  readonly name: string;
-  readonly run: () => Promise<T>;
-  readonly session: CDPSession;
-  readonly testInfo: TestInfo;
-}
-
-async function captureStep<T>(input: StepInput<T>): Promise<T> {
-  const label = `${String(input.index).padStart(2, "0")} ${input.name}`;
-  return base.step(input.name, async () => {
-    await attachScreenshot(input.session, input.testInfo, `${label} (before)`);
-    try {
-      return await input.run();
-    } finally {
-      await attachScreenshot(input.session, input.testInfo, `${label} (after)`);
-    }
-  });
-}
-
-async function attachScreenshot(
-  session: CDPSession,
-  testInfo: TestInfo,
-  name: string,
-): Promise<void> {
-  const shot = await session
-    .send("Page.captureScreenshot", {
-      captureBeyondViewport: false,
-      clip: {
-        height: screenshotHeight,
-        scale: 1,
-        width: viewportWidth,
-        x: 0,
-        y: 0,
-      },
-      format: "png",
-    })
-    .then(
-      (value) => ({ data: value.data }),
-      (error: unknown) => ({ error }),
-    );
-  if ("error" in shot) {
-    await testInfo
-      .attach(`${name} (capture failed)`, {
-        body: String(shot.error),
-        contentType: "text/plain",
-      })
-      .catch(() => undefined);
-    return;
-  }
-  const body = Buffer.from(shot.data, "base64");
-  await testInfo
-    .attach(name, {
-      body,
-      contentType: "image/png",
-    })
-    .catch(() => undefined);
-  await writeStepPng(testInfo, name, body);
-}
-
-async function writeStepPng(
-  testInfo: TestInfo,
-  name: string,
-  body: Buffer,
-): Promise<void> {
-  try {
-    await writeFile(testInfo.outputPath(`${slugOf(name)}.png`), body);
-  } catch (error) {
-    await testInfo
-      .attach(`${name} (file not written)`, {
-        body: String(error),
-        contentType: "text/plain",
-      })
-      .catch(() => undefined);
-  }
-}
-
-function slugOf(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 async function screenshotSession(
