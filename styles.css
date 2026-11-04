@@ -7,7 +7,8 @@
   --notepalace-sync-dialog-min-height:    31.25rem;
   --notepalace-sync-dialog-max-height:    90vh;
   --notepalace-sync-dialog-header-padding: 0.75rem 1rem;
-  --notepalace-sync-dialog-divider:        0.0625rem solid var(--background-modifier-border);
+  --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
+  --notepalace-sync-dialog-footer-gap:     0.5rem;
   --notepalace-note-transfer-wizard-modal__list-divider: 0.0625rem solid var(--background-modifier-border);
   --notepalace-note-transfer-wizard-modal__list-stripe-background: rgba(127, 127, 127, 0.08);
   --notepalace-note-transfer-wizard-modal__list-header-font-size: 0.85em;
@@ -68,6 +69,10 @@
   text-overflow: ellipsis;
   white-space:   nowrap;
   text-align:    center;
+}
+
+body {
+  --notepalace-sync-dialog-divider: 0.0625rem solid var(--background-modifier-border);
 }
 
 .notepalace-switch {
@@ -199,6 +204,14 @@
 
 .notepalace-sync-dialog__title {
   margin: 0;
+}
+
+.notepalace-sync-dialog__footer {
+  display:         flex;
+  gap:             var(--notepalace-sync-dialog-footer-gap);
+  justify-content: space-between;
+  padding:         var(--notepalace-sync-dialog-footer-padding);
+  border-top:      var(--notepalace-sync-dialog-divider);
 }
 
 .notepalace-sync-dialog__body {

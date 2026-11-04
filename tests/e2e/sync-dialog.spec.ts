@@ -41,3 +41,35 @@ test("given the plugin loaded when the user clicks the sync ribbon icon then the
     await expect(await app.syncDialog.title()).toHaveText(dialogTitle);
   });
 });
+
+test("given the dialog is open when the user clicks Close then the window is gone", async ({
+  obsidian,
+}) => {
+  // given
+  const { app, step } = obsidian;
+  await step("open the dialog", () => app.runCommand(syncCommandId));
+  const dialog = await app.syncDialog.root();
+  await expect(dialog).toBeVisible();
+
+  // when
+  await step("close it", () => app.syncDialog.close());
+
+  // then
+  await expect(dialog).toHaveCount(0);
+});
+
+test("given the dialog is open when the user presses Escape then the window is gone", async ({
+  obsidian,
+}) => {
+  // given
+  const { app, step } = obsidian;
+  await step("open the dialog", () => app.runCommand(syncCommandId));
+  const dialog = await app.syncDialog.root();
+  await expect(dialog).toBeVisible();
+
+  // when
+  await step("press Escape", () => dialog.press("Escape"));
+
+  // then
+  await expect(dialog).toHaveCount(0);
+});

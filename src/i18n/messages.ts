@@ -274,6 +274,7 @@ const en = {
     anki: "Anki",
   },
   syncDialog: {
+    close: "Close",
     title: "Sync with Anki",
   },
   sync: {

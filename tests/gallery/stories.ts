@@ -11,6 +11,7 @@ import {
   ReadWithImage as ClozeReadWithImage,
 } from "./stories/note-form/ClozeNoteForm.story";
 import { Shell as SyncDialogShell } from "./stories/sync-dialog/SyncDialog.story";
+import { Plain as SyncDialogFooterPlain } from "./stories/sync-dialog/SyncDialogFooter.story";
 
 export const stories: Record<string, ComponentType> = {
   "note-form/BasicNoteForm/Read": BasicRead,
@@ -21,6 +22,7 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/ReadWithError": ClozeReadWithError,
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
   "sync-dialog/SyncDialog/Shell": SyncDialogShell,
+  "sync-dialog/SyncDialogFooter/Plain": SyncDialogFooterPlain,
 };
 
 export const storyIds: string[] = Object.keys(stories).sort();
