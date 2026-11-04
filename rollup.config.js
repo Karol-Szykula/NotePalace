@@ -4,8 +4,11 @@ import typescript from "@rollup/plugin-typescript";
 import { nodeResolve } from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
 
-const copyFile = (src, destDir) => ({
-  name: "copy-file",
+const copyAsset = (src, destDir) => ({
+  name: `copy-${path.basename(src)}`,
+  buildStart() {
+    this.addWatchFile(src);
+  },
   writeBundle() {
     fs.mkdirSync(destDir, { recursive: true });
     fs.copyFileSync(src, path.join(destDir, path.basename(src)));
@@ -34,7 +37,7 @@ export default {
     getTypescriptPlugin("docs/test-vault/.obsidian/plugins/notepalace/"),
     nodeResolve({ browser: true }),
     commonjs(),
-    copyFile("manifest.json", "docs/test-vault/.obsidian/plugins/notepalace/"),
-    copyFile("styles.css", "docs/test-vault/.obsidian/plugins/notepalace/"),
+    copyAsset("manifest.json", "docs/test-vault/.obsidian/plugins/notepalace/"),
+    copyAsset("styles.css", "docs/test-vault/.obsidian/plugins/notepalace/"),
   ],
 };
