@@ -13,6 +13,7 @@ const screens = [
   "note-form/ClozeNoteForm/ReadWithError",
   "note-form/ClozeNoteForm/ReadWithImage",
   "sync-dialog/Footer",
+  "sync-dialog/Header",
 ];
 
 for (const screen of screens) {

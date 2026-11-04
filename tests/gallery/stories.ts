@@ -12,6 +12,7 @@ import {
 } from "./stories/note-form/ClozeNoteForm.story";
 import { Shell as SyncDialogShell } from "./stories/sync-dialog/SyncDialog.story";
 import { Plain as SyncDialogFooterPlain } from "./stories/sync-dialog/SyncDialogFooter.story";
+import { Plain as SyncDialogHeaderPlain } from "./stories/sync-dialog/SyncDialogHeader.story";
 
 export const stories: Record<string, ComponentType> = {
   "note-form/BasicNoteForm/Read": BasicRead,
@@ -23,6 +24,7 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
   "sync-dialog/SyncDialog/Shell": SyncDialogShell,
   "sync-dialog/Footer": SyncDialogFooterPlain,
+  "sync-dialog/Header": SyncDialogHeaderPlain,
 };
 
 export const storyIds: string[] = Object.keys(stories).sort();
@@ -31,6 +33,7 @@ type StoryFrame = "dialog" | "page";
 
 const frames: Record<string, StoryFrame> = {
   "sync-dialog/Footer": "dialog",
+  "sync-dialog/Header": "dialog",
 };
 
 export function frameFor(storyId: string): StoryFrame {
