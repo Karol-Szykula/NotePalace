@@ -1,65 +1,36 @@
-export const commonWizardClasses = {
-  pageView: "notepalace-note-transfer-wizard-modal__page-view",
-} as const;
-
-export const noteTransferWizardClasses = {
-  modal: "notepalace-note-transfer-wizard-modal",
-  notice: "notepalace-note-transfer-wizard-modal__notice",
-  previewHighlight:
-    "notepalace-note-transfer-wizard-modal__preview-row--highlighted",
-} as const;
-
-export const pageIndicatorClasses = {
-  pageIndicator: "notepalace-note-transfer-wizard-modal__page-indicator",
-  page: "notepalace-note-transfer-wizard-modal__page",
-  pageNumber: "notepalace-note-transfer-wizard-modal__page-number",
-  pageActive: "notepalace-note-transfer-wizard-modal__page--active",
-  pageDone: "notepalace-note-transfer-wizard-modal__page--done",
-  pageSeparator: "notepalace-note-transfer-wizard-modal__page-separator",
-} as const;
-
 export const footerClasses = {
-  footer: "notepalace-note-transfer-wizard-modal__footer",
-  footerRight: "notepalace-note-transfer-wizard-modal__footer-right",
-  footerCenter: "notepalace-note-transfer-wizard-modal__footer-center",
-  pageIndicator: "notepalace-note-transfer-wizard-modal__footer-page-indicator",
+  footer: "notepalace-shared__footer",
+  footerRight: "notepalace-shared__footer-right",
+  footerCenter: "notepalace-shared__footer-center",
+  pageIndicator: "notepalace-shared__footer-page-indicator",
 } as const;
 
 export const listClasses = {
-  list: "notepalace-note-transfer-wizard-modal__list",
-  listHeader: "notepalace-note-transfer-wizard-modal__list-header",
-  listHeaderRow: "notepalace-note-transfer-wizard-modal__list-header-row",
-  listHeaderControl:
-    "notepalace-note-transfer-wizard-modal__list-header-control",
-  listRow: "notepalace-note-transfer-wizard-modal__list-row",
-  listRowDetails: "notepalace-note-transfer-wizard-modal__list-row-details",
-  listRowToggle: "notepalace-note-transfer-wizard-modal__list-row-toggle",
-  listRowToggleExpanded:
-    "notepalace-note-transfer-wizard-modal__list-row-toggle--expanded",
-  listCell: "notepalace-note-transfer-wizard-modal__list-cell",
-  listControlCell: "notepalace-note-transfer-wizard-modal__list-control-cell",
-  listDividersTop: "notepalace-note-transfer-wizard-modal__list--dividers-top",
-  listDividersBottom:
-    "notepalace-note-transfer-wizard-modal__list--dividers-bottom",
-  listStriped: "notepalace-note-transfer-wizard-modal__list--striped",
-  listToolbar: "notepalace-note-transfer-wizard-modal__list-toolbar",
-  listToolbarAction:
-    "notepalace-note-transfer-wizard-modal__list-toolbar-action",
-  listToolbarCount: "notepalace-note-transfer-wizard-modal__list-toolbar-count",
-  listToolbarBanner:
-    "notepalace-note-transfer-wizard-modal__list-toolbar-banner",
-  listToolbarSearch:
-    "notepalace-note-transfer-wizard-modal__list-toolbar-search",
-  listEmpty: "notepalace-note-transfer-wizard-modal__list-empty",
-  labeledControl: "notepalace-note-transfer-wizard-modal__labeled-control",
-  labeledControlDisabled:
-    "notepalace-note-transfer-wizard-modal__labeled-control--disabled",
+  list: "notepalace-shared__list",
+  listHeader: "notepalace-shared__list-header",
+  listHeaderRow: "notepalace-shared__list-header-row",
+  listHeaderControl: "notepalace-shared__list-header-control",
+  listRow: "notepalace-shared__list-row",
+  listRowDetails: "notepalace-shared__list-row-details",
+  listRowToggle: "notepalace-shared__list-row-toggle",
+  listRowToggleExpanded: "notepalace-shared__list-row-toggle--expanded",
+  listCell: "notepalace-shared__list-cell",
+  listControlCell: "notepalace-shared__list-control-cell",
+  listDividersTop: "notepalace-shared__list--dividers-top",
+  listDividersBottom: "notepalace-shared__list--dividers-bottom",
+  listStriped: "notepalace-shared__list--striped",
+  listToolbar: "notepalace-shared__list-toolbar",
+  listToolbarAction: "notepalace-shared__list-toolbar-action",
+  listToolbarCount: "notepalace-shared__list-toolbar-count",
+  listToolbarBanner: "notepalace-shared__list-toolbar-banner",
+  listToolbarSearch: "notepalace-shared__list-toolbar-search",
+  listEmpty: "notepalace-shared__list-empty",
 } as const;
 
 export const searchBoxClasses = {
-  searchBox: "notepalace-note-transfer-wizard-modal__search",
-  searchInput: "notepalace-note-transfer-wizard-modal__search-input",
-  searchClear: "notepalace-note-transfer-wizard-modal__search-clear",
+  searchBox: "notepalace-shared__search",
+  searchInput: "notepalace-shared__search-input",
+  searchClear: "notepalace-shared__search-clear",
 } as const;
 
 export const chipClasses = {

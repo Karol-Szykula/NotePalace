@@ -24,7 +24,6 @@ import {
   discoverDeckModels,
   initialFieldMappingsFor,
 } from "src/services/notes/fields";
-import { commonWizardClasses } from "@shared/classes";
 import { fieldMappingClasses } from "./classes";
 import { List, ListRow } from "@shared/components";
 
@@ -234,7 +233,7 @@ export function FieldMapping({
   onMappingsChange,
   className,
 }: FieldMappingProps): JSX.Element {
-  const rootClassName = mergeClasses(commonWizardClasses.pageView, className);
+  const rootClassName = mergeClasses(fieldMappingClasses.root, className);
   const { loadError, mappings, models, updateMappings } = useFieldMappings(
     anki,
     deckName,
