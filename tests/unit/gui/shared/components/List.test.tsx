@@ -19,15 +19,11 @@ describe("List", () => {
     );
 
     // when
-    const header = document.querySelector(
-      ".notepalace-note-transfer-wizard-modal__list-header",
-    );
+    const header = document.querySelector(".notepalace-shared__list-header");
 
     // then - header element exists with correct class; sticky positioning is defined in CSS
     expect(header).toBeInTheDocument();
-    expect(header).toHaveClass(
-      "notepalace-note-transfer-wizard-modal__list-header",
-    );
+    expect(header).toHaveClass("notepalace-shared__list-header");
   });
 
   test("given a list without columns when rendered then no header is rendered", () => {

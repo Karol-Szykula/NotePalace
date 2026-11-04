@@ -38,7 +38,7 @@ if (skin.origin === "obsidian") {
 
 const context = await esbuild.context({
   alias: {
-    "@shared": path.join(repoRoot, "src/gui/note-transfer-wizard/shared"),
+    "@shared": path.join(repoRoot, "src/gui/shared"),
     src: path.join(repoRoot, "src"),
   },
   assetNames: "assets/[name]-[hash]",
