@@ -10,6 +10,7 @@ import {
   ReadWithError as ClozeReadWithError,
   ReadWithImage as ClozeReadWithImage,
 } from "./stories/note-form/ClozeNoteForm.story";
+import { Shell as SyncDialogShell } from "./stories/sync-dialog/SyncDialog.story";
 
 export const stories: Record<string, ComponentType> = {
   "note-form/BasicNoteForm/Read": BasicRead,
@@ -19,6 +20,7 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/Read": ClozeRead,
   "note-form/ClozeNoteForm/ReadWithError": ClozeReadWithError,
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
+  "sync-dialog/SyncDialog/Shell": SyncDialogShell,
 };
 
 export const storyIds: string[] = Object.keys(stories).sort();

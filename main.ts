@@ -7,6 +7,7 @@ import { Anki } from "src/services/anki/anki";
 import { logger } from "src/services/logger";
 import { notepalaceIcon, noteFormLanguage } from "src/conf/constants";
 import { createNoteFormHandler } from "src/gui/note-form/processor";
+import { SyncDialogModal } from "src/gui/sync/SyncDialogModal";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
 import { registerSyncCommands } from "src/services/commands/sync/commands";
@@ -23,6 +24,9 @@ export default class NotePalace extends Plugin {
     this.settings = normalizeSettings(await this.loadData());
 
     this.addSettingTab(new SettingsTab(this.app, this));
+    this.addRibbonIcon(notepalaceIcon, t("syncDialog.title"), () => {
+      this.openSyncDialog();
+    });
 
     this.registerNoteFormRendering();
     this.registerDeletionTracking();
@@ -30,6 +34,10 @@ export default class NotePalace extends Plugin {
     registerCliCommands(this);
     registerNoteFormCommands(this);
     this.startAnkiStatusPolling(this.anki, this.addStatusBarItem());
+  }
+
+  openSyncDialog(): void {
+    new SyncDialogModal(this.app).open();
   }
 
   private registerNoteFormRendering(): void {
