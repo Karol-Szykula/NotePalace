@@ -19,6 +19,10 @@ export class SyncDialog {
     return (await this.root()).locator(".notepalace-sync-dialog__title");
   }
 
+  async close(): Promise<void> {
+    await (await this.root()).locator(".notepalace-sync-dialog__close").click();
+  }
+
   private async window(): Promise<Page> {
     const deadline = Date.now() + dialogTimeoutMs;
     while (Date.now() < deadline) {

@@ -12,7 +12,9 @@ export class SyncDialogModal extends Modal {
     this.modalEl.addClass("notepalace-sync-dialog-modal");
     contentEl.empty();
     this.reactRoot = createRoot(contentEl);
-    this.reactRoot.render(createElement(SyncDialog, {}));
+    this.reactRoot.render(
+      createElement(SyncDialog, { onClose: () => this.close() }),
+    );
   }
 
   override onClose(): void {

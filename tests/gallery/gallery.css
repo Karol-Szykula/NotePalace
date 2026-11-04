@@ -40,3 +40,10 @@
   color: var(--text-muted);
   font-size: 0.85em;
 }
+
+.gallery__dialog-frame {
+  display: flex;
+  flex-direction: column;
+  height: 18rem;
+  background: var(--background-primary);
+}
