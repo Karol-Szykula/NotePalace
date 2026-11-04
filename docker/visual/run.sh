@@ -5,7 +5,7 @@ repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 image="notepalace-visual:local"
 name="notepalace-visual-$$"
 update="${UPDATE_SNAPSHOTS:-0}"
-snapshots="tests/components/note-form.visual.spec.ts-snapshots"
+snapshots="tests/components/gallery.visual.spec.ts-snapshots"
 
 cleanup() {
   docker rm --force "$name" >/dev/null 2>&1 || true

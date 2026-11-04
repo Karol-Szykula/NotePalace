@@ -12,21 +12,22 @@ const screens = [
   "note-form/ClozeNoteForm/Read",
   "note-form/ClozeNoteForm/ReadWithError",
   "note-form/ClozeNoteForm/ReadWithImage",
-  "sync-dialog/SyncDialogFooter/Plain",
+  "sync-dialog/Footer",
 ];
 
 for (const screen of screens) {
   test(`given the ${screen} story when mounted then it looks the same`, async ({
     mount,
+    page,
   }) => {
     // given
     const storyId = screen;
 
     // when
-    const story = await mount(storyId);
+    await mount(storyId);
 
     // then
-    await expect(story).toHaveScreenshot(`${snapshotName(storyId)}.png`);
+    await expect(page).toHaveScreenshot(`${snapshotName(storyId)}.png`);
   });
 }
 

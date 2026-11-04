@@ -22,7 +22,17 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/ReadWithError": ClozeReadWithError,
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
   "sync-dialog/SyncDialog/Shell": SyncDialogShell,
-  "sync-dialog/SyncDialogFooter/Plain": SyncDialogFooterPlain,
+  "sync-dialog/Footer": SyncDialogFooterPlain,
 };
 
 export const storyIds: string[] = Object.keys(stories).sort();
+
+type StoryFrame = "dialog" | "page";
+
+const frames: Record<string, StoryFrame> = {
+  "sync-dialog/Footer": "dialog",
+};
+
+export function frameFor(storyId: string): StoryFrame {
+  return frames[storyId] ?? "page";
+}

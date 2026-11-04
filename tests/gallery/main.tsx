@@ -7,7 +7,7 @@ import {
   useLayoutEffect,
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { stories, storyIds } from "./stories";
+import { frameFor, stories, storyIds } from "./stories";
 import {
   applyTheme,
   resolveTheme,
@@ -117,12 +117,27 @@ function storyFor(id: string): ComponentType | undefined {
   return stories[id];
 }
 
+function framed(storyId: string, node: ReactNode): ReactNode {
+  if (frameFor(storyId) === "dialog") {
+    return createElement(
+      "div",
+      { className: "gallery__stage gallery__stage--dialog" },
+      node,
+    );
+  }
+  return createElement(
+    "div",
+    { className: "gallery__stage" },
+    createElement("div", { className: "gallery__page" }, node),
+  );
+}
+
 async function mount(params: MountParams): Promise<void> {
   const story = storyFor(params.story);
   if (story === undefined) {
     throw new Error(`Unknown story: ${params.story}`);
   }
-  await render(createElement(story, params.props ?? {}));
+  await render(framed(params.story, createElement(story, params.props ?? {})));
 }
 
 window.mount = mount;

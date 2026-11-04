@@ -4,7 +4,7 @@ set -uo pipefail
 src="${SRC_DIR:-/src}"
 work="${WORK_DIR:-/work}"
 out="${OUT_DIR:-/out}"
-snapshots="tests/components/note-form.visual.spec.ts-snapshots"
+snapshots="tests/components/gallery.visual.spec.ts-snapshots"
 
 mkdir -p "$work" "$out" || exit 1
 if [ "$src" != "$work" ]; then
@@ -24,7 +24,7 @@ pnpm install --frozen-lockfile --prefer-offline --store-dir /opt/pnpm-store || e
 
 status=0
 if [ "${UPDATE_SNAPSHOTS:-0}" = "1" ]; then
-  pnpm run test:visual -- --update-snapshots || true
+  pnpm run test:visual --update-snapshots || true
   pnpm run test:visual || status=$?
 else
   pnpm run test:visual || status=$?

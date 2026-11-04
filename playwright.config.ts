@@ -8,6 +8,7 @@ export default defineConfig({
     toHaveScreenshot: {
       animations: "disabled",
       maxDiffPixelRatio: 0.01,
+      threshold: 0,
     },
   },
   projects: [
