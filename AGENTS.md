@@ -147,9 +147,8 @@ unless it is a strictly technical question
 - Developer-only commands live in `src/dev` and are registered by
   `main.dev.ts`, a subclass that the release build (`main.ts`) never imports.
   Add a new dev command there, never in `main.ts`.
-- CSS changes do not trigger the rollup watcher: copy `styles.css`
-  to `docs/test-vault/.obsidian/plugins/notepalace/` manually
-  and diff to confirm.
+- The watcher copies `main.js`, `manifest.json` and `styles.css` into the dev
+  vault, and the hot-reload plugin reloads on each of them.
 - Test vault (`docs/test-vault`) is fixture data: revert unintended
   modifications instead of committing them.
 - Generated docs (`docs/state-machine.md` and its diagrams) refresh in the
