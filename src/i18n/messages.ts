@@ -273,6 +273,9 @@ const en = {
   status: {
     anki: "Anki",
   },
+  syncDialog: {
+    title: "Sync with Anki",
+  },
   sync: {
     deckLine:
       "{deck}: {created} created, {pushed} pushed, {upToDate} up to date, {missing} missing, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
@@ -356,7 +359,7 @@ const en = {
     },
   },
   commandNames: {
-    sync: "Sync all tracked decks",
+    sync: "Sync with Anki",
     importDeck: "Import deck from Anki",
     exportDeck: "Export deck to Anki",
     importNote: "Import current note from Anki",

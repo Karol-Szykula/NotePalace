@@ -23,6 +23,7 @@ function fakeHost() {
       },
       anki: new Anki(),
       app: app as unknown as App,
+      openSyncDialog: jest.fn(),
       saveData: jest.fn(async (): Promise<void> => undefined),
       settings: createSettings(),
     },

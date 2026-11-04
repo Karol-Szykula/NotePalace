@@ -1,8 +1,18 @@
 import type { Locator, Page } from "@playwright/test";
 import { NoteFormView } from "../notepalace/NoteFormView.po";
+import { SyncDialog } from "../notepalace/SyncDialog.po";
+
+interface ObsidianWindow {
+  readonly app: {
+    readonly commands: {
+      executeCommandById: (id: string) => boolean;
+    };
+  };
+}
 
 export class ObsidianApp {
   readonly noteForm: NoteFormView;
+  readonly syncDialog: SyncDialog;
   private readonly page: Page;
 
   constructor(page: Page) {
@@ -10,6 +20,7 @@ export class ObsidianApp {
     this.noteForm = new NoteFormView(
       page.locator(".note-form").filter({ visible: true }),
     );
+    this.syncDialog = new SyncDialog(page);
   }
 
   get activeTab(): Locator {
@@ -24,6 +35,22 @@ export class ObsidianApp {
     await this.page
       .locator(".nav-file-title")
       .getByText(title, { exact: true })
+      .click();
+  }
+
+  async runCommand(id: string): Promise<void> {
+    const executed = await this.page.evaluate((commandId) => {
+      const host = window as unknown as ObsidianWindow;
+      return host.app.commands.executeCommandById(commandId);
+    }, id);
+    if (!executed) {
+      throw new Error(`no command with id ${id}`);
+    }
+  }
+
+  async clickRibbon(label: string): Promise<void> {
+    await this.page
+      .locator(`.side-dock-ribbon-action[aria-label="${label}"]`)
       .click();
   }
 }
