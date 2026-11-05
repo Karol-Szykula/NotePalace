@@ -14,6 +14,7 @@ const screens = [
   "note-form/ClozeNoteForm/ReadWithImage",
   "sync-dialog/Footer",
   "sync-dialog/Header",
+  "sync-dialog/Section",
   "sync-dialog/Summary",
 ];
 
