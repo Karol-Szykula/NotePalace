@@ -4,6 +4,9 @@
   --notepalace-sync-dialog-min-height:    31.25rem;
   --notepalace-sync-dialog-max-height:    90vh;
   --notepalace-sync-dialog-header-padding: 0.75rem 1rem;
+  --notepalace-sync-dialog-summary-padding: 0.5rem 1rem;
+  --notepalace-sync-dialog-summary-font-size: 0.85em;
+  --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
   --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
   --notepalace-sync-dialog-footer-gap:     0.5rem;
   --notepalace-shared__list-divider: 0.0625rem solid var(--background-modifier-border);
@@ -166,6 +169,25 @@ body {
   justify-content: space-between;
   padding:         var(--notepalace-sync-dialog-footer-padding);
   border-top:      var(--notepalace-sync-dialog-divider);
+}
+
+.notepalace-sync-dialog__summary {
+  color: var(--text-muted);
+  font-size: var(--notepalace-sync-dialog-summary-font-size);
+  margin: 0;
+  padding: var(--notepalace-sync-dialog-summary-padding);
+}
+
+.notepalace-sync-dialog__summary-separator {
+  margin: var(--notepalace-sync-dialog-summary-separator-margin);
+}
+
+.notepalace-sync-dialog__summary-warning {
+  color: var(--text-warning);
+}
+
+.notepalace-sync-dialog__summary-danger {
+  color: var(--text-error);
 }
 
 .notepalace-sync-dialog__body {

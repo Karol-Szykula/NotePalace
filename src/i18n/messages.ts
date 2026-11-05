@@ -274,7 +274,20 @@ const en = {
     anki: "Anki",
   },
   syncDialog: {
+    changes: {
+      one: "1 change",
+      other: "{count} changes",
+    },
     close: "Close",
+    conflicts: {
+      one: "1 conflict",
+      other: "{count} conflicts",
+    },
+    deletions: {
+      one: "1 deletion",
+      other: "{count} deletions",
+    },
+    noChanges: "no changes",
     title: "Sync with Anki",
   },
   sync: {
