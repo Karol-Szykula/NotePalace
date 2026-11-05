@@ -5,6 +5,7 @@
   --notepalace-sync-dialog-max-height:    90vh;
   --notepalace-sync-dialog-header-padding: 0.75rem 1rem;
   --notepalace-sync-dialog-summary-padding: 0.5rem 1rem;
+  --notepalace-sync-dialog-body-padding:    0 1rem 0.5rem;
   --notepalace-sync-dialog-summary-font-size: 0.85em;
   --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
   --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
@@ -194,6 +195,7 @@ body {
   flex:       1;
   min-height: 0;
   overflow-y: auto;
+  padding:    var(--notepalace-sync-dialog-body-padding);
 }
 
 .notepalace-field-mapping {
