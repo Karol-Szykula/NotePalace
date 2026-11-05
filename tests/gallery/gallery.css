@@ -70,6 +70,10 @@
   width: 100%;
 }
 
+.gallery__sample-row {
+  margin: 0.25rem 0;
+}
+
 .gallery__dialog-window {
   display: flex;
   height: var(--notepalace-sync-dialog-height);

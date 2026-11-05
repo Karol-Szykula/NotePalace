@@ -6,6 +6,13 @@
   --notepalace-sync-dialog-header-padding: 0.75rem 1rem;
   --notepalace-sync-dialog-summary-padding: 0.5rem 1rem;
   --notepalace-sync-dialog-body-padding:    0 1rem 0.5rem;
+  --notepalace-sync-dialog-section-header-padding: 0.5rem 0;
+  --notepalace-sync-dialog-section-header-gap:     0.5rem;
+  --notepalace-sync-dialog-section-indent:         1rem;
+  --notepalace-sync-dialog-section-action-padding: 0 0 0.5rem;
+  --notepalace-sync-dialog-chevron-size:           0.375rem;
+  --notepalace-sync-dialog-chevron-stroke:         0.09375rem;
+  --notepalace-sync-dialog-chevron-turn:           120ms ease;
   --notepalace-sync-dialog-summary-font-size: 0.85em;
   --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
   --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
@@ -170,6 +177,61 @@ body {
   justify-content: space-between;
   padding:         var(--notepalace-sync-dialog-footer-padding);
   border-top:      var(--notepalace-sync-dialog-divider);
+}
+
+.notepalace-sync-dialog__section {
+  border-bottom: var(--notepalace-sync-dialog-divider);
+}
+
+.notepalace-sync-dialog__section .notepalace-sync-dialog__section {
+  padding-left: var(--notepalace-sync-dialog-section-indent);
+}
+
+.notepalace-sync-dialog__section-header {
+  align-items: baseline;
+  cursor:     pointer;
+  display:    flex;
+  gap:        var(--notepalace-sync-dialog-section-header-gap);
+  list-style: none;
+  padding:    var(--notepalace-sync-dialog-section-header-padding);
+}
+
+.notepalace-sync-dialog__section-header::-webkit-details-marker {
+  display: none;
+}
+
+.notepalace-sync-dialog__section-header::before {
+  align-self:            center;
+  border-bottom:         var(--notepalace-sync-dialog-chevron-stroke) solid currentColor;
+  border-right:          var(--notepalace-sync-dialog-chevron-stroke) solid currentColor;
+  content:               "";
+  height:                var(--notepalace-sync-dialog-chevron-size);
+  transform:             rotate(-45deg);
+  transition:            transform var(--notepalace-sync-dialog-chevron-turn);
+  width:                 var(--notepalace-sync-dialog-chevron-size);
+}
+
+.notepalace-sync-dialog__section[open] > .notepalace-sync-dialog__section-header::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notepalace-sync-dialog__section-header::before {
+    transition: none;
+  }
+}
+
+.notepalace-sync-dialog__section-count {
+  color: var(--text-muted);
+}
+
+.notepalace-sync-dialog__section-action {
+  padding: var(--notepalace-sync-dialog-section-action-padding);
+}
+
+.notepalace-sync-dialog__section-rows {
+  display:        flex;
+  flex-direction: column;
 }
 
 .notepalace-sync-dialog__summary {
