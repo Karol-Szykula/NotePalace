@@ -70,6 +70,13 @@
   width: 100%;
 }
 
+.gallery__dialog-window {
+  display: flex;
+  height: var(--notepalace-sync-dialog-height);
+  min-height: var(--notepalace-sync-dialog-min-height);
+  max-height: var(--notepalace-sync-dialog-max-height);
+}
+
 .gallery__page {
   background: var(--background-primary);
   box-sizing: border-box;

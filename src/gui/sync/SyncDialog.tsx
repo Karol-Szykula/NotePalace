@@ -1,7 +1,8 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { syncDialogClasses } from "./classes";
 import { SyncDialogFooter } from "./SyncDialogFooter";
 import { SyncDialogHeader } from "./SyncDialogHeader";
+import { SyncDialogSections } from "./SyncDialogSections";
 import {
   emptySummary,
   SyncDialogSummary,
@@ -10,15 +11,20 @@ import {
 
 export interface SyncDialogProps {
   readonly onClose: () => void;
+  readonly sections?: ReactNode;
   readonly summary?: SyncDialogSummaryCounts;
 }
 
-export function SyncDialog({ onClose, summary }: SyncDialogProps): JSX.Element {
+export function SyncDialog({
+  onClose,
+  sections,
+  summary,
+}: SyncDialogProps): JSX.Element {
   return (
     <div className={syncDialogClasses.dialog}>
       <SyncDialogHeader />
       <SyncDialogSummary {...(summary ?? emptySummary)} />
-      <div className={syncDialogClasses.body} />
+      <SyncDialogSections>{sections}</SyncDialogSections>
       <SyncDialogFooter onClose={onClose} />
     </div>
   );
