@@ -3,7 +3,7 @@ import { syncDialogClasses } from "./classes";
 
 export interface SyncSectionProps {
   readonly action?: ReactNode;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
   readonly count: number;
   readonly isOpenByDefault?: boolean;
   readonly title: string;
