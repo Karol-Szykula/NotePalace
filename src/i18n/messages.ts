@@ -279,6 +279,12 @@ const en = {
       other: "{count} changes",
     },
     close: "Close",
+    conflictChoice: "Conflict",
+    conflictPull: "Pull",
+    conflictPullTooltip: "Pull from Anki",
+    conflictPush: "Push",
+    conflictPushTooltip: "Push to Anki",
+    conflictSkip: "Skip",
     conflicts: {
       one: "1 conflict",
       other: "{count} conflicts",
