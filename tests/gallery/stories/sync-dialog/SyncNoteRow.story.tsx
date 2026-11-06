@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { Button } from "src/gui/components/Button";
+import { SyncConflictChoice } from "src/gui/sync/SyncConflictChoice";
 import { SyncNoteRow } from "src/gui/sync/SyncNoteRow";
 import { syncDialogClasses } from "src/gui/sync/classes";
 import { SyncSection } from "src/gui/sync/SyncSection";
@@ -43,7 +43,7 @@ export function Rows(): JSX.Element {
             title="Photosynthesis"
           />
           <SyncNoteRow
-            action={<Button onClick={() => undefined}>Anki</Button>}
+            action={<SyncConflictChoice onChange={() => undefined} />}
             chip={{
               kind: "conflict",
               label: "conflict",

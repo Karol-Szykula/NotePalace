@@ -8,6 +8,7 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { SyncConflictChoice } from "src/gui/sync/SyncConflictChoice";
 import { SyncNoteRow } from "src/gui/sync/SyncNoteRow";
 
 const chip = {
@@ -71,10 +72,10 @@ describe("SyncNoteRow", () => {
   test("given a row with an action when the action is pressed then the details stay hidden", async () => {
     // given
     const user = userEvent.setup();
-    const onAction = jest.fn();
+    const onChoice = jest.fn();
     render(
       <SyncNoteRow
-        action={<button onClick={onAction}>Anki</button>}
+        action={<SyncConflictChoice onChange={onChoice} />}
         chip={chip}
         details={details}
         title={title}
@@ -82,10 +83,10 @@ describe("SyncNoteRow", () => {
     );
 
     // when
-    await user.click(screen.getByRole("button", { name: "Anki" }));
+    await user.click(screen.getByRole("radio", { name: "Push" }));
 
     // then
-    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onChoice).toHaveBeenCalledWith("push");
     expect(screen.getByText("Rationale")).not.toBeVisible();
   });
 

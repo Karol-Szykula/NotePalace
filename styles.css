@@ -18,6 +18,10 @@
   --notepalace-sync-dialog-row-chip-width:         6rem;
   --notepalace-sync-dialog-focus-radius:           0.25rem;
   --notepalace-sync-dialog-focus-ring:             0.125rem;
+  --notepalace-sync-dialog-choice-padding:         0.25rem 0.5rem;
+  --notepalace-sync-dialog-choice-radius:          0.25rem;
+  --notepalace-sync-dialog-choice-min-width:       4rem;
+  --notepalace-sync-dialog-choice-font-size:       0.75em;
   --notepalace-sync-dialog-row-gap:                0.5rem;
   --notepalace-sync-dialog-row-details-padding:    0 var(--notepalace-sync-dialog-row-inset) 0.5rem calc(var(--notepalace-sync-dialog-chevron-size) + var(--notepalace-sync-dialog-row-gap));
   --notepalace-sync-dialog-summary-font-size: 0.85em;
@@ -184,6 +188,62 @@ body {
   justify-content: space-between;
   padding:         var(--notepalace-sync-dialog-footer-padding);
   border-top:      var(--notepalace-sync-dialog-divider);
+}
+
+.notepalace-sync-dialog__choice {
+  display: inline-flex;
+}
+
+.notepalace-sync-dialog__choice-option {
+  cursor: pointer;
+  display: flex;
+  position: relative;
+}
+
+.notepalace-sync-dialog__choice-option + .notepalace-sync-dialog__choice-option > .notepalace-sync-dialog__choice-label {
+  border-left: none;
+}
+
+.notepalace-sync-dialog__choice-option > .notepalace-sync-dialog__choice-input {
+  appearance: none;
+  cursor:     pointer;
+  height:     auto;
+  inset:      0;
+  margin:     0;
+  opacity:    0;
+  position:   absolute;
+  width:      auto;
+}
+
+.notepalace-sync-dialog__choice-label {
+  align-items:     center;
+  border:          1px solid var(--background-modifier-border);
+  color:           var(--text-muted);
+  display:         inline-flex;
+  font-size:       var(--notepalace-sync-dialog-choice-font-size);
+  justify-content: center;
+  line-height:     1;
+  min-width:       var(--notepalace-sync-dialog-choice-min-width);
+  padding:         var(--notepalace-sync-dialog-choice-padding);
+}
+
+.notepalace-sync-dialog__choice-option:first-child > .notepalace-sync-dialog__choice-label {
+  border-radius: var(--notepalace-sync-dialog-choice-radius) 0 0 var(--notepalace-sync-dialog-choice-radius);
+}
+
+.notepalace-sync-dialog__choice-option:last-child > .notepalace-sync-dialog__choice-label {
+  border-radius: 0 var(--notepalace-sync-dialog-choice-radius) var(--notepalace-sync-dialog-choice-radius) 0;
+}
+
+.notepalace-sync-dialog__choice-input:checked + .notepalace-sync-dialog__choice-label {
+  background:  var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  color:        var(--text-on-accent);
+}
+
+.notepalace-sync-dialog__choice-input:focus-visible + .notepalace-sync-dialog__choice-label {
+  box-shadow: 0 0 0 var(--notepalace-sync-dialog-focus-ring) var(--background-modifier-border-focus);
+  z-index:    1;
 }
 
 .notepalace-sync-dialog__row {

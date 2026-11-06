@@ -14,6 +14,7 @@ import { Shell as SyncDialogShell } from "./stories/sync-dialog/SyncDialog.story
 import { Plain as SyncDialogFooterPlain } from "./stories/sync-dialog/SyncDialogFooter.story";
 import { Plain as SyncDialogHeaderPlain } from "./stories/sync-dialog/SyncDialogHeader.story";
 import { Full as SyncDialogSummaryFull } from "./stories/sync-dialog/SyncDialogSummary.story";
+import { Choices as SyncConflictChoiceChoices } from "./stories/sync-dialog/SyncConflictChoice.story";
 import { Rows as SyncNoteRowRows } from "./stories/sync-dialog/SyncNoteRow.story";
 import { Sections as SyncSectionSections } from "./stories/sync-dialog/SyncSection.story";
 
@@ -28,6 +29,7 @@ export const stories: Record<string, ComponentType> = {
   "sync-dialog/SyncDialog/Shell": SyncDialogShell,
   "sync-dialog/Footer": SyncDialogFooterPlain,
   "sync-dialog/Header": SyncDialogHeaderPlain,
+  "sync-dialog/ConflictChoice": SyncConflictChoiceChoices,
   "sync-dialog/NoteRow": SyncNoteRowRows,
   "sync-dialog/Section": SyncSectionSections,
   "sync-dialog/Summary": SyncDialogSummaryFull,
@@ -40,6 +42,7 @@ type StoryFrame = "dialog" | "page";
 const frames: Record<string, StoryFrame> = {
   "sync-dialog/Footer": "dialog",
   "sync-dialog/Header": "dialog",
+  "sync-dialog/ConflictChoice": "dialog",
   "sync-dialog/NoteRow": "dialog",
   "sync-dialog/Section": "dialog",
   "sync-dialog/Summary": "dialog",
