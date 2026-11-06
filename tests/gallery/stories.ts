@@ -16,6 +16,7 @@ import { Plain as SyncDialogHeaderPlain } from "./stories/sync-dialog/SyncDialog
 import { Full as SyncDialogSummaryFull } from "./stories/sync-dialog/SyncDialogSummary.story";
 import { Choices as SyncConflictChoiceChoices } from "./stories/sync-dialog/SyncConflictChoice.story";
 import { Rows as SyncNoteRowRows } from "./stories/sync-dialog/SyncNoteRow.story";
+import { Rows as SyncReferenceRowRows } from "./stories/sync-dialog/SyncReferenceRow.story";
 import { Sections as SyncSectionSections } from "./stories/sync-dialog/SyncSection.story";
 
 export const stories: Record<string, ComponentType> = {
@@ -31,6 +32,7 @@ export const stories: Record<string, ComponentType> = {
   "sync-dialog/Header": SyncDialogHeaderPlain,
   "sync-dialog/ConflictChoice": SyncConflictChoiceChoices,
   "sync-dialog/NoteRow": SyncNoteRowRows,
+  "sync-dialog/ReferenceRow": SyncReferenceRowRows,
   "sync-dialog/Section": SyncSectionSections,
   "sync-dialog/Summary": SyncDialogSummaryFull,
 };
@@ -44,6 +46,7 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/Header": "dialog",
   "sync-dialog/ConflictChoice": "dialog",
   "sync-dialog/NoteRow": "dialog",
+  "sync-dialog/ReferenceRow": "dialog",
   "sync-dialog/Section": "dialog",
   "sync-dialog/Summary": "dialog",
 };

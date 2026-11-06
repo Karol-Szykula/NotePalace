@@ -16,6 +16,7 @@ const screens = [
   "sync-dialog/Footer",
   "sync-dialog/Header",
   "sync-dialog/NoteRow",
+  "sync-dialog/ReferenceRow",
   "sync-dialog/Section",
   "sync-dialog/Summary",
 ];
