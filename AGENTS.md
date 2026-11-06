@@ -144,6 +144,11 @@ unless it is a strictly technical question
   jest, jscpd and dependency-cruiser, in that order so the cheapest failure
   comes first. `pnpm run build` stays outside the gate (the dev flow is the
   rollup watcher). `pnpm run precommit` is the fast subset for a hook.
+- Visual checks run in the container, never on the host: `pnpm run
+  test:visual:docker` compares, `pnpm run test:visual:update` writes the
+  baselines, and both use the image the `visual` job runs. `pnpm run
+  test:visual` is what runs inside that image; on the host it compares against
+  a renderer that did not produce the images.
 - Developer-only commands live in `src/dev` and are registered by
   `main.dev.ts`, a subclass that the release build (`main.ts`) never imports.
   Add a new dev command there, never in `main.ts`.
