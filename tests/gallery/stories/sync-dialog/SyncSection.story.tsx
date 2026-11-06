@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { syncDialogClasses } from "src/gui/sync/classes";
 import { SyncSection } from "src/gui/sync/SyncSection";
 
 function SampleRow({ text }: { readonly text: string }): JSX.Element {
@@ -8,7 +9,7 @@ function SampleRow({ text }: { readonly text: string }): JSX.Element {
 export function Sections(): JSX.Element {
   return (
     <div className="gallery__surface">
-      <div className="notepalace-sync-dialog__body">
+      <div className={syncDialogClasses.body}>
         <SyncSection count={12} isOpenByDefault title="New in vault">
           <SampleRow text="What is 2 + 2?" />
           <SampleRow text="The capital of France" />
