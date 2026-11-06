@@ -39,3 +39,21 @@ test("given chips whose labels differ in length when mounted then the chips are 
   expect(widths).toHaveLength(4);
   expect(new Set(widths).size).toBe(1);
 });
+
+test("given sections with and without an action when mounted then their chips share a column", async ({
+  mount,
+}) => {
+  // given
+  const storyId = "sync-dialog/Body";
+  const rows = await mount(storyId);
+  const chips = rows.locator("[role=group][aria-label]:visible");
+
+  // when
+  const positions = await chips.evaluateAll((nodes) =>
+    nodes.map((node) => Math.round(node.getBoundingClientRect().x)),
+  );
+
+  // then
+  expect(positions).toHaveLength(3);
+  expect(new Set(positions).size).toBe(1);
+});
