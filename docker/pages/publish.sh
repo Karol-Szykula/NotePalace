@@ -18,6 +18,12 @@ done
 {
   printf '%s\n' '<!doctype html>' '<html lang="en">' '<head>'
   printf '%s\n' '<meta charset="utf-8">' '<title>NotePalace test reports</title>'
+  printf '%s\n' \
+    '<style>' \
+    '  :root { color-scheme: dark; }' \
+    '  body { background: #1e1e1e; color: #dddddd; font-family: system-ui, sans-serif; margin: 2rem; }' \
+    '  a { color: #8ab4f8; }' \
+    '</style>'
   printf '%s\n' '</head>' '<body>' '<h1>Test reports</h1>' '<ul>'
   for kind in e2e visual; do
     if [ -f "$public/$kind/index.html" ]; then
