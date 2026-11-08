@@ -436,7 +436,7 @@ body {
   padding: var(--notepalace-sync-dialog-summary-padding);
 }
 
-.notepalace-sync-dialog--empty > .notepalace-sync-dialog__summary {
+.notepalace-sync-dialog__summary--empty {
   align-items:     center;
   display:         flex;
   flex:            1;

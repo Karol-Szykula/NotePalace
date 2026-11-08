@@ -1,8 +1,8 @@
 import type { JSX } from "react";
-import { SyncConflictChoice } from "src/gui/sync-dialog/SyncConflictChoice";
-import { SyncNoteRow } from "src/gui/sync-dialog/SyncNoteRow";
+import { SyncConflictChoice } from "src/gui/sync-dialog/components/SyncConflictChoice";
+import { SyncNoteRow } from "src/gui/sync-dialog/components/SyncNoteRow";
 import { syncDialogClasses } from "src/gui/sync-dialog/classes";
-import { SyncSection } from "src/gui/sync-dialog/SyncSection";
+import { SyncSection } from "src/gui/sync-dialog/components/SyncSection";
 
 export function Rows(): JSX.Element {
   return (

@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import {
   type ConflictChoice,
   SyncConflictChoice,
-} from "src/gui/sync-dialog/SyncConflictChoice";
+} from "src/gui/sync-dialog/components/SyncConflictChoice";
 
 describe("SyncConflictChoice", () => {
   test("given an unchosen conflict when Push is pressed then the change carries push", async () => {

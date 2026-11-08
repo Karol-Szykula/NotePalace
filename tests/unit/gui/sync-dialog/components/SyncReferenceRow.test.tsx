@@ -6,7 +6,7 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
-import { SyncReferenceRow } from "src/gui/sync-dialog/SyncReferenceRow";
+import { SyncReferenceRow } from "src/gui/sync-dialog/components/SyncReferenceRow";
 
 const label = "Note 42";
 

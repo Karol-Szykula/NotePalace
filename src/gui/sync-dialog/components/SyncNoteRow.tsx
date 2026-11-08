@@ -8,7 +8,7 @@ import {
   StatusChip,
   type StatusChipProps,
 } from "@shared/components/StatusChip";
-import { syncDialogClasses } from "./classes";
+import { syncDialogClasses } from "../classes";
 
 export interface SyncNoteRowProps {
   readonly action?: ReactNode | undefined;

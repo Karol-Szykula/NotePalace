@@ -6,7 +6,7 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
-import { SyncScanning } from "src/gui/sync-dialog/SyncScanning";
+import { SyncScanning } from "src/gui/sync-dialog/phases/SyncScanning";
 
 describe("SyncScanning", () => {
   test("given a count when rendered then the line carries it", () => {

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { t } from "src/i18n";
-import { syncDialogClasses } from "./classes";
+import { syncDialogClasses } from "../classes";
 
 export function SyncHeader(): JSX.Element {
   return (

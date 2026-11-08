@@ -1,4 +1,4 @@
-import type { SyncSummaryCounts } from "src/gui/sync-dialog/SyncSummary";
+import type { SyncSummaryCounts } from "src/gui/sync-dialog/components/SyncSummary";
 import type { SyncReport } from "src/services/commands/sync/report";
 
 export const maximalSyncReport: SyncReport = {

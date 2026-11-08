@@ -1,4 +1,4 @@
-import type { SyncRows } from "src/gui/sync-dialog/SyncBody";
+import type { SyncRows } from "src/gui/sync-dialog/components/SyncBody";
 import type { SyncReport } from "src/services/commands/sync/report";
 
 const longPath =

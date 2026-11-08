@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from "react";
-import { syncDialogClasses } from "./classes";
+import { syncDialogClasses } from "../classes";
 
 export interface SyncSectionProps {
   readonly action?: ReactNode;

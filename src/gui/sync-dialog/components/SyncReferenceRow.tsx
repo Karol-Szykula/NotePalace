@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { syncDialogClasses } from "./classes";
+import { syncDialogClasses } from "../classes";
 
 export interface SyncReferenceRowProps {
   readonly label: string;

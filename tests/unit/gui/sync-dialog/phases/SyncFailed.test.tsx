@@ -7,7 +7,7 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SyncFailed } from "src/gui/sync-dialog/SyncFailed";
+import { SyncFailed } from "src/gui/sync-dialog/phases/SyncFailed";
 
 describe("SyncFailed", () => {
   test("given a reason when rendered then the reason is shown", () => {

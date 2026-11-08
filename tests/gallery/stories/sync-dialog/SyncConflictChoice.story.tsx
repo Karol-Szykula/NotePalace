@@ -3,10 +3,10 @@ import type { JSX } from "react";
 import {
   type ConflictChoice,
   SyncConflictChoice,
-} from "src/gui/sync-dialog/SyncConflictChoice";
+} from "src/gui/sync-dialog/components/SyncConflictChoice";
 import { syncDialogClasses } from "src/gui/sync-dialog/classes";
-import { SyncNoteRow } from "src/gui/sync-dialog/SyncNoteRow";
-import { SyncSection } from "src/gui/sync-dialog/SyncSection";
+import { SyncNoteRow } from "src/gui/sync-dialog/components/SyncNoteRow";
+import { SyncSection } from "src/gui/sync-dialog/components/SyncSection";
 
 const conflictChip = {
   kind: "conflict" as const,

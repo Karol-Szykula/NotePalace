@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { JSX } from "react";
 import { t, type MessageKey } from "src/i18n";
-import { syncDialogClasses } from "./classes";
+import { syncDialogClasses } from "../classes";
 
 export type ConflictChoice = "pull" | "push" | "skip";
 

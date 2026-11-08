@@ -55,9 +55,7 @@ describe("SyncDialog", () => {
     expect(
       container.querySelector(".notepalace-sync-dialog__body"),
     ).not.toBeInTheDocument();
-    expect(container.firstElementChild).toHaveClass(
-      "notepalace-sync-dialog--empty",
-    );
+    expect(screen.getByText("No changes")).toBeVisible();
   });
 
   test("given scanning when rendered then the line replaces the summary and the body", () => {

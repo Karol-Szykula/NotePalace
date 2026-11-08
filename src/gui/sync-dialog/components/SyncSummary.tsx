@@ -1,12 +1,16 @@
 import { Fragment, type JSX } from "react";
 import { mergeClasses } from "src/gui/classes";
 import { plural, t } from "src/i18n";
-import { syncDialogClasses } from "./classes";
+import { syncDialogClasses } from "../classes";
 
 export interface SyncSummaryCounts {
   readonly changes: number;
   readonly conflicts: number;
   readonly deletions: number;
+}
+
+export interface SyncSummaryProps extends SyncSummaryCounts {
+  readonly className?: string | undefined;
 }
 
 export const emptySummary: SyncSummaryCounts = {
@@ -41,21 +45,30 @@ function summaryParts(counts: SyncSummaryCounts): SummaryPart[] {
   return parts.filter((part) => part.count > 0);
 }
 
-function NoChangesLine(): JSX.Element {
+function NoChangesLine({
+  className,
+}: {
+  readonly className?: string | undefined;
+}): JSX.Element {
   return (
-    <p className={syncDialogClasses.summary}>{t("syncDialog.noChanges")}</p>
+    <p className={mergeClasses(syncDialogClasses.summary, className)}>
+      {t("syncDialog.noChanges")}
+    </p>
   );
 }
 
-export function SyncSummary(counts: SyncSummaryCounts): JSX.Element {
+export function SyncSummary({
+  className,
+  ...counts
+}: SyncSummaryProps): JSX.Element {
   const parts = summaryParts(counts);
 
   if (parts.length === 0) {
-    return <NoChangesLine />;
+    return <NoChangesLine className={className} />;
   }
 
   return (
-    <p className={syncDialogClasses.summary}>
+    <p className={mergeClasses(syncDialogClasses.summary, className)}>
       {parts.map((part, index) => (
         <Fragment key={part.labelKey}>
           {index === 0 ? null : (

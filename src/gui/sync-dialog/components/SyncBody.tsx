@@ -7,7 +7,7 @@ import type {
   SyncReport,
 } from "src/services/commands/sync/report";
 import { type ConflictChoice, SyncConflictChoice } from "./SyncConflictChoice";
-import { syncDialogClasses } from "./classes";
+import { syncDialogClasses } from "../classes";
 import { SyncNoteRow } from "./SyncNoteRow";
 import { SyncReferenceRow } from "./SyncReferenceRow";
 import { SyncSection } from "./SyncSection";

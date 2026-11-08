@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { SyncHeader } from "src/gui/sync-dialog/SyncHeader";
+import { SyncHeader } from "src/gui/sync-dialog/components/SyncHeader";
 
 export function Plain(): JSX.Element {
   return (

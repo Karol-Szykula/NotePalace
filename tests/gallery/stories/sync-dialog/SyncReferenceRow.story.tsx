@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { syncDialogClasses } from "src/gui/sync-dialog/classes";
-import { SyncReferenceRow } from "src/gui/sync-dialog/SyncReferenceRow";
-import { SyncSection } from "src/gui/sync-dialog/SyncSection";
+import { SyncReferenceRow } from "src/gui/sync-dialog/components/SyncReferenceRow";
+import { SyncSection } from "src/gui/sync-dialog/components/SyncSection";
 
 const longPath =
   "Projects/Research/Neuroscience/Lecture-notes-2019/fMRI-analysis-and-statistics/Connectivity-matrix-estimates-and-group-comparisons.md";

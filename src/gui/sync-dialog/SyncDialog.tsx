@@ -1,17 +1,14 @@
 import type { JSX } from "react";
-import { mergeClasses } from "src/gui/classes";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "./classes";
-import { hasSections, SyncBody, type SyncRows } from "./SyncBody";
-import { SyncFailed } from "./SyncFailed";
-import { SyncFooter } from "./SyncFooter";
-import { SyncHeader } from "./SyncHeader";
-import { SyncScanning } from "./SyncScanning";
-import {
-  emptySummary,
-  SyncSummary,
-  type SyncSummaryCounts,
-} from "./SyncSummary";
+import type { SyncRows } from "./components/SyncBody";
+import { SyncEmpty } from "./phases/SyncEmpty";
+import { SyncFailed } from "./phases/SyncFailed";
+import { SyncFooter } from "./components/SyncFooter";
+import { SyncHeader } from "./components/SyncHeader";
+import { SyncReview } from "./phases/SyncReview";
+import { SyncScanning } from "./phases/SyncScanning";
+import type { SyncSummaryCounts } from "./components/SyncSummary";
 
 export type SyncDialogPhase =
   | {
@@ -42,20 +39,12 @@ function phaseContent(
     case "scanning":
       return <SyncScanning scanned={phase.scanned} />;
     case "review":
+      return (
+        <SyncReview report={phase.report} rows={phase.rows} summary={summary} />
+      );
     case undefined:
-      return <SyncSummary {...(summary ?? emptySummary)} />;
+      return <SyncEmpty summary={summary} />;
   }
-}
-
-function bodyFor(phase: SyncDialogPhase | undefined): JSX.Element | null {
-  if (phase?.kind !== "review" || !hasSections(phase.report)) {
-    return null;
-  }
-  return <SyncBody report={phase.report} rows={phase.rows} />;
-}
-
-function hasBodyArea(phase: SyncDialogPhase | undefined): boolean {
-  return phase?.kind !== "scanning" && phase?.kind !== "failed";
 }
 
 export function SyncDialog({
@@ -63,19 +52,10 @@ export function SyncDialog({
   phase,
   summary,
 }: SyncDialogProps): JSX.Element {
-  const body = bodyFor(phase);
-  const isEmpty = body === null && hasBodyArea(phase);
-
   return (
-    <div
-      className={mergeClasses(
-        syncDialogClasses.dialog,
-        isEmpty ? syncDialogClasses.dialogEmpty : undefined,
-      )}
-    >
+    <div className={syncDialogClasses.dialog}>
       <SyncHeader />
       {phaseContent(phase, summary)}
-      {body}
       <SyncFooter onClose={onClose} />
     </div>
   );

@@ -7,7 +7,7 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
-import { SyncSummary } from "src/gui/sync-dialog/SyncSummary";
+import { SyncSummary } from "src/gui/sync-dialog/components/SyncSummary";
 
 const noCounts = { changes: 0, conflicts: 0, deletions: 0 };
 
