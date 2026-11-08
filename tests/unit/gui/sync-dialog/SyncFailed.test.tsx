@@ -7,16 +7,16 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SyncDialogFailed } from "src/gui/sync/SyncDialogFailed";
+import { SyncFailed } from "src/gui/sync-dialog/SyncFailed";
 
-describe("SyncDialogFailed", () => {
+describe("SyncFailed", () => {
   test("given a reason when rendered then the reason is shown", () => {
     // given
     const reason = "Anki is not running.";
     const onRetry = jest.fn();
 
     // when
-    render(<SyncDialogFailed onRetry={onRetry} reason={reason} />);
+    render(<SyncFailed onRetry={onRetry} reason={reason} />);
 
     // then
     expect(screen.getByText(reason)).toBeVisible();
@@ -26,9 +26,7 @@ describe("SyncDialogFailed", () => {
     // given
     const user = userEvent.setup();
     const onRetry = jest.fn();
-    render(
-      <SyncDialogFailed onRetry={onRetry} reason="Anki is not running." />,
-    );
+    render(<SyncFailed onRetry={onRetry} reason="Anki is not running." />);
 
     // when
     await user.click(screen.getByRole("button", { name: "Retry" }));
@@ -42,9 +40,7 @@ describe("SyncDialogFailed", () => {
     const onRetry = jest.fn();
 
     // when
-    render(
-      <SyncDialogFailed onRetry={onRetry} reason="Anki is not running." />,
-    );
+    render(<SyncFailed onRetry={onRetry} reason="Anki is not running." />);
 
     // then
     expect(screen.getByRole("alert")).toHaveTextContent(

@@ -8,8 +8,8 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SyncConflictChoice } from "src/gui/sync/SyncConflictChoice";
-import { SyncNoteRow } from "src/gui/sync/SyncNoteRow";
+import { SyncConflictChoice } from "src/gui/sync-dialog/SyncConflictChoice";
+import { SyncNoteRow } from "src/gui/sync-dialog/SyncNoteRow";
 
 const chip = {
   kind: "create" as const,

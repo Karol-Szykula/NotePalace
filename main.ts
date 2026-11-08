@@ -7,7 +7,7 @@ import { Anki } from "src/services/anki/anki";
 import { logger } from "src/services/logger";
 import { notepalaceIcon, noteFormLanguage } from "src/conf/constants";
 import { createNoteFormHandler } from "src/gui/note-form/processor";
-import { SyncDialogModal } from "src/gui/sync/SyncDialogModal";
+import { SyncDialogModal } from "src/gui/sync-dialog/SyncDialogModal";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
 import { registerSyncCommands } from "src/services/commands/sync/commands";

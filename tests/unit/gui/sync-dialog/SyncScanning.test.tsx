@@ -6,15 +6,15 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
-import { SyncDialogScanning } from "src/gui/sync/SyncDialogScanning";
+import { SyncScanning } from "src/gui/sync-dialog/SyncScanning";
 
-describe("SyncDialogScanning", () => {
+describe("SyncScanning", () => {
   test("given a count when rendered then the line carries it", () => {
     // given
     const scanned = 128;
 
     // when
-    render(<SyncDialogScanning scanned={scanned} />);
+    render(<SyncScanning scanned={scanned} />);
 
     // then
     expect(screen.getByText("Scanning… 128 notes")).toBeVisible();
@@ -25,7 +25,7 @@ describe("SyncDialogScanning", () => {
     const scanned = 1;
 
     // when
-    render(<SyncDialogScanning scanned={scanned} />);
+    render(<SyncScanning scanned={scanned} />);
 
     // then
     expect(screen.getByText("Scanning… 1 note")).toBeVisible();
@@ -36,7 +36,7 @@ describe("SyncDialogScanning", () => {
     const scanned = 5;
 
     // when
-    render(<SyncDialogScanning scanned={scanned} />);
+    render(<SyncScanning scanned={scanned} />);
 
     // then
     expect(screen.getByText("Scanning… 5 notes")).toHaveAttribute(

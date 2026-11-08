@@ -7,17 +7,17 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
-import { SyncDialogSummary } from "src/gui/sync/SyncDialogSummary";
+import { SyncSummary } from "src/gui/sync-dialog/SyncSummary";
 
 const noCounts = { changes: 0, conflicts: 0, deletions: 0 };
 
-describe("SyncDialogSummary", () => {
+describe("SyncSummary", () => {
   test("given a single change when rendered then it is named in the singular", () => {
     // given
     const counts = { ...noCounts, changes: 1 };
 
     // when
-    render(<SyncDialogSummary {...counts} />);
+    render(<SyncSummary {...counts} />);
 
     // then
     expect(screen.getByText("1 change")).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe("SyncDialogSummary", () => {
     const counts = { ...noCounts, changes: 12 };
 
     // when
-    render(<SyncDialogSummary {...counts} />);
+    render(<SyncSummary {...counts} />);
 
     // then
     expect(screen.getByText("12 changes")).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe("SyncDialogSummary", () => {
     const counts = noCounts;
 
     // when
-    render(<SyncDialogSummary {...counts} />);
+    render(<SyncSummary {...counts} />);
 
     // then
     expect(screen.getByText("No changes")).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("SyncDialogSummary", () => {
     const counts = { ...noCounts, changes: 2 };
 
     // when
-    render(<SyncDialogSummary {...counts} />);
+    render(<SyncSummary {...counts} />);
 
     // then
     expect(screen.queryByText(/conflict/)).not.toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("SyncDialogSummary", () => {
     const counts = { changes: 12, conflicts: 3, deletions: 2 };
 
     // when
-    render(<SyncDialogSummary {...counts} />);
+    render(<SyncSummary {...counts} />);
 
     // then
     for (const separator of screen.getAllByText("·")) {
@@ -74,7 +74,7 @@ describe("SyncDialogSummary", () => {
     const counts = { ...noCounts, conflicts: 3 };
 
     // when
-    render(<SyncDialogSummary {...counts} />);
+    render(<SyncSummary {...counts} />);
 
     // then
     expect(screen.getByText("3 conflicts")).toHaveClass(

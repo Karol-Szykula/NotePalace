@@ -1,11 +1,11 @@
 import type { JSX } from "react";
-import { SyncDialogSummary } from "src/gui/sync/SyncDialogSummary";
+import { SyncSummary } from "src/gui/sync-dialog/SyncSummary";
 import { maximalSyncReport, summaryTotals } from "../../fixtures/sync-report";
 
 export function Full(): JSX.Element {
   return (
     <div className="gallery__surface">
-      <SyncDialogSummary {...summaryTotals(maximalSyncReport)} />
+      <SyncSummary {...summaryTotals(maximalSyncReport)} />
     </div>
   );
 }

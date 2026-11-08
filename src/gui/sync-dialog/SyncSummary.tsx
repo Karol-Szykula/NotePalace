@@ -3,13 +3,13 @@ import { mergeClasses } from "src/gui/classes";
 import { plural, t } from "src/i18n";
 import { syncDialogClasses } from "./classes";
 
-export interface SyncDialogSummaryCounts {
+export interface SyncSummaryCounts {
   readonly changes: number;
   readonly conflicts: number;
   readonly deletions: number;
 }
 
-export const emptySummary: SyncDialogSummaryCounts = {
+export const emptySummary: SyncSummaryCounts = {
   changes: 0,
   conflicts: 0,
   deletions: 0,
@@ -24,7 +24,7 @@ interface SummaryPart {
   readonly tone?: string;
 }
 
-function summaryParts(counts: SyncDialogSummaryCounts): SummaryPart[] {
+function summaryParts(counts: SyncSummaryCounts): SummaryPart[] {
   const parts: SummaryPart[] = [
     { count: counts.changes, labelKey: "syncDialog.changes" },
     {
@@ -47,9 +47,7 @@ function NoChangesLine(): JSX.Element {
   );
 }
 
-export function SyncDialogSummary(
-  counts: SyncDialogSummaryCounts,
-): JSX.Element {
+export function SyncSummary(counts: SyncSummaryCounts): JSX.Element {
   const parts = summaryParts(counts);
 
   if (parts.length === 0) {

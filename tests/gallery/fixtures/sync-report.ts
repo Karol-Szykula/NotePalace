@@ -1,4 +1,4 @@
-import type { SyncDialogSummaryCounts } from "src/gui/sync/SyncDialogSummary";
+import type { SyncSummaryCounts } from "src/gui/sync-dialog/SyncSummary";
 import type { SyncReport } from "src/services/commands/sync/report";
 
 export const maximalSyncReport: SyncReport = {
@@ -25,7 +25,7 @@ export const maximalSyncReport: SyncReport = {
   purgedRecords: 1,
 };
 
-export function summaryTotals(report: SyncReport): SyncDialogSummaryCounts {
+export function summaryTotals(report: SyncReport): SyncSummaryCounts {
   let conflicts = 0;
   let created = 0;
   let pushed = 0;

@@ -3,15 +3,12 @@ import { Button } from "src/gui/components/Button";
 import { t } from "src/i18n";
 import { syncDialogClasses } from "./classes";
 
-export interface SyncDialogFailedProps {
+export interface SyncFailedProps {
   readonly onRetry: () => void;
   readonly reason: string;
 }
 
-export function SyncDialogFailed({
-  onRetry,
-  reason,
-}: SyncDialogFailedProps): JSX.Element {
+export function SyncFailed({ onRetry, reason }: SyncFailedProps): JSX.Element {
   return (
     <div className={syncDialogClasses.failed}>
       <div className={syncDialogClasses.failedMessage} role="alert">
