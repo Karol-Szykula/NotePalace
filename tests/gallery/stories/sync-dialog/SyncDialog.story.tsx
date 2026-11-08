@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { SyncDialog } from "src/gui/sync/SyncDialog";
+import { SyncDialog } from "src/gui/sync-dialog/SyncDialog";
 import { syntheticReport, syntheticRows } from "../../fixtures/sync-body";
 import { summaryTotals } from "../../fixtures/sync-report";
 

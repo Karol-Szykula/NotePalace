@@ -3,13 +3,11 @@ import { Button } from "src/gui/components/Button";
 import { t } from "src/i18n";
 import { syncDialogClasses } from "./classes";
 
-export interface SyncDialogFooterProps {
+export interface SyncFooterProps {
   readonly onClose: () => void;
 }
 
-export function SyncDialogFooter({
-  onClose,
-}: SyncDialogFooterProps): JSX.Element {
+export function SyncFooter({ onClose }: SyncFooterProps): JSX.Element {
   return (
     <footer className={syncDialogClasses.footer}>
       <Button className={syncDialogClasses.close} onClick={onClose}>

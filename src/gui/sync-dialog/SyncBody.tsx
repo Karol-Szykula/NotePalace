@@ -56,7 +56,7 @@ type SyncRowData =
 
 export type SyncRows = Partial<Record<SyncCategoryId, readonly SyncRowData[]>>;
 
-export interface SyncDialogBodyProps {
+export interface SyncBodyProps {
   readonly report: SyncReport;
   readonly rows?: SyncRows | undefined;
 }
@@ -221,10 +221,10 @@ function rowElement(row: SyncRowData): JSX.Element {
   }
 }
 
-export function SyncDialogBody({
+export function SyncBody({
   report,
   rows = {},
-}: SyncDialogBodyProps): JSX.Element | null {
+}: SyncBodyProps): JSX.Element | null {
   if (!hasSections(report)) {
     return null;
   }

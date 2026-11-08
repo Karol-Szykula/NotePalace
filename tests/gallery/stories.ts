@@ -12,13 +12,13 @@ import {
 } from "./stories/note-form/ClozeNoteForm.story";
 import {
   Empty as SyncDialogEmpty,
-  Failed as SyncDialogFailed,
-  Scanning as SyncDialogScanning,
+  Failed as SyncFailed,
+  Scanning as SyncScanning,
   Shell as SyncDialogShell,
 } from "./stories/sync-dialog/SyncDialog.story";
-import { Plain as SyncDialogFooterPlain } from "./stories/sync-dialog/SyncDialogFooter.story";
-import { Plain as SyncDialogHeaderPlain } from "./stories/sync-dialog/SyncDialogHeader.story";
-import { Full as SyncDialogSummaryFull } from "./stories/sync-dialog/SyncDialogSummary.story";
+import { Plain as SyncFooterPlain } from "./stories/sync-dialog/SyncFooter.story";
+import { Plain as SyncHeaderPlain } from "./stories/sync-dialog/SyncHeader.story";
+import { Full as SyncSummaryFull } from "./stories/sync-dialog/SyncSummary.story";
 import { Choices as SyncConflictChoiceChoices } from "./stories/sync-dialog/SyncConflictChoice.story";
 import { Rows as SyncNoteRowRows } from "./stories/sync-dialog/SyncNoteRow.story";
 import { Rows as SyncReferenceRowRows } from "./stories/sync-dialog/SyncReferenceRow.story";
@@ -33,16 +33,16 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/ReadWithError": ClozeReadWithError,
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
   "sync-dialog/SyncDialog/Empty": SyncDialogEmpty,
-  "sync-dialog/SyncDialog/Failed": SyncDialogFailed,
-  "sync-dialog/SyncDialog/Scanning": SyncDialogScanning,
+  "sync-dialog/SyncDialog/Failed": SyncFailed,
+  "sync-dialog/SyncDialog/Scanning": SyncScanning,
   "sync-dialog/SyncDialog/Shell": SyncDialogShell,
-  "sync-dialog/Footer": SyncDialogFooterPlain,
-  "sync-dialog/Header": SyncDialogHeaderPlain,
+  "sync-dialog/Footer": SyncFooterPlain,
+  "sync-dialog/Header": SyncHeaderPlain,
   "sync-dialog/ConflictChoice": SyncConflictChoiceChoices,
   "sync-dialog/NoteRow": SyncNoteRowRows,
   "sync-dialog/ReferenceRow": SyncReferenceRowRows,
   "sync-dialog/Section": SyncSectionSections,
-  "sync-dialog/Summary": SyncDialogSummaryFull,
+  "sync-dialog/Summary": SyncSummaryFull,
 };
 
 export const storyIds: string[] = Object.keys(stories).sort();

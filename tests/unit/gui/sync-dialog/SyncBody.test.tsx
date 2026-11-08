@@ -7,7 +7,7 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen, within } from "@testing-library/react";
 import type { SyncReport } from "src/services/commands/sync/report";
-import { type SyncRows, SyncDialogBody } from "src/gui/sync/SyncDialogBody";
+import { type SyncRows, SyncBody } from "src/gui/sync-dialog/SyncBody";
 
 const emptyReport: SyncReport = {
   decks: [],
@@ -39,13 +39,13 @@ const twoSectionsReport: SyncReport = {
   deleted: 2,
 };
 
-describe("SyncDialogBody", () => {
+describe("SyncBody", () => {
   test("given only conflicts and deletions when rendered then both sections are shown open", () => {
     // given
     const report = twoSectionsReport;
 
     // when
-    render(<SyncDialogBody report={report} />);
+    render(<SyncBody report={report} />);
 
     // then
     expect(screen.getAllByRole("group")).toHaveLength(2);
@@ -62,7 +62,7 @@ describe("SyncDialogBody", () => {
     const report = emptyReport;
 
     // when
-    const { container } = render(<SyncDialogBody report={report} />);
+    const { container } = render(<SyncBody report={report} />);
 
     // then
     expect(container).toBeEmptyDOMElement();
@@ -73,7 +73,7 @@ describe("SyncDialogBody", () => {
     const report: SyncReport = { ...emptyReport, decks: [quietDeck] };
 
     // when
-    render(<SyncDialogBody report={report} />);
+    render(<SyncBody report={report} />);
 
     // then
     expect(
@@ -86,7 +86,7 @@ describe("SyncDialogBody", () => {
     const report = twoSectionsReport;
 
     // when
-    render(<SyncDialogBody report={report} />);
+    render(<SyncBody report={report} />);
 
     // then
     const conflicts = screen.getByText("Conflicts").closest("details");
@@ -109,7 +109,7 @@ describe("SyncDialogBody", () => {
     };
 
     // when
-    render(<SyncDialogBody report={report} />);
+    render(<SyncBody report={report} />);
 
     // then
     expect(screen.getByText("Archive/Old notes.md")).toBeVisible();
@@ -126,7 +126,7 @@ describe("SyncDialogBody", () => {
     };
 
     // when
-    render(<SyncDialogBody report={report} />);
+    render(<SyncBody report={report} />);
 
     // then
     expect(screen.getByText("Note 42")).toBeVisible();
@@ -151,7 +151,7 @@ describe("SyncDialogBody", () => {
     };
 
     // when
-    render(<SyncDialogBody report={report} rows={rows} />);
+    render(<SyncBody report={report} rows={rows} />);
 
     // then
     expect(screen.getByText("Sample row")).toBeVisible();
@@ -171,9 +171,7 @@ describe("SyncDialogBody", () => {
     };
 
     // when
-    const { container } = render(
-      <SyncDialogBody report={emptyReport} rows={rows} />,
-    );
+    const { container } = render(<SyncBody report={emptyReport} rows={rows} />);
 
     // then
     expect(container).toBeEmptyDOMElement();

@@ -7,7 +7,10 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import type { SyncReport } from "src/services/commands/sync/report";
-import { type SyncDialogPhase, SyncDialog } from "src/gui/sync/SyncDialog";
+import {
+  type SyncDialogPhase,
+  SyncDialog,
+} from "src/gui/sync-dialog/SyncDialog";
 
 const emptyReport: SyncReport = {
   decks: [],

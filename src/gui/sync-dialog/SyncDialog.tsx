@@ -2,16 +2,16 @@ import type { JSX } from "react";
 import { mergeClasses } from "src/gui/classes";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "./classes";
-import { hasSections, SyncDialogBody, type SyncRows } from "./SyncDialogBody";
-import { SyncDialogFailed } from "./SyncDialogFailed";
-import { SyncDialogFooter } from "./SyncDialogFooter";
-import { SyncDialogHeader } from "./SyncDialogHeader";
-import { SyncDialogScanning } from "./SyncDialogScanning";
+import { hasSections, SyncBody, type SyncRows } from "./SyncBody";
+import { SyncFailed } from "./SyncFailed";
+import { SyncFooter } from "./SyncFooter";
+import { SyncHeader } from "./SyncHeader";
+import { SyncScanning } from "./SyncScanning";
 import {
   emptySummary,
-  SyncDialogSummary,
-  type SyncDialogSummaryCounts,
-} from "./SyncDialogSummary";
+  SyncSummary,
+  type SyncSummaryCounts,
+} from "./SyncSummary";
 
 export type SyncDialogPhase =
   | {
@@ -29,21 +29,21 @@ export type SyncDialogPhase =
 export interface SyncDialogProps {
   readonly onClose: () => void;
   readonly phase?: SyncDialogPhase | undefined;
-  readonly summary?: SyncDialogSummaryCounts | undefined;
+  readonly summary?: SyncSummaryCounts | undefined;
 }
 
 function phaseContent(
   phase: SyncDialogPhase | undefined,
-  summary: SyncDialogSummaryCounts | undefined,
+  summary: SyncSummaryCounts | undefined,
 ): JSX.Element {
   switch (phase?.kind) {
     case "failed":
-      return <SyncDialogFailed onRetry={phase.onRetry} reason={phase.reason} />;
+      return <SyncFailed onRetry={phase.onRetry} reason={phase.reason} />;
     case "scanning":
-      return <SyncDialogScanning scanned={phase.scanned} />;
+      return <SyncScanning scanned={phase.scanned} />;
     case "review":
     case undefined:
-      return <SyncDialogSummary {...(summary ?? emptySummary)} />;
+      return <SyncSummary {...(summary ?? emptySummary)} />;
   }
 }
 
@@ -51,7 +51,7 @@ function bodyFor(phase: SyncDialogPhase | undefined): JSX.Element | null {
   if (phase?.kind !== "review" || !hasSections(phase.report)) {
     return null;
   }
-  return <SyncDialogBody report={phase.report} rows={phase.rows} />;
+  return <SyncBody report={phase.report} rows={phase.rows} />;
 }
 
 function hasBodyArea(phase: SyncDialogPhase | undefined): boolean {
@@ -73,10 +73,10 @@ export function SyncDialog({
         isEmpty ? syncDialogClasses.dialogEmpty : undefined,
       )}
     >
-      <SyncDialogHeader />
+      <SyncHeader />
       {phaseContent(phase, summary)}
       {body}
-      <SyncDialogFooter onClose={onClose} />
+      <SyncFooter onClose={onClose} />
     </div>
   );
 }

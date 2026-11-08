@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import { syncDialogClasses } from "src/gui/sync/classes";
-import { SyncSection } from "src/gui/sync/SyncSection";
+import { syncDialogClasses } from "src/gui/sync-dialog/classes";
+import { SyncSection } from "src/gui/sync-dialog/SyncSection";
 
 function SampleRow({ text }: { readonly text: string }): JSX.Element {
   return <p className="gallery__sample-row">{text}</p>;

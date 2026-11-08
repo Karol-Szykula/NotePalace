@@ -1,10 +1,10 @@
 import type { JSX } from "react";
-import { SyncDialogHeader } from "src/gui/sync/SyncDialogHeader";
+import { SyncFooter } from "src/gui/sync-dialog/SyncFooter";
 
 export function Plain(): JSX.Element {
   return (
     <div className="gallery__surface">
-      <SyncDialogHeader />
+      <SyncFooter onClose={() => undefined} />
     </div>
   );
 }
