@@ -16,6 +16,8 @@ export const syncDialogClasses = {
   referenceList: `${block}__reference-list`,
   referenceRow: `${block}__reference`,
   row: `${block}__row`,
+  scanning: `${block}__scanning`,
+  scanningSpinner: `${block}__scanning-spinner`,
   rowAction: `${block}__row-action`,
   rowDetails: `${block}__row-details`,
   rowLabel: `${block}__row-label`,
@@ -33,4 +35,5 @@ export const syncDialogClasses = {
   summarySeparator: `${block}__summary-separator`,
   summaryWarning: `${block}__summary-warning`,
   title: `${block}__title`,
+  visuallyHidden: `${block}__visually-hidden`,
 } as const;

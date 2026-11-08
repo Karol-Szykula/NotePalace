@@ -314,6 +314,11 @@ const en = {
     },
     noChanges: "No changes",
     noteId: "Note {id}",
+    scanning: {
+      one: "Scanning… 1 note",
+      other: "Scanning… {count} notes",
+    },
+    scanningStatus: "Scanning",
     title: "Sync with Anki",
   },
   sync: {
