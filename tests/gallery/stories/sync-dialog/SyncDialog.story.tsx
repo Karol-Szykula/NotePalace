@@ -52,3 +52,14 @@ export function Failed(): JSX.Element {
     </div>
   );
 }
+
+export function Applying(): JSX.Element {
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog
+        onClose={() => undefined}
+        phase={{ applied: 12, kind: "applying", total: 30 }}
+      />
+    </div>
+  );
+}

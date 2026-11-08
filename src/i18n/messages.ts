@@ -274,17 +274,7 @@ const en = {
     anki: "Anki",
   },
   syncDialog: {
-    changes: {
-      one: "1 change",
-      other: "{count} changes",
-    },
-    close: "Close",
-    conflictChoice: "Conflict",
-    conflictPull: "Pull",
-    conflictPullTooltip: "Pull from Anki",
-    conflictPush: "Push",
-    conflictPushTooltip: "Push to Anki",
-    conflictSkip: "Skip",
+    applying: "Applying {applied} of {total}",
     categories: {
       conflicts: "Conflicts",
       deletions: "Deletions",
@@ -300,22 +290,33 @@ const en = {
       upToDate: "Up to date",
       updatesPushed: "Updates pushed to Anki",
     },
+    changes: {
+      one: "1 change",
+      other: "{count} changes",
+    },
+    close: "Close",
+    conflictChoice: "Conflict",
+    conflictPull: "Pull",
+    conflictPullTooltip: "Pull from Anki",
+    conflictPush: "Push",
+    conflictPushTooltip: "Push to Anki",
+    conflictSkip: "Skip",
     conflicts: {
       one: "1 conflict",
       other: "{count} conflicts",
     },
-    invalidBlocks: {
-      one: "1 note-form block",
-      other: "{count} note-form blocks",
-    },
-    failed: "The scan failed",
     deletions: {
       one: "1 deletion",
       other: "{count} deletions",
     },
+    failed: "The scan failed",
+    invalidBlocks: {
+      one: "1 note-form block",
+      other: "{count} note-form blocks",
+    },
     noChanges: "No changes",
-    retry: "Retry",
     noteId: "Note {id}",
+    retry: "Retry",
     scanning: {
       one: "Scanning… 1 note",
       other: "Scanning… {count} notes",

@@ -30,6 +30,10 @@
   --notepalace-sync-dialog-spinner-size:      1rem;
   --notepalace-sync-dialog-spinner-stroke:    0.125rem;
   --notepalace-sync-dialog-spinner-turn:      900ms;
+  --notepalace-sync-dialog-applying-gap:        0.75rem;
+  --notepalace-sync-dialog-applying-bar-width:  16rem;
+  --notepalace-sync-dialog-applying-bar-height: 0.5rem;
+  --notepalace-sync-dialog-applying-bar-radius: 999px;
   --notepalace-sync-dialog-failed-gap:        0.75rem;
   --notepalace-sync-dialog-visually-hidden-size: 0.0625rem;
   --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
@@ -514,6 +518,42 @@ body {
   .notepalace-sync-dialog__scanning-spinner {
     animation: none;
   }
+}
+
+.notepalace-sync-dialog__applying {
+  align-items:     center;
+  display:         flex;
+  flex:            1;
+  flex-direction:  column;
+  gap:             var(--notepalace-sync-dialog-applying-gap);
+  justify-content: center;
+  padding:         0 var(--notepalace-sync-dialog-row-inset);
+  text-align:      center;
+}
+
+.notepalace-sync-dialog__applying-label {
+  font-size: var(--notepalace-sync-dialog-phase-font-size);
+  margin:    0;
+}
+
+.notepalace-sync-dialog__applying-bar {
+  appearance:    none;
+  background:    var(--background-modifier-border);
+  border:        none;
+  border-radius: var(--notepalace-sync-dialog-applying-bar-radius);
+  height:        var(--notepalace-sync-dialog-applying-bar-height);
+  overflow:      hidden;
+  width:         var(--notepalace-sync-dialog-applying-bar-width);
+}
+
+.notepalace-sync-dialog__applying-bar::-webkit-progress-bar {
+  background:    var(--background-modifier-border);
+  border-radius: var(--notepalace-sync-dialog-applying-bar-radius);
+}
+
+.notepalace-sync-dialog__applying-bar::-webkit-progress-value {
+  background:    var(--interactive-accent);
+  border-radius: var(--notepalace-sync-dialog-applying-bar-radius);
 }
 
 .notepalace-sync-dialog__body {

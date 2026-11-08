@@ -11,6 +11,7 @@ import {
   ReadWithImage as ClozeReadWithImage,
 } from "./stories/note-form/ClozeNoteForm.story";
 import {
+  Applying as SyncDialogApplying,
   Empty as SyncDialogEmpty,
   Failed as SyncFailed,
   Scanning as SyncScanning,
@@ -32,6 +33,7 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/Read": ClozeRead,
   "note-form/ClozeNoteForm/ReadWithError": ClozeReadWithError,
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
+  "sync-dialog/SyncDialog/Applying": SyncDialogApplying,
   "sync-dialog/SyncDialog/Empty": SyncDialogEmpty,
   "sync-dialog/SyncDialog/Failed": SyncFailed,
   "sync-dialog/SyncDialog/Scanning": SyncScanning,
@@ -53,6 +55,7 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/Footer": "dialog",
   "sync-dialog/Header": "dialog",
   "sync-dialog/ConflictChoice": "dialog",
+  "sync-dialog/SyncDialog/Applying": "dialog",
   "sync-dialog/SyncDialog/Empty": "dialog",
   "sync-dialog/NoteRow": "dialog",
   "sync-dialog/ReferenceRow": "dialog",

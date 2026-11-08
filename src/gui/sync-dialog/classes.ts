@@ -1,6 +1,9 @@
 const block = "notepalace-sync-dialog";
 
 export const syncDialogClasses = {
+  applying: `${block}__applying`,
+  applyingBar: `${block}__applying-bar`,
+  applyingLabel: `${block}__applying-label`,
   body: `${block}__body`,
   choice: `${block}__choice`,
   choiceInput: `${block}__choice-input`,

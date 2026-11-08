@@ -2,15 +2,21 @@ import type { JSX } from "react";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "./classes";
 import type { SyncRows } from "./components/SyncBody";
-import { SyncEmpty } from "./phases/SyncEmpty";
-import { SyncFailed } from "./phases/SyncFailed";
 import { SyncFooter } from "./components/SyncFooter";
 import { SyncHeader } from "./components/SyncHeader";
+import type { SyncSummaryCounts } from "./components/SyncSummary";
+import { SyncApplying } from "./phases/SyncApplying";
+import { SyncEmpty } from "./phases/SyncEmpty";
+import { SyncFailed } from "./phases/SyncFailed";
 import { SyncReview } from "./phases/SyncReview";
 import { SyncScanning } from "./phases/SyncScanning";
-import type { SyncSummaryCounts } from "./components/SyncSummary";
 
 export type SyncDialogPhase =
+  | {
+      readonly kind: "applying";
+      readonly applied: number;
+      readonly total: number;
+    }
   | {
       readonly kind: "failed";
       readonly onRetry: () => void;
@@ -34,6 +40,8 @@ function phaseContent(
   summary: SyncSummaryCounts | undefined,
 ): JSX.Element {
   switch (phase?.kind) {
+    case "applying":
+      return <SyncApplying applied={phase.applied} total={phase.total} />;
     case "failed":
       return <SyncFailed onRetry={phase.onRetry} reason={phase.reason} />;
     case "scanning":
