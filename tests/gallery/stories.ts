@@ -12,6 +12,7 @@ import {
 } from "./stories/note-form/ClozeNoteForm.story";
 import {
   Empty as SyncDialogEmpty,
+  Scanning as SyncDialogScanning,
   Shell as SyncDialogShell,
 } from "./stories/sync-dialog/SyncDialog.story";
 import { Plain as SyncDialogFooterPlain } from "./stories/sync-dialog/SyncDialogFooter.story";
@@ -31,6 +32,7 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/ReadWithError": ClozeReadWithError,
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
   "sync-dialog/SyncDialog/Empty": SyncDialogEmpty,
+  "sync-dialog/SyncDialog/Scanning": SyncDialogScanning,
   "sync-dialog/SyncDialog/Shell": SyncDialogShell,
   "sync-dialog/Footer": SyncDialogFooterPlain,
   "sync-dialog/Header": SyncDialogHeaderPlain,
@@ -54,6 +56,7 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/ReferenceRow": "dialog",
   "sync-dialog/Section": "dialog",
   "sync-dialog/Summary": "dialog",
+  "sync-dialog/SyncDialog/Scanning": "dialog",
   "sync-dialog/SyncDialog/Shell": "dialog",
 };
 

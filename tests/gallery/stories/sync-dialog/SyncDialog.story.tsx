@@ -23,3 +23,11 @@ export function Empty(): JSX.Element {
     </div>
   );
 }
+
+export function Scanning(): JSX.Element {
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog onClose={() => undefined} scanning={{ scanned: 128 }} />
+    </div>
+  );
+}

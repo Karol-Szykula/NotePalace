@@ -26,7 +26,11 @@
   --notepalace-sync-dialog-row-gap:                0.5rem;
   --notepalace-sync-dialog-row-details-padding:    0 var(--notepalace-sync-dialog-row-inset) 0.5rem calc(var(--notepalace-sync-dialog-chevron-size) + var(--notepalace-sync-dialog-row-gap));
   --notepalace-sync-dialog-summary-font-size: 0.85em;
-  --notepalace-sync-dialog-empty-font-size:   1.1em;
+  --notepalace-sync-dialog-phase-font-size:   1.1em;
+  --notepalace-sync-dialog-spinner-size:      1rem;
+  --notepalace-sync-dialog-spinner-stroke:    0.125rem;
+  --notepalace-sync-dialog-spinner-turn:      900ms;
+  --notepalace-sync-dialog-visually-hidden-size: 0.0625rem;
   --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
   --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
   --notepalace-sync-dialog-footer-gap:     0.5rem;
@@ -435,7 +439,7 @@ body {
   align-items:     center;
   display:         flex;
   flex:            1;
-  font-size:       var(--notepalace-sync-dialog-empty-font-size);
+  font-size:       var(--notepalace-sync-dialog-phase-font-size);
   justify-content: center;
 }
 
@@ -449,6 +453,45 @@ body {
 
 .notepalace-sync-dialog__summary-danger {
   color: var(--text-error);
+}
+
+.notepalace-sync-dialog__scanning {
+  align-items:     center;
+  display:         flex;
+  flex:            1;
+  font-size:       var(--notepalace-sync-dialog-phase-font-size);
+  gap:             var(--notepalace-sync-dialog-row-gap);
+  justify-content: center;
+}
+
+.notepalace-sync-dialog__visually-hidden {
+  clip-path:   inset(50%);
+  height:      var(--notepalace-sync-dialog-visually-hidden-size);
+  overflow:    hidden;
+  position:    absolute;
+  white-space: nowrap;
+  width:       var(--notepalace-sync-dialog-visually-hidden-size);
+}
+
+.notepalace-sync-dialog__scanning-spinner {
+  animation:        notepalace-sync-dialog-spin var(--notepalace-sync-dialog-spinner-turn) linear infinite;
+  border:           var(--notepalace-sync-dialog-spinner-stroke) solid var(--background-modifier-border);
+  border-radius:    50%;
+  border-top-color: var(--interactive-accent);
+  height:           var(--notepalace-sync-dialog-spinner-size);
+  width:            var(--notepalace-sync-dialog-spinner-size);
+}
+
+@keyframes notepalace-sync-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notepalace-sync-dialog__scanning-spinner {
+    animation: none;
+  }
 }
 
 .notepalace-sync-dialog__body {

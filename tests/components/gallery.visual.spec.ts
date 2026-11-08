@@ -20,6 +20,7 @@ const screens = [
   "sync-dialog/Section",
   "sync-dialog/Summary",
   "sync-dialog/SyncDialog/Empty",
+  "sync-dialog/SyncDialog/Scanning",
   "sync-dialog/SyncDialog/Shell",
 ];
 
