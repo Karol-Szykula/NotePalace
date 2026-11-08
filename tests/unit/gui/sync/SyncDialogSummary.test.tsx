@@ -42,7 +42,7 @@ describe("SyncDialogSummary", () => {
     render(<SyncDialogSummary {...counts} />);
 
     // then
-    expect(screen.getByText("no changes")).toBeInTheDocument();
+    expect(screen.getByText("No changes")).toBeInTheDocument();
   });
 
   test("given no conflicts when rendered then the line leaves them out", () => {

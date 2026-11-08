@@ -44,7 +44,7 @@ test("given sections with and without an action when mounted then their chips sh
   mount,
 }) => {
   // given
-  const storyId = "sync-dialog/Body";
+  const storyId = "sync-dialog/SyncDialog/Shell";
   const rows = await mount(storyId);
   const chips = rows.locator("[role=group][aria-label]:visible");
 

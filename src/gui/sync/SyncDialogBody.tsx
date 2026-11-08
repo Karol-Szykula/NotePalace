@@ -1,12 +1,18 @@
-import type { JSX, ReactNode } from "react";
-import { t, type MessageKey } from "src/i18n";
+import type { JSX } from "react";
+import type { NoteDetailsData } from "@shared/components/NoteDetails";
+import type { StatusChipProps } from "@shared/components/StatusChip";
+import { plural, t, type MessageKey } from "src/i18n";
 import type {
   SyncDeckReport,
   SyncReport,
 } from "src/services/commands/sync/report";
+import { type ConflictChoice, SyncConflictChoice } from "./SyncConflictChoice";
+import { syncDialogClasses } from "./classes";
+import { SyncNoteRow } from "./SyncNoteRow";
+import { SyncReferenceRow } from "./SyncReferenceRow";
 import { SyncSection } from "./SyncSection";
 
-export type SyncCategoryId =
+type SyncCategoryId =
   | "conflicts"
   | "deletions"
   | "duplicateIds"
@@ -21,9 +27,38 @@ export type SyncCategoryId =
   | "upToDate"
   | "updatesPushed";
 
+interface SyncNoteRowData {
+  readonly chip: StatusChipProps;
+  readonly choice?: { readonly value?: ConflictChoice | undefined } | undefined;
+  readonly details?: NoteDetailsData | undefined;
+  readonly id: string;
+  readonly isExpandedByDefault?: boolean | undefined;
+  readonly title: string;
+}
+
+interface SyncReferenceRowData {
+  readonly id: string;
+  readonly label: string;
+  readonly references: readonly string[];
+}
+
+interface SyncGroupRowData {
+  readonly count: number;
+  readonly id: string;
+  readonly rows: readonly SyncRowData[];
+  readonly title: string;
+}
+
+type SyncRowData =
+  | ({ readonly kind: "note" } & SyncNoteRowData)
+  | ({ readonly kind: "reference" } & SyncReferenceRowData)
+  | ({ readonly kind: "group" } & SyncGroupRowData);
+
+export type SyncRows = Partial<Record<SyncCategoryId, readonly SyncRowData[]>>;
+
 export interface SyncDialogBodyProps {
   readonly report: SyncReport;
-  readonly rows?: Partial<Record<SyncCategoryId, ReactNode>>;
+  readonly rows?: SyncRows | undefined;
 }
 
 interface Category {
@@ -121,12 +156,81 @@ const categories: readonly Category[] = [
   },
 ];
 
+export function hasSections(report: SyncReport): boolean {
+  return categories.some((category) => category.count(report) > 0);
+}
+
+function reportRows(
+  report: SyncReport,
+  category: SyncCategoryId,
+): readonly SyncRowData[] {
+  switch (category) {
+    case "invalidFiles":
+      return report.invalidFiles.map((file) => ({
+        id: file.path,
+        kind: "reference",
+        label: file.path,
+        references: [plural("syncDialog.invalidBlocks", file.blocks)],
+      }));
+    case "duplicateIds":
+      return report.duplicates.map((duplicate) => ({
+        id: `note-${duplicate.noteId}`,
+        kind: "reference",
+        label: t("syncDialog.noteId", { id: duplicate.noteId }),
+        references: duplicate.paths,
+      }));
+    default:
+      return [];
+  }
+}
+
+function rowElement(row: SyncRowData): JSX.Element {
+  switch (row.kind) {
+    case "note":
+      return (
+        <SyncNoteRow
+          action={
+            row.choice === undefined ? undefined : (
+              <SyncConflictChoice
+                onChange={() => undefined}
+                value={row.choice.value}
+              />
+            )
+          }
+          chip={row.chip}
+          details={row.details}
+          isExpandedByDefault={row.isExpandedByDefault}
+          key={row.id}
+          title={row.title}
+        />
+      );
+    case "reference":
+      return (
+        <SyncReferenceRow
+          key={row.id}
+          label={row.label}
+          references={row.references}
+        />
+      );
+    case "group":
+      return (
+        <SyncSection count={row.count} key={row.id} title={row.title}>
+          {row.rows.map(rowElement)}
+        </SyncSection>
+      );
+  }
+}
+
 export function SyncDialogBody({
   report,
   rows = {},
-}: SyncDialogBodyProps): JSX.Element {
+}: SyncDialogBodyProps): JSX.Element | null {
+  if (!hasSections(report)) {
+    return null;
+  }
+
   return (
-    <>
+    <div className={syncDialogClasses.body}>
       {categories
         .map((category) => ({ category, count: category.count(report) }))
         .filter(({ count }) => count > 0)
@@ -137,9 +241,11 @@ export function SyncDialogBody({
             key={category.id}
             title={t(category.titleKey)}
           >
-            {rows[category.id]}
+            {(rows[category.id] ?? reportRows(report, category.id)).map((row) =>
+              rowElement(row),
+            )}
           </SyncSection>
         ))}
-    </>
+    </div>
   );
 }

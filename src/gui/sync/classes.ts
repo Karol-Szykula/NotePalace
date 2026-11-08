@@ -9,6 +9,7 @@ export const syncDialogClasses = {
   close: `${block}__close`,
   footer: `${block}__footer`,
   dialog: block,
+  dialogEmpty: `${block}--empty`,
   header: `${block}__header`,
   referenceItem: `${block}__reference-item`,
   referenceLabel: `${block}__reference-label`,
