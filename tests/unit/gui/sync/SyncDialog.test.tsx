@@ -7,7 +7,7 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import type { SyncReport } from "src/services/commands/sync/report";
-import { SyncDialog } from "src/gui/sync/SyncDialog";
+import { type SyncDialogPhase, SyncDialog } from "src/gui/sync/SyncDialog";
 
 const emptyReport: SyncReport = {
   decks: [],
@@ -63,7 +63,10 @@ describe("SyncDialog", () => {
 
     // when
     const { container } = render(
-      <SyncDialog onClose={onClose} scanning={scanning} />,
+      <SyncDialog
+        onClose={onClose}
+        phase={{ kind: "scanning", ...scanning }}
+      />,
     );
 
     // then
@@ -79,22 +82,30 @@ describe("SyncDialog", () => {
     );
   });
 
-  test("given scanning and a report when rendered then scanning wins", () => {
+  test("given a failed phase when rendered then the body and the summary are absent", () => {
     // given
-    const scanning = { scanned: 3 };
+    const phase: SyncDialogPhase = {
+      kind: "failed",
+      onRetry: jest.fn(),
+      reason: "Anki is not running.",
+    };
 
     // when
-    render(
-      <SyncDialog
-        onClose={onClose}
-        report={reportWithConflicts}
-        scanning={scanning}
-      />,
+    const { container } = render(
+      <SyncDialog onClose={onClose} phase={phase} />,
     );
 
     // then
-    expect(screen.getByText("Scanning… 3 notes")).toBeVisible();
-    expect(screen.queryByText("Conflicts")).not.toBeInTheDocument();
+    expect(screen.getByText("Anki is not running.")).toBeVisible();
+    expect(
+      container.querySelector(".notepalace-sync-dialog__summary"),
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector(".notepalace-sync-dialog__body"),
+    ).not.toBeInTheDocument();
+    expect(container.firstElementChild).not.toHaveClass(
+      "notepalace-sync-dialog--empty",
+    );
   });
 
   test("given a report with a section when rendered then the body renders it", () => {
@@ -103,7 +114,7 @@ describe("SyncDialog", () => {
 
     // when
     const { container } = render(
-      <SyncDialog onClose={onClose} report={report} />,
+      <SyncDialog onClose={onClose} phase={{ kind: "review", report }} />,
     );
 
     // then

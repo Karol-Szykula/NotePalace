@@ -308,11 +308,13 @@ const en = {
       one: "1 note-form block",
       other: "{count} note-form blocks",
     },
+    failed: "The scan failed",
     deletions: {
       one: "1 deletion",
       other: "{count} deletions",
     },
     noChanges: "No changes",
+    retry: "Retry",
     noteId: "Note {id}",
     scanning: {
       one: "Scanning… 1 note",

@@ -8,8 +8,11 @@ export function Shell(): JSX.Element {
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
         onClose={() => undefined}
-        report={syntheticReport}
-        rows={syntheticRows}
+        phase={{
+          kind: "review",
+          report: syntheticReport,
+          rows: syntheticRows,
+        }}
         summary={summaryTotals(syntheticReport)}
       />
     </div>
@@ -27,7 +30,25 @@ export function Empty(): JSX.Element {
 export function Scanning(): JSX.Element {
   return (
     <div className="gallery__surface gallery__dialog-window">
-      <SyncDialog onClose={() => undefined} scanning={{ scanned: 128 }} />
+      <SyncDialog
+        onClose={() => undefined}
+        phase={{ kind: "scanning", scanned: 128 }}
+      />
+    </div>
+  );
+}
+
+export function Failed(): JSX.Element {
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog
+        onClose={() => undefined}
+        phase={{
+          kind: "failed",
+          onRetry: () => undefined,
+          reason: "Anki is not running.",
+        }}
+      />
     </div>
   );
 }
