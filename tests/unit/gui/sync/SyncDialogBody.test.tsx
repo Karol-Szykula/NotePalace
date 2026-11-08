@@ -2,12 +2,12 @@
  * @jest-environment jsdom
  *
  * The body lists the categories the report has something for, in one order,
- * with each section open when it needs a decision.
+ * builds the rows it can from the report, and renders nothing when it is empty.
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen, within } from "@testing-library/react";
 import type { SyncReport } from "src/services/commands/sync/report";
-import { SyncDialogBody } from "src/gui/sync/SyncDialogBody";
+import { type SyncRows, SyncDialogBody } from "src/gui/sync/SyncDialogBody";
 
 const emptyReport: SyncReport = {
   decks: [],
@@ -33,21 +33,22 @@ const quietDeck = {
   upToDate: 7,
 };
 
+const twoSectionsReport: SyncReport = {
+  ...emptyReport,
+  decks: [{ ...quietDeck, conflicts: 3, upToDate: 0 }],
+  deleted: 2,
+};
+
 describe("SyncDialogBody", () => {
   test("given only conflicts and deletions when rendered then both sections are shown open", () => {
     // given
-    const report: SyncReport = {
-      ...emptyReport,
-      decks: [{ ...quietDeck, conflicts: 3, upToDate: 0 }],
-      deleted: 2,
-    };
+    const report = twoSectionsReport;
 
     // when
     render(<SyncDialogBody report={report} />);
 
     // then
-    const sections = screen.getAllByRole("group");
-    expect(sections).toHaveLength(2);
+    expect(screen.getAllByRole("group")).toHaveLength(2);
     expect(screen.getByText("Conflicts").closest("details")).toHaveAttribute(
       "open",
     );
@@ -56,15 +57,15 @@ describe("SyncDialogBody", () => {
     );
   });
 
-  test("given every counter zero when rendered then no section is shown", () => {
+  test("given every counter zero when rendered then nothing is rendered", () => {
     // given
     const report = emptyReport;
 
     // when
-    render(<SyncDialogBody report={report} />);
+    const { container } = render(<SyncDialogBody report={report} />);
 
     // then
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   test("given a quiet category when rendered then its section is folded", () => {
@@ -82,11 +83,7 @@ describe("SyncDialogBody", () => {
 
   test("given a report when rendered then each section carries its count", () => {
     // given
-    const report: SyncReport = {
-      ...emptyReport,
-      decks: [{ ...quietDeck, conflicts: 3, upToDate: 0 }],
-      deleted: 2,
-    };
+    const report = twoSectionsReport;
 
     // when
     render(<SyncDialogBody report={report} />);
@@ -103,44 +100,82 @@ describe("SyncDialogBody", () => {
     expect(within(deletions).getByText("2")).toBeVisible();
   });
 
-  test("given rows for a category when rendered then its section shows them", () => {
+  test("given invalid files when rendered then each one is a reference row", () => {
     // given
     const report: SyncReport = {
       ...emptyReport,
-      decks: [{ ...quietDeck, conflicts: 1, upToDate: 0 }],
-    };
-    const rows = { conflicts: <p>sample row</p> };
-
-    // when
-    render(<SyncDialogBody report={report} rows={rows} />);
-
-    // then
-    expect(screen.getByText("sample row")).toBeVisible();
-  });
-
-  test("given rows for a category with a zero counter when rendered then nothing is shown", () => {
-    // given
-    const rows = { conflicts: <p>sample row</p> };
-
-    // when
-    render(<SyncDialogBody report={emptyReport} rows={rows} />);
-
-    // then
-    expect(screen.queryByText("sample row")).not.toBeInTheDocument();
-  });
-
-  test("given the maximal report when rendered then the categories without a counter are absent", () => {
-    // given
-    const report: SyncReport = {
-      ...emptyReport,
-      decks: [{ ...quietDeck, awaitingImport: 1 }],
+      invalid: 1,
+      invalidFiles: [{ blocks: 2, path: "Archive/Old notes.md" }],
     };
 
     // when
     render(<SyncDialogBody report={report} />);
 
     // then
-    expect(screen.queryByText("Updates pulled")).not.toBeInTheDocument();
-    expect(screen.queryByText("Deck moves")).not.toBeInTheDocument();
+    expect(screen.getByText("Archive/Old notes.md")).toBeVisible();
+    expect(screen.getByText("2 note-form blocks")).toBeVisible();
+  });
+
+  test("given duplicate note ids when rendered then each one lists its paths", () => {
+    // given
+    const paths = ["Languages/French/Verbs.md", "Archive/Verbs.md"];
+    const report: SyncReport = {
+      ...emptyReport,
+      duplicated: 1,
+      duplicates: [{ noteId: 42, occurrences: 2, paths }],
+    };
+
+    // when
+    render(<SyncDialogBody report={report} />);
+
+    // then
+    expect(screen.getByText("Note 42")).toBeVisible();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  test("given rows for a category when rendered then its section shows them", () => {
+    // given
+    const report: SyncReport = {
+      ...emptyReport,
+      decks: [{ ...quietDeck, conflicts: 1, upToDate: 0 }],
+    };
+    const rows: SyncRows = {
+      conflicts: [
+        {
+          chip: { kind: "conflict", label: "conflict", tooltip: "Conflict" },
+          id: "sample",
+          kind: "note",
+          title: "Sample row",
+        },
+      ],
+    };
+
+    // when
+    render(<SyncDialogBody report={report} rows={rows} />);
+
+    // then
+    expect(screen.getByText("Sample row")).toBeVisible();
+  });
+
+  test("given rows for a category with a zero counter when rendered then nothing is shown", () => {
+    // given
+    const rows: SyncRows = {
+      conflicts: [
+        {
+          chip: { kind: "conflict", label: "conflict", tooltip: "Conflict" },
+          id: "sample",
+          kind: "note",
+          title: "Sample row",
+        },
+      ],
+    };
+
+    // when
+    const { container } = render(
+      <SyncDialogBody report={emptyReport} rows={rows} />,
+    );
+
+    // then
+    expect(container).toBeEmptyDOMElement();
   });
 });

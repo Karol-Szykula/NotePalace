@@ -304,11 +304,16 @@ const en = {
       one: "1 conflict",
       other: "{count} conflicts",
     },
+    invalidBlocks: {
+      one: "1 note-form block",
+      other: "{count} note-form blocks",
+    },
     deletions: {
       one: "1 deletion",
       other: "{count} deletions",
     },
-    noChanges: "no changes",
+    noChanges: "No changes",
+    noteId: "Note {id}",
     title: "Sync with Anki",
   },
   sync: {

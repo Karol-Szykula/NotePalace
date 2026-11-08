@@ -11,10 +11,10 @@ import {
 import { syncDialogClasses } from "./classes";
 
 export interface SyncNoteRowProps {
-  readonly action?: ReactNode;
+  readonly action?: ReactNode | undefined;
   readonly chip: StatusChipProps;
-  readonly details?: NoteDetailsData;
-  readonly isExpandedByDefault?: boolean;
+  readonly details?: NoteDetailsData | undefined;
+  readonly isExpandedByDefault?: boolean | undefined;
   readonly title: string;
 }
 

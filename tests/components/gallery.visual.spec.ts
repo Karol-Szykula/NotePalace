@@ -12,7 +12,6 @@ const screens = [
   "note-form/ClozeNoteForm/Read",
   "note-form/ClozeNoteForm/ReadWithError",
   "note-form/ClozeNoteForm/ReadWithImage",
-  "sync-dialog/Body",
   "sync-dialog/ConflictChoice",
   "sync-dialog/Footer",
   "sync-dialog/Header",
@@ -20,6 +19,8 @@ const screens = [
   "sync-dialog/ReferenceRow",
   "sync-dialog/Section",
   "sync-dialog/Summary",
+  "sync-dialog/SyncDialog/Empty",
+  "sync-dialog/SyncDialog/Shell",
 ];
 
 for (const screen of screens) {

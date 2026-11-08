@@ -26,6 +26,7 @@
   --notepalace-sync-dialog-row-gap:                0.5rem;
   --notepalace-sync-dialog-row-details-padding:    0 var(--notepalace-sync-dialog-row-inset) 0.5rem calc(var(--notepalace-sync-dialog-chevron-size) + var(--notepalace-sync-dialog-row-gap));
   --notepalace-sync-dialog-summary-font-size: 0.85em;
+  --notepalace-sync-dialog-empty-font-size:   1.1em;
   --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
   --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
   --notepalace-sync-dialog-footer-gap:     0.5rem;
@@ -428,6 +429,14 @@ body {
   font-size: var(--notepalace-sync-dialog-summary-font-size);
   margin: 0;
   padding: var(--notepalace-sync-dialog-summary-padding);
+}
+
+.notepalace-sync-dialog--empty > .notepalace-sync-dialog__summary {
+  align-items:     center;
+  display:         flex;
+  flex:            1;
+  font-size:       var(--notepalace-sync-dialog-empty-font-size);
+  justify-content: center;
 }
 
 .notepalace-sync-dialog__summary-separator {
