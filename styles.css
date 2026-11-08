@@ -30,6 +30,7 @@
   --notepalace-sync-dialog-spinner-size:      1rem;
   --notepalace-sync-dialog-spinner-stroke:    0.125rem;
   --notepalace-sync-dialog-spinner-turn:      900ms;
+  --notepalace-sync-dialog-failed-gap:        0.75rem;
   --notepalace-sync-dialog-visually-hidden-size: 0.0625rem;
   --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
   --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
@@ -453,6 +454,27 @@ body {
 
 .notepalace-sync-dialog__summary-danger {
   color: var(--text-error);
+}
+
+.notepalace-sync-dialog__failed {
+  align-items:     center;
+  display:         flex;
+  flex:            1;
+  flex-direction:  column;
+  gap:             var(--notepalace-sync-dialog-failed-gap);
+  justify-content: center;
+  padding:         0 var(--notepalace-sync-dialog-row-inset);
+  text-align:      center;
+}
+
+.notepalace-sync-dialog__failed-title {
+  font-size: var(--notepalace-sync-dialog-phase-font-size);
+  margin:    0;
+}
+
+.notepalace-sync-dialog__failed-reason {
+  color:  var(--text-muted);
+  margin: 0;
 }
 
 .notepalace-sync-dialog__scanning {
