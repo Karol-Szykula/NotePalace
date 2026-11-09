@@ -26,6 +26,7 @@ export type SyncDialogPhase =
     }
   | {
       readonly kind: "review";
+      readonly onMapFields?: (() => void) | undefined;
       readonly report: SyncReport;
       readonly rows?: SyncRows | undefined;
     }
@@ -57,7 +58,12 @@ function phaseContent(
       return <SyncScanning scanned={phase.scanned} />;
     case "review":
       return (
-        <SyncReview report={phase.report} rows={phase.rows} summary={summary} />
+        <SyncReview
+          onMapFields={phase.onMapFields}
+          report={phase.report}
+          rows={phase.rows}
+          summary={summary}
+        />
       );
     case "stopped":
       return (

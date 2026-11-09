@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { Button } from "src/gui/components/Button";
 import type { NoteDetailsData } from "@shared/components/NoteDetails";
 import type { StatusChipProps } from "@shared/components/StatusChip";
 import { plural, t, type MessageKey } from "src/i18n";
@@ -57,6 +58,7 @@ type SyncRowData =
 export type SyncRows = Partial<Record<SyncCategoryId, readonly SyncRowData[]>>;
 
 export interface SyncBodyProps {
+  readonly onMapFields?: (() => void) | undefined;
   readonly report: SyncReport;
   readonly rows?: SyncRows | undefined;
 }
@@ -108,7 +110,7 @@ const categories: readonly Category[] = [
   },
   {
     count: (report) => deckTotal(report, (deck) => deck.skippedUnmapped),
-    isOpenByDefault: false,
+    isOpenByDefault: true,
     id: "needsMapping",
     titleKey: "syncDialog.categories.needsMapping",
   },
@@ -184,6 +186,20 @@ function reportRows(
   }
 }
 
+function sectionAction(
+  category: Category,
+  onMapFields: (() => void) | undefined,
+): JSX.Element | undefined {
+  if (category.id !== "needsMapping" || onMapFields === undefined) {
+    return undefined;
+  }
+  return (
+    <Button className={syncDialogClasses.mapFields} onClick={onMapFields}>
+      {t("syncDialog.mapFields")}
+    </Button>
+  );
+}
+
 function rowElement(row: SyncRowData): JSX.Element {
   switch (row.kind) {
     case "note":
@@ -222,6 +238,7 @@ function rowElement(row: SyncRowData): JSX.Element {
 }
 
 export function SyncBody({
+  onMapFields,
   report,
   rows = {},
 }: SyncBodyProps): JSX.Element | null {
@@ -236,6 +253,7 @@ export function SyncBody({
         .filter(({ count }) => count > 0)
         .map(({ category, count }) => (
           <SyncSection
+            action={sectionAction(category, onMapFields)}
             count={count}
             isOpenByDefault={category.isOpenByDefault}
             key={category.id}

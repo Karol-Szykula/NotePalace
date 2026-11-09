@@ -318,6 +318,7 @@ const en = {
       one: "1 note-form block",
       other: "{count} note-form blocks",
     },
+    mapFields: "Map fields",
     noChanges: "No changes",
     noteId: "Note {id}",
     retry: "Retry",

@@ -10,6 +10,7 @@ export function Shell(): JSX.Element {
         onClose={() => undefined}
         phase={{
           kind: "review",
+          onMapFields: () => undefined,
           report: syntheticReport,
           rows: syntheticRows,
         }}

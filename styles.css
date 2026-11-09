@@ -12,11 +12,12 @@
   --notepalace-sync-dialog-chevron-stroke:         0.09375rem;
   --notepalace-sync-dialog-chevron-turn:           120ms ease;
   --notepalace-sync-dialog-section-indent:         calc(var(--notepalace-sync-dialog-chevron-size) + var(--notepalace-sync-dialog-section-header-gap));
-  --notepalace-sync-dialog-section-action-padding: 0 0.5rem 0.5rem var(--notepalace-sync-dialog-section-indent);
+  --notepalace-sync-dialog-section-action-padding: 0 0 0.5rem;
   --notepalace-sync-dialog-row-padding:            0.375rem 0;
   --notepalace-sync-dialog-row-inset:              0.5rem;
   --notepalace-sync-dialog-row-chip-width:         6rem;
   --notepalace-sync-dialog-row-action-width:       12rem;
+  --notepalace-sync-dialog-map-fields-width:       7rem;
   --notepalace-sync-dialog-focus-radius:           0.25rem;
   --notepalace-sync-dialog-focus-ring:             0.125rem;
   --notepalace-sync-dialog-choice-padding:         0.25rem 0.5rem;
@@ -418,8 +419,9 @@ body {
   color: var(--text-muted);
 }
 
-.notepalace-sync-dialog__section-action {
-  padding: var(--notepalace-sync-dialog-section-action-padding);
+.notepalace-sync-dialog__section-rows > .notepalace-sync-dialog__section-action {
+  grid-column: 3;
+  padding:     var(--notepalace-sync-dialog-section-action-padding);
 }
 
 .notepalace-sync-dialog__section-rows {
@@ -431,6 +433,10 @@ body {
 
 .notepalace-sync-dialog__section-rows > * {
   grid-column: 1 / -1;
+}
+
+.notepalace-sync-dialog .notepalace-sync-dialog__map-fields {
+  width: var(--notepalace-sync-dialog-map-fields-width);
 }
 
 .notepalace-sync-dialog__summary {

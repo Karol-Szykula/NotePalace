@@ -6,6 +6,7 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { SyncReport } from "src/services/commands/sync/report";
 import {
   type SyncDialogPhase,
@@ -164,5 +165,39 @@ describe("SyncDialog", () => {
     expect(container.firstElementChild).not.toHaveClass(
       "notepalace-sync-dialog--empty",
     );
+  });
+
+  test("given a review phase with onMapFields when the button is pressed then the callback fires", async () => {
+    // given
+    const user = userEvent.setup();
+    const onMapFields = jest.fn();
+    const report: SyncReport = {
+      ...emptyReport,
+      decks: [
+        {
+          awaitingImport: 0,
+          conflicts: 0,
+          created: 0,
+          deckName: "Default",
+          missing: 0,
+          pushed: 0,
+          skippedImport: 0,
+          skippedUnmapped: 2,
+          upToDate: 0,
+        },
+      ],
+    };
+
+    // when
+    render(
+      <SyncDialog
+        onClose={onClose}
+        phase={{ kind: "review", onMapFields, report }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Map fields" }));
+
+    // then
+    expect(onMapFields).toHaveBeenCalledTimes(1);
   });
 });

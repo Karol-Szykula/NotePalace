@@ -17,6 +17,7 @@ export const syncDialogClasses = {
   failedReason: `${block}__failed-reason`,
   failedTitle: `${block}__failed-title`,
   header: `${block}__header`,
+  mapFields: `${block}__map-fields`,
   referenceItem: `${block}__reference-item`,
   referenceLabel: `${block}__reference-label`,
   referenceList: `${block}__reference-list`,

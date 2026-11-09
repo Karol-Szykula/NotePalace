@@ -9,12 +9,14 @@ import {
 } from "../components/SyncSummary";
 
 export interface SyncReviewProps {
+  readonly onMapFields?: (() => void) | undefined;
   readonly report: SyncReport;
   readonly rows?: SyncRows | undefined;
   readonly summary?: SyncSummaryCounts | undefined;
 }
 
 export function SyncReview({
+  onMapFields,
   report,
   rows,
   summary,
@@ -26,7 +28,7 @@ export function SyncReview({
   return (
     <>
       <SyncSummary {...(summary ?? emptySummary)} />
-      <SyncBody report={report} rows={rows} />
+      <SyncBody onMapFields={onMapFields} report={report} rows={rows} />
     </>
   );
 }

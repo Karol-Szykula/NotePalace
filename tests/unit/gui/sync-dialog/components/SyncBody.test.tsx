@@ -179,4 +179,49 @@ describe("SyncBody", () => {
     // then
     expect(container).toBeEmptyDOMElement();
   });
+
+  test("given blocked models and a callback when rendered then the section carries a Map fields button", () => {
+    // given
+    const report: SyncReport = {
+      ...emptyReport,
+      decks: [{ ...quietDeck, skippedUnmapped: 2, upToDate: 0 }],
+    };
+    const onMapFields = jest.fn();
+
+    // when
+    render(<SyncBody onMapFields={onMapFields} report={report} />);
+
+    // then
+    expect(screen.getByRole("button", { name: "Map fields" })).toBeVisible();
+  });
+
+  test("given blocked models and no callback when rendered then there is no button", () => {
+    // given
+    const report: SyncReport = {
+      ...emptyReport,
+      decks: [{ ...quietDeck, skippedUnmapped: 2, upToDate: 0 }],
+    };
+
+    // when
+    render(<SyncBody report={report} />);
+
+    // then
+    expect(
+      screen.queryByRole("button", { name: "Map fields" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("given no blocked models when rendered then no section carries the button", () => {
+    // given
+    const report = twoSectionsReport;
+    const onMapFields = jest.fn();
+
+    // when
+    render(<SyncBody onMapFields={onMapFields} report={report} />);
+
+    // then
+    expect(
+      screen.queryByRole("button", { name: "Map fields" }),
+    ).not.toBeInTheDocument();
+  });
 });

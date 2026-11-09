@@ -22,10 +22,12 @@ export function SyncSection({
         <span className={syncDialogClasses.sectionTitle}>{title}</span>
         <span className={syncDialogClasses.sectionCount}>{count}</span>
       </summary>
-      {action === undefined ? null : (
-        <div className={syncDialogClasses.sectionAction}>{action}</div>
-      )}
-      <div className={syncDialogClasses.sectionRows}>{children}</div>
+      <div className={syncDialogClasses.sectionRows}>
+        {action === undefined ? null : (
+          <div className={syncDialogClasses.sectionAction}>{action}</div>
+        )}
+        {children}
+      </div>
     </details>
   );
 }
