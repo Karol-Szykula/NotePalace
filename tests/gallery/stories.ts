@@ -12,10 +12,12 @@ import {
 } from "./stories/note-form/ClozeNoteForm.story";
 import {
   Applying as SyncDialogApplying,
+  Done as SyncDialogDone,
   Empty as SyncDialogEmpty,
   Failed as SyncFailed,
   Scanning as SyncScanning,
   Shell as SyncDialogShell,
+  Stopped as SyncDialogStopped,
 } from "./stories/sync-dialog/SyncDialog.story";
 import { Plain as SyncFooterPlain } from "./stories/sync-dialog/SyncFooter.story";
 import { Plain as SyncHeaderPlain } from "./stories/sync-dialog/SyncHeader.story";
@@ -34,10 +36,12 @@ export const stories: Record<string, ComponentType> = {
   "note-form/ClozeNoteForm/ReadWithError": ClozeReadWithError,
   "note-form/ClozeNoteForm/ReadWithImage": ClozeReadWithImage,
   "sync-dialog/SyncDialog/Applying": SyncDialogApplying,
+  "sync-dialog/SyncDialog/Done": SyncDialogDone,
   "sync-dialog/SyncDialog/Empty": SyncDialogEmpty,
   "sync-dialog/SyncDialog/Failed": SyncFailed,
   "sync-dialog/SyncDialog/Scanning": SyncScanning,
   "sync-dialog/SyncDialog/Shell": SyncDialogShell,
+  "sync-dialog/SyncDialog/Stopped": SyncDialogStopped,
   "sync-dialog/Footer": SyncFooterPlain,
   "sync-dialog/Header": SyncHeaderPlain,
   "sync-dialog/ConflictChoice": SyncConflictChoiceChoices,
@@ -56,6 +60,7 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/Header": "dialog",
   "sync-dialog/ConflictChoice": "dialog",
   "sync-dialog/SyncDialog/Applying": "dialog",
+  "sync-dialog/SyncDialog/Done": "dialog",
   "sync-dialog/SyncDialog/Empty": "dialog",
   "sync-dialog/NoteRow": "dialog",
   "sync-dialog/ReferenceRow": "dialog",
@@ -64,6 +69,7 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/SyncDialog/Failed": "dialog",
   "sync-dialog/SyncDialog/Scanning": "dialog",
   "sync-dialog/SyncDialog/Shell": "dialog",
+  "sync-dialog/SyncDialog/Stopped": "dialog",
 };
 
 export function frameFor(storyId: string): StoryFrame {

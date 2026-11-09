@@ -481,6 +481,25 @@ body {
   margin: 0;
 }
 
+.notepalace-sync-dialog__result {
+  align-items:     center;
+  display:         flex;
+  flex:            1;
+  flex-direction:  column;
+  justify-content: center;
+  padding:         0 var(--notepalace-sync-dialog-row-inset);
+  text-align:      center;
+}
+
+.notepalace-sync-dialog__result-line {
+  font-size: var(--notepalace-sync-dialog-phase-font-size);
+  margin:    0;
+}
+
+.notepalace-sync-dialog__result-stopped {
+  color: var(--text-warning);
+}
+
 .notepalace-sync-dialog__scanning {
   align-items:     center;
   display:         flex;

@@ -8,6 +8,7 @@ import type { SyncSummaryCounts } from "./components/SyncSummary";
 import { SyncApplying } from "./phases/SyncApplying";
 import { SyncEmpty } from "./phases/SyncEmpty";
 import { SyncFailed } from "./phases/SyncFailed";
+import { SyncResult } from "./phases/SyncResult";
 import { SyncReview } from "./phases/SyncReview";
 import { SyncScanning } from "./phases/SyncScanning";
 
@@ -17,6 +18,7 @@ export type SyncDialogPhase =
       readonly applied: number;
       readonly total: number;
     }
+  | { readonly kind: "done"; readonly applied: number }
   | {
       readonly kind: "failed";
       readonly onRetry: () => void;
@@ -27,7 +29,12 @@ export type SyncDialogPhase =
       readonly report: SyncReport;
       readonly rows?: SyncRows | undefined;
     }
-  | { readonly kind: "scanning"; readonly scanned: number };
+  | { readonly kind: "scanning"; readonly scanned: number }
+  | {
+      readonly kind: "stopped";
+      readonly applied: number;
+      readonly total: number;
+    };
 
 export interface SyncDialogProps {
   readonly onClose: () => void;
@@ -42,6 +49,8 @@ function phaseContent(
   switch (phase?.kind) {
     case "applying":
       return <SyncApplying applied={phase.applied} total={phase.total} />;
+    case "done":
+      return <SyncResult applied={phase.applied} outcome="done" />;
     case "failed":
       return <SyncFailed onRetry={phase.onRetry} reason={phase.reason} />;
     case "scanning":
@@ -49,6 +58,14 @@ function phaseContent(
     case "review":
       return (
         <SyncReview report={phase.report} rows={phase.rows} summary={summary} />
+      );
+    case "stopped":
+      return (
+        <SyncResult
+          applied={phase.applied}
+          outcome="stopped"
+          total={phase.total}
+        />
       );
     case undefined:
       return <SyncEmpty summary={summary} />;

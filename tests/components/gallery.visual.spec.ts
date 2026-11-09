@@ -20,10 +20,12 @@ const screens = [
   "sync-dialog/Section",
   "sync-dialog/Summary",
   "sync-dialog/SyncDialog/Applying",
+  "sync-dialog/SyncDialog/Done",
   "sync-dialog/SyncDialog/Empty",
   "sync-dialog/SyncDialog/Failed",
   "sync-dialog/SyncDialog/Scanning",
   "sync-dialog/SyncDialog/Shell",
+  "sync-dialog/SyncDialog/Stopped",
 ];
 
 for (const screen of screens) {

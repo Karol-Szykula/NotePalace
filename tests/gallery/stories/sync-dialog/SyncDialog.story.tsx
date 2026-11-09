@@ -63,3 +63,25 @@ export function Applying(): JSX.Element {
     </div>
   );
 }
+
+export function Done(): JSX.Element {
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog
+        onClose={() => undefined}
+        phase={{ applied: 12, kind: "done" }}
+      />
+    </div>
+  );
+}
+
+export function Stopped(): JSX.Element {
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog
+        onClose={() => undefined}
+        phase={{ applied: 12, kind: "stopped", total: 30 }}
+      />
+    </div>
+  );
+}

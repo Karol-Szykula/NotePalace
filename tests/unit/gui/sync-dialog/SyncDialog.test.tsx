@@ -102,6 +102,25 @@ describe("SyncDialog", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("given a done phase when rendered then the body and the summary are absent", () => {
+    // given
+    const phase: SyncDialogPhase = { applied: 12, kind: "done" };
+
+    // when
+    const { container } = render(
+      <SyncDialog onClose={onClose} phase={phase} />,
+    );
+
+    // then
+    expect(screen.getByText("Sync finished. 12 notes written.")).toBeVisible();
+    expect(
+      container.querySelector(".notepalace-sync-dialog__summary"),
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector(".notepalace-sync-dialog__body"),
+    ).not.toBeInTheDocument();
+  });
+
   test("given a failed phase when rendered then the body and the summary are absent", () => {
     // given
     const phase: SyncDialogPhase = {

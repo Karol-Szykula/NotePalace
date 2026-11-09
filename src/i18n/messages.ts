@@ -310,6 +310,10 @@ const en = {
       other: "{count} deletions",
     },
     failed: "The scan failed",
+    finished: {
+      one: "Sync finished. 1 note written.",
+      other: "Sync finished. {count} notes written.",
+    },
     invalidBlocks: {
       one: "1 note-form block",
       other: "{count} note-form blocks",
@@ -322,6 +326,7 @@ const en = {
       other: "Scanning… {count} notes",
     },
     scanningStatus: "Scanning",
+    stopped: "Stopped after {applied} of {total} notes.",
     title: "Sync with Anki",
   },
   sync: {
