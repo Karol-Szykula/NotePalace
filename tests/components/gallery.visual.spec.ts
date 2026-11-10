@@ -24,7 +24,8 @@ const screens = [
   "sync-dialog/SyncDialog/Empty",
   "sync-dialog/SyncDialog/Failed",
   "sync-dialog/SyncDialog/Scanning",
-  "sync-dialog/SyncDialog/Shell",
+  "sync-dialog/SyncDialog/Controls",
+  "sync-dialog/SyncDialog/Rows",
   "sync-dialog/SyncDialog/Stopped",
 ];
 

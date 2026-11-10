@@ -44,7 +44,7 @@ test("given sections with and without an action when mounted then their chips sh
   mount,
 }) => {
   // given
-  const storyId = "sync-dialog/SyncDialog/Shell";
+  const storyId = "sync-dialog/SyncDialog/Controls";
   const rows = await mount(storyId);
   const chips = rows.locator("[role=group][aria-label]:visible");
 
@@ -57,3 +57,25 @@ test("given sections with and without an action when mounted then their chips sh
   expect(positions).toHaveLength(3);
   expect(new Set(positions).size).toBe(1);
 });
+
+for (const storyId of [
+  "sync-dialog/SyncDialog/Controls",
+  "sync-dialog/SyncDialog/Rows",
+]) {
+  test(`given the ${storyId} story when mounted then its body does not scroll`, async ({
+    mount,
+  }) => {
+    // given
+    const dialog = await mount(storyId);
+    const body = dialog.locator(".notepalace-sync-dialog__body");
+
+    // when
+    const sizes = await body.evaluate((node) => ({
+      client: node.clientHeight,
+      scroll: node.scrollHeight,
+    }));
+
+    // then
+    expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+  });
+}

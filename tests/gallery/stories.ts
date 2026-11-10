@@ -12,11 +12,12 @@ import {
 } from "./stories/note-form/ClozeNoteForm.story";
 import {
   Applying as SyncDialogApplying,
+  Controls as SyncDialogControls,
   Done as SyncDialogDone,
   Empty as SyncDialogEmpty,
   Failed as SyncFailed,
+  Rows as SyncDialogRows,
   Scanning as SyncScanning,
-  Shell as SyncDialogShell,
   Stopped as SyncDialogStopped,
 } from "./stories/sync-dialog/SyncDialog.story";
 import { Plain as SyncFooterPlain } from "./stories/sync-dialog/SyncFooter.story";
@@ -40,7 +41,8 @@ export const stories: Record<string, ComponentType> = {
   "sync-dialog/SyncDialog/Empty": SyncDialogEmpty,
   "sync-dialog/SyncDialog/Failed": SyncFailed,
   "sync-dialog/SyncDialog/Scanning": SyncScanning,
-  "sync-dialog/SyncDialog/Shell": SyncDialogShell,
+  "sync-dialog/SyncDialog/Controls": SyncDialogControls,
+  "sync-dialog/SyncDialog/Rows": SyncDialogRows,
   "sync-dialog/SyncDialog/Stopped": SyncDialogStopped,
   "sync-dialog/Footer": SyncFooterPlain,
   "sync-dialog/Header": SyncHeaderPlain,
@@ -68,7 +70,8 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/Summary": "dialog",
   "sync-dialog/SyncDialog/Failed": "dialog",
   "sync-dialog/SyncDialog/Scanning": "dialog",
-  "sync-dialog/SyncDialog/Shell": "dialog",
+  "sync-dialog/SyncDialog/Controls": "dialog",
+  "sync-dialog/SyncDialog/Rows": "dialog",
   "sync-dialog/SyncDialog/Stopped": "dialog",
 };
 

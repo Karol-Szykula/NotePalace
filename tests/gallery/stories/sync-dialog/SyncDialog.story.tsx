@@ -1,9 +1,16 @@
 import type { JSX } from "react";
 import { SyncDialog } from "src/gui/sync-dialog/SyncDialog";
-import { syntheticReport, syntheticRows } from "../../fixtures/sync-body";
+import {
+  report as controlsReport,
+  rows as controlsRows,
+} from "../../fixtures/sync-controls";
+import {
+  report as rowsReport,
+  rows as rowsRows,
+} from "../../fixtures/sync-rows";
 import { summaryTotals } from "../../fixtures/sync-report";
 
-export function Shell(): JSX.Element {
+export function Controls(): JSX.Element {
   return (
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
@@ -11,10 +18,22 @@ export function Shell(): JSX.Element {
         phase={{
           kind: "review",
           onMapFields: () => undefined,
-          report: syntheticReport,
-          rows: syntheticRows,
+          report: controlsReport,
+          rows: controlsRows,
         }}
-        summary={summaryTotals(syntheticReport)}
+        summary={summaryTotals(controlsReport)}
+      />
+    </div>
+  );
+}
+
+export function Rows(): JSX.Element {
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog
+        onClose={() => undefined}
+        phase={{ kind: "review", report: rowsReport, rows: rowsRows }}
+        summary={summaryTotals(rowsReport)}
       />
     </div>
   );
