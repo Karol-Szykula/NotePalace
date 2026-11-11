@@ -16,6 +16,7 @@ import {
   Done as SyncDialogDone,
   Empty as SyncDialogEmpty,
   Failed as SyncFailed,
+  Mapping as SyncDialogMapping,
   Rows as SyncDialogRows,
   Scanning as SyncScanning,
   Stopped as SyncDialogStopped,
@@ -42,6 +43,7 @@ export const stories: Record<string, ComponentType> = {
   "sync-dialog/SyncDialog/Failed": SyncFailed,
   "sync-dialog/SyncDialog/Scanning": SyncScanning,
   "sync-dialog/SyncDialog/Controls": SyncDialogControls,
+  "sync-dialog/SyncDialog/Mapping": SyncDialogMapping,
   "sync-dialog/SyncDialog/Rows": SyncDialogRows,
   "sync-dialog/SyncDialog/Stopped": SyncDialogStopped,
   "sync-dialog/Footer": SyncFooterPlain,
@@ -71,6 +73,7 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/SyncDialog/Failed": "dialog",
   "sync-dialog/SyncDialog/Scanning": "dialog",
   "sync-dialog/SyncDialog/Controls": "dialog",
+  "sync-dialog/SyncDialog/Mapping": "dialog",
   "sync-dialog/SyncDialog/Rows": "dialog",
   "sync-dialog/SyncDialog/Stopped": "dialog",
 };

@@ -439,6 +439,22 @@ body {
   width: var(--notepalace-sync-dialog-map-fields-width);
 }
 
+.notepalace-sync-dialog__mapping-model {
+  align-items: baseline;
+  display:     flex;
+  gap:         var(--notepalace-sync-dialog-row-gap);
+  padding:     var(--notepalace-sync-dialog-row-padding);
+}
+
+.notepalace-sync-dialog__mapping-name {
+  flex:      1;
+  min-width: 0;
+}
+
+.notepalace-sync-dialog__mapping-count {
+  color: var(--text-muted);
+}
+
 .notepalace-sync-dialog__summary {
   color: var(--text-muted);
   font-size: var(--notepalace-sync-dialog-summary-font-size);

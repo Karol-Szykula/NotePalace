@@ -1,5 +1,10 @@
+import { useState } from "react";
 import type { JSX } from "react";
-import { SyncDialog } from "src/gui/sync-dialog/SyncDialog";
+import {
+  type SyncDialogView,
+  SyncDialog,
+} from "src/gui/sync-dialog/SyncDialog";
+import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappingList";
 import {
   report as controlsReport,
   rows as controlsRows,
@@ -10,18 +15,39 @@ import {
 } from "../../fixtures/sync-rows";
 import { summaryTotals } from "../../fixtures/sync-report";
 
+const mappingModels: readonly SyncMappingModel[] = [
+  { count: 1, id: "basic-reversed", name: "Basic (and reversed card)" },
+  { count: 2, id: "cloze", name: "Cloze" },
+  { count: 1, id: "image-occlusion", name: "Image occlusion" },
+];
+
 export function Controls(): JSX.Element {
+  const [view, setView] = useState<SyncDialogView>({ kind: "run" });
+
   return (
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
-        onClose={() => undefined}
+        onClose={() => setView({ kind: "run" })}
         phase={{
           kind: "review",
-          onMapFields: () => undefined,
+          onMapFields: () =>
+            setView({ kind: "mapping", models: mappingModels }),
           report: controlsReport,
           rows: controlsRows,
         }}
         summary={summaryTotals(controlsReport)}
+        view={view}
+      />
+    </div>
+  );
+}
+
+export function Mapping(): JSX.Element {
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog
+        onClose={() => undefined}
+        view={{ kind: "mapping", models: mappingModels }}
       />
     </div>
   );

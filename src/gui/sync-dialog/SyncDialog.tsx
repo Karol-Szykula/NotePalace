@@ -1,9 +1,14 @@
 import type { JSX } from "react";
+import { t } from "src/i18n";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "./classes";
 import type { SyncRows } from "./components/SyncBody";
 import { SyncFooter } from "./components/SyncFooter";
 import { SyncHeader } from "./components/SyncHeader";
+import {
+  SyncMappingList,
+  type SyncMappingModel,
+} from "./components/SyncMappingList";
 import type { SyncSummaryCounts } from "./components/SyncSummary";
 import { SyncApplying } from "./phases/SyncApplying";
 import { SyncEmpty } from "./phases/SyncEmpty";
@@ -37,10 +42,15 @@ export type SyncDialogPhase =
       readonly total: number;
     };
 
+export type SyncDialogView =
+  | { readonly kind: "run" }
+  | { readonly kind: "mapping"; readonly models: readonly SyncMappingModel[] };
+
 export interface SyncDialogProps {
   readonly onClose: () => void;
   readonly phase?: SyncDialogPhase | undefined;
   readonly summary?: SyncSummaryCounts | undefined;
+  readonly view?: SyncDialogView | undefined;
 }
 
 function phaseContent(
@@ -78,15 +88,41 @@ function phaseContent(
   }
 }
 
+interface Screen {
+  readonly content: JSX.Element;
+  readonly title: string;
+}
+
+function screenFor(
+  view: SyncDialogView | undefined,
+  phase: SyncDialogPhase | undefined,
+  summary: SyncSummaryCounts | undefined,
+): Screen {
+  if (view?.kind === "mapping") {
+    return {
+      content: <SyncMappingList models={view.models} />,
+      title: t("syncDialog.mapFields"),
+    };
+  }
+
+  return {
+    content: phaseContent(phase, summary),
+    title: t("syncDialog.title"),
+  };
+}
+
 export function SyncDialog({
   onClose,
   phase,
   summary,
+  view,
 }: SyncDialogProps): JSX.Element {
+  const screen = screenFor(view, phase, summary);
+
   return (
     <div className={syncDialogClasses.dialog}>
-      <SyncHeader />
-      {phaseContent(phase, summary)}
+      <SyncHeader title={screen.title} />
+      {screen.content}
       <SyncFooter onClose={onClose} />
     </div>
   );

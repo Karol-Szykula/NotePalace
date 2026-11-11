@@ -200,4 +200,36 @@ describe("SyncDialog", () => {
     // then
     expect(onMapFields).toHaveBeenCalledTimes(1);
   });
+
+  test("given the mapping view when rendered then it lists the models under the Map fields title", () => {
+    // given
+    const models = [
+      { count: 2, id: "basic", name: "Basic (and reversed card)" },
+      { count: 1, id: "cloze", name: "Cloze" },
+    ];
+
+    // when
+    render(<SyncDialog onClose={onClose} view={{ kind: "mapping", models }} />);
+
+    // then
+    expect(screen.getByRole("heading", { name: "Map fields" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
+    expect(screen.getByText("Basic (and reversed card)")).toBeVisible();
+    expect(screen.getByText("2 notes")).toBeVisible();
+    expect(screen.getByText("1 note")).toBeVisible();
+    expect(screen.getByText("Cloze")).toBeVisible();
+  });
+
+  test("given no view when rendered then the title stays the sync one", () => {
+    // given
+    const dialogProps = { onClose };
+
+    // when
+    render(<SyncDialog {...dialogProps} />);
+
+    // then
+    expect(
+      screen.getByRole("heading", { name: "Sync with Anki" }),
+    ).toBeVisible();
+  });
 });
