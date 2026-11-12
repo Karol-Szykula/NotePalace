@@ -13,6 +13,11 @@ import {
   report as rowsReport,
   rows as rowsRows,
 } from "../../fixtures/sync-rows";
+import {
+  models as flowModels,
+  report as flowReport,
+  rows as flowRows,
+} from "../../fixtures/sync-flow";
 import { summaryTotals } from "../../fixtures/sync-report";
 
 const mappingModels: readonly SyncMappingModel[] = [
@@ -127,6 +132,26 @@ export function Stopped(): JSX.Element {
       <SyncDialog
         onClose={() => undefined}
         phase={{ applied: 12, kind: "stopped", total: 30 }}
+      />
+    </div>
+  );
+}
+
+export function Flow(): JSX.Element {
+  const [view, setView] = useState<SyncDialogView>({ kind: "run" });
+
+  return (
+    <div className="gallery__surface gallery__dialog-window">
+      <SyncDialog
+        onClose={() => undefined}
+        phase={{
+          kind: "review",
+          onMapFields: () => setView({ kind: "mapping", models: flowModels }),
+          report: flowReport,
+          rows: flowRows,
+        }}
+        summary={summaryTotals(flowReport)}
+        view={view}
       />
     </div>
   );
