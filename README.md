@@ -38,6 +38,13 @@ Obsidian CLI currently exits `0` even for command failures, so scripts should
 check `ok` in JSON or the `Error:` prefix in text mode. The complete schemas,
 error codes and exit-status note live in [docs/cli.md](./docs/cli.md).
 
+## Documentation
+
+- [Architecture](./docs/architecture.md)
+- [CLI](./docs/cli.md)
+- [Note lifecycle and decision tables](./docs/state-machine.md)
+- [Sync dialog](./docs/sync-dialog.md)
+
 ## Network use
 
 The plugin talks only to AnkiConnect on your own machine, over HTTP at `http://127.0.0.1:8765`. It sends no data anywhere else.
