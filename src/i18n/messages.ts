@@ -275,6 +275,7 @@ const en = {
   },
   syncDialog: {
     applying: "Applying {applied} of {total}",
+    cancel: "Cancel",
     categories: {
       conflicts: "Conflicts",
       deletions: "Deletions",
@@ -309,6 +310,8 @@ const en = {
       one: "1 deletion",
       other: "{count} deletions",
     },
+    discard: "Discard",
+    discardChanges: "Discard changes?",
     failed: "The scan failed",
     finished: {
       one: "Sync finished. 1 note written.",
@@ -318,10 +321,12 @@ const en = {
       one: "1 note-form block",
       other: "{count} note-form blocks",
     },
+    keepEditing: "Keep editing",
     mapFields: "Map fields",
     noChanges: "No changes",
     noteId: "Note {id}",
     retry: "Retry",
+    save: "Save",
     scanning: {
       one: "Scanning… 1 note",
       other: "Scanning… {count} notes",

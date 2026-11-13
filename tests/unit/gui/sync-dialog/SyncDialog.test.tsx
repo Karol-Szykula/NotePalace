@@ -225,20 +225,45 @@ describe("SyncDialog", () => {
       <SyncDialog
         onClose={onClose}
         view={{
+          isDirty: false,
           kind: "mapping",
           mappings: {},
           models,
+          onCancel: () => undefined,
           onMappingsChange: () => undefined,
+          onSave: () => undefined,
         }}
       />,
     );
 
     // then
     expect(screen.getByRole("heading", { name: "Map fields" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
     expect(screen.getByText("Vocabulary notes")).toBeVisible();
     expect(screen.getByText("Kanji")).toBeVisible();
     expect(screen.getAllByRole("combobox")).toHaveLength(3);
+  });
+
+  test("given the mapping view when rendered then the footer offers Save and Cancel instead of Close", () => {
+    // given
+    const view = {
+      isDirty: false,
+      kind: "mapping" as const,
+      mappings: {},
+      models: [],
+      onCancel: () => undefined,
+      onMappingsChange: () => undefined,
+      onSave: () => undefined,
+    };
+
+    // when
+    render(<SyncDialog onClose={onClose} view={view} />);
+
+    // then
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Close" }),
+    ).not.toBeInTheDocument();
   });
 
   test("given no view when rendered then the title stays the sync one", () => {

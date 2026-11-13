@@ -40,6 +40,7 @@
   --notepalace-sync-dialog-summary-separator-margin: 0 0.4rem;
   --notepalace-sync-dialog-footer-padding: 0.75rem 1rem;
   --notepalace-sync-dialog-footer-gap:     0.5rem;
+  --notepalace-sync-dialog-wide-button-width: 8rem;
   --notepalace-shared__list-divider: 0.0625rem solid var(--background-modifier-border);
   --notepalace-shared__list-stripe-background: rgba(127, 127, 127, 0.08);
   --notepalace-shared__list-header-font-size: 0.85em;
@@ -385,6 +386,20 @@ body {
 
 .notepalace-sync-dialog__section-rows .notepalace-shared__list-row select {
   line-height: 1;
+}
+
+.notepalace-sync-dialog__footer-actions {
+  display: flex;
+  gap:     var(--notepalace-sync-dialog-footer-gap);
+}
+
+.notepalace-sync-dialog__footer-prompt {
+  align-self: center;
+  color:      var(--text-muted);
+}
+
+.notepalace-sync-dialog .notepalace-sync-dialog__wide-button {
+  width: var(--notepalace-sync-dialog-wide-button-width);
 }
 
 .notepalace-sync-dialog__section {

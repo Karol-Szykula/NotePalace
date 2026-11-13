@@ -45,23 +45,55 @@ const mappingModels: readonly SyncMappingModel[] = [
   },
 ];
 
-export function Controls(): JSX.Element {
-  const [view, setView] = useState<SyncDialogView>({ kind: "run" });
+interface MappingEditor {
+  readonly isDirty: boolean;
+  readonly mappings: Record<string, FieldMapping>;
+  readonly onCancel: () => void;
+  readonly onMappingsChange: (mappings: Record<string, FieldMapping>) => void;
+  readonly onSave: () => void;
+}
+
+function useMappingEditor(onLeave: () => void): MappingEditor {
+  const [saved, setSaved] = useState<Record<string, FieldMapping>>({});
   const [mappings, setMappings] = useState<Record<string, FieldMapping>>({});
+
+  return {
+    isDirty: JSON.stringify(mappings) !== JSON.stringify(saved),
+    mappings,
+    onCancel: () => {
+      setMappings(saved);
+      onLeave();
+    },
+    onMappingsChange: setMappings,
+    onSave: () => {
+      setSaved(mappings);
+      onLeave();
+    },
+  };
+}
+
+export function Controls(): JSX.Element {
+  const [isMapping, setIsMapping] = useState(false);
+  const editor = useMappingEditor(() => setIsMapping(false));
+  const view: SyncDialogView = isMapping
+    ? {
+        isDirty: editor.isDirty,
+        kind: "mapping",
+        mappings: editor.mappings,
+        models: mappingModels,
+        onCancel: editor.onCancel,
+        onMappingsChange: editor.onMappingsChange,
+        onSave: editor.onSave,
+      }
+    : { kind: "run" };
 
   return (
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
-        onClose={() => setView({ kind: "run" })}
+        onClose={() => undefined}
         phase={{
           kind: "review",
-          onMapFields: () =>
-            setView({
-              kind: "mapping",
-              mappings,
-              models: mappingModels,
-              onMappingsChange: setMappings,
-            }),
+          onMapFields: () => setIsMapping(true),
           report: controlsReport,
           rows: controlsRows,
         }}
@@ -73,17 +105,20 @@ export function Controls(): JSX.Element {
 }
 
 export function Mapping(): JSX.Element {
-  const [mappings, setMappings] = useState<Record<string, FieldMapping>>({});
+  const editor = useMappingEditor(() => undefined);
 
   return (
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
         onClose={() => undefined}
         view={{
+          isDirty: editor.isDirty,
           kind: "mapping",
-          mappings,
+          mappings: editor.mappings,
           models: mappingModels,
-          onMappingsChange: setMappings,
+          onCancel: editor.onCancel,
+          onMappingsChange: editor.onMappingsChange,
+          onSave: editor.onSave,
         }}
       />
     </div>
@@ -170,8 +205,19 @@ export function Stopped(): JSX.Element {
 }
 
 export function Flow(): JSX.Element {
-  const [view, setView] = useState<SyncDialogView>({ kind: "run" });
-  const [mappings, setMappings] = useState<Record<string, FieldMapping>>({});
+  const [isMapping, setIsMapping] = useState(false);
+  const editor = useMappingEditor(() => setIsMapping(false));
+  const view: SyncDialogView = isMapping
+    ? {
+        isDirty: editor.isDirty,
+        kind: "mapping",
+        mappings: editor.mappings,
+        models: flowModels,
+        onCancel: editor.onCancel,
+        onMappingsChange: editor.onMappingsChange,
+        onSave: editor.onSave,
+      }
+    : { kind: "run" };
 
   return (
     <div className="gallery__surface gallery__dialog-window">
@@ -179,13 +225,7 @@ export function Flow(): JSX.Element {
         onClose={() => undefined}
         phase={{
           kind: "review",
-          onMapFields: () =>
-            setView({
-              kind: "mapping",
-              mappings,
-              models: flowModels,
-              onMappingsChange: setMappings,
-            }),
+          onMapFields: () => setIsMapping(true),
           report: flowReport,
           rows: flowRows,
         }}

@@ -5,6 +5,7 @@ import { syncDialogClasses } from "./classes";
 import type { SyncRows } from "./components/SyncBody";
 import { SyncFooter } from "./components/SyncFooter";
 import { SyncHeader } from "./components/SyncHeader";
+import { SyncMappingFooter } from "./components/SyncMappingFooter";
 import {
   SyncMappingList,
   type SyncMappingModel,
@@ -46,12 +47,15 @@ export type SyncDialogPhase =
 export type SyncDialogView =
   | { readonly kind: "run" }
   | {
+      readonly isDirty: boolean;
       readonly kind: "mapping";
       readonly mappings: Record<string, FieldMapping>;
       readonly models: readonly SyncMappingModel[];
+      readonly onCancel: () => void;
       readonly onMappingsChange: (
         mappings: Record<string, FieldMapping>,
       ) => void;
+      readonly onSave: () => void;
     };
 
 export interface SyncDialogProps {
@@ -98,6 +102,7 @@ function phaseContent(
 
 interface Screen {
   readonly content: JSX.Element;
+  readonly footer: JSX.Element;
   readonly title: string;
 }
 
@@ -105,6 +110,7 @@ function screenFor(
   view: SyncDialogView | undefined,
   phase: SyncDialogPhase | undefined,
   summary: SyncSummaryCounts | undefined,
+  onClose: () => void,
 ): Screen {
   if (view?.kind === "mapping") {
     return {
@@ -115,12 +121,20 @@ function screenFor(
           onMappingsChange={view.onMappingsChange}
         />
       ),
+      footer: (
+        <SyncMappingFooter
+          isDirty={view.isDirty}
+          onCancel={view.onCancel}
+          onSave={view.onSave}
+        />
+      ),
       title: t("syncDialog.mapFields"),
     };
   }
 
   return {
     content: phaseContent(phase, summary),
+    footer: <SyncFooter onClose={onClose} />,
     title: t("syncDialog.title"),
   };
 }
@@ -131,13 +145,13 @@ export function SyncDialog({
   summary,
   view,
 }: SyncDialogProps): JSX.Element {
-  const screen = screenFor(view, phase, summary);
+  const screen = screenFor(view, phase, summary, onClose);
 
   return (
     <div className={syncDialogClasses.dialog}>
       <SyncHeader title={screen.title} />
       {screen.content}
-      <SyncFooter onClose={onClose} />
+      {screen.footer}
     </div>
   );
 }

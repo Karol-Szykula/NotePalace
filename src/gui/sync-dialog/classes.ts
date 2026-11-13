@@ -11,6 +11,8 @@ export const syncDialogClasses = {
   choiceOption: `${block}__choice-option`,
   close: `${block}__close`,
   footer: `${block}__footer`,
+  footerActions: `${block}__footer-actions`,
+  footerPrompt: `${block}__footer-prompt`,
   dialog: block,
   failed: `${block}__failed`,
   failedMessage: `${block}__failed-message`,
@@ -50,4 +52,5 @@ export const syncDialogClasses = {
   summaryWarning: `${block}__summary-warning`,
   title: `${block}__title`,
   visuallyHidden: `${block}__visually-hidden`,
+  wideButton: `${block}__wide-button`,
 } as const;
