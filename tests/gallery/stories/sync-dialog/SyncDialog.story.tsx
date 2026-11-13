@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { JSX } from "react";
+import type { FieldMapping } from "src/entities/field-mapping";
 import {
   type SyncDialogView,
   SyncDialog,
@@ -21,13 +22,32 @@ import {
 import { summaryTotals } from "../../fixtures/sync-report";
 
 const mappingModels: readonly SyncMappingModel[] = [
-  { count: 1, id: "basic-reversed", name: "Basic (and reversed card)" },
-  { count: 2, id: "cloze", name: "Cloze" },
-  { count: 1, id: "image-occlusion", name: "Image occlusion" },
+  {
+    count: 1,
+    fields: ["Image", "Occlusion"],
+    id: "image-occlusion",
+    modelName: "Image occlusion",
+    sampleValues: { Image: "diagram.png", Occlusion: "1" },
+  },
+  {
+    count: 2,
+    fields: ["Word", "Meaning"],
+    id: "vocabulary",
+    modelName: "Vocabulary notes",
+    sampleValues: { Meaning: "a unit of language", Word: "word" },
+  },
+  {
+    count: 1,
+    fields: ["Kanji", "Reading"],
+    id: "kanji",
+    modelName: "Kanji",
+    sampleValues: { Kanji: "日本", Reading: "にほん" },
+  },
 ];
 
 export function Controls(): JSX.Element {
   const [view, setView] = useState<SyncDialogView>({ kind: "run" });
+  const [mappings, setMappings] = useState<Record<string, FieldMapping>>({});
 
   return (
     <div className="gallery__surface gallery__dialog-window">
@@ -36,7 +56,12 @@ export function Controls(): JSX.Element {
         phase={{
           kind: "review",
           onMapFields: () =>
-            setView({ kind: "mapping", models: mappingModels }),
+            setView({
+              kind: "mapping",
+              mappings,
+              models: mappingModels,
+              onMappingsChange: setMappings,
+            }),
           report: controlsReport,
           rows: controlsRows,
         }}
@@ -48,11 +73,18 @@ export function Controls(): JSX.Element {
 }
 
 export function Mapping(): JSX.Element {
+  const [mappings, setMappings] = useState<Record<string, FieldMapping>>({});
+
   return (
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
         onClose={() => undefined}
-        view={{ kind: "mapping", models: mappingModels }}
+        view={{
+          kind: "mapping",
+          mappings,
+          models: mappingModels,
+          onMappingsChange: setMappings,
+        }}
       />
     </div>
   );
@@ -139,6 +171,7 @@ export function Stopped(): JSX.Element {
 
 export function Flow(): JSX.Element {
   const [view, setView] = useState<SyncDialogView>({ kind: "run" });
+  const [mappings, setMappings] = useState<Record<string, FieldMapping>>({});
 
   return (
     <div className="gallery__surface gallery__dialog-window">
@@ -146,7 +179,13 @@ export function Flow(): JSX.Element {
         onClose={() => undefined}
         phase={{
           kind: "review",
-          onMapFields: () => setView({ kind: "mapping", models: flowModels }),
+          onMapFields: () =>
+            setView({
+              kind: "mapping",
+              mappings,
+              models: flowModels,
+              onMappingsChange: setMappings,
+            }),
           report: flowReport,
           rows: flowRows,
         }}

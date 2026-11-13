@@ -371,6 +371,22 @@ body {
   display: none;
 }
 
+.notepalace-sync-dialog__section-rows > .notepalace-shared__list {
+  padding-block: 0.5rem;
+}
+
+.notepalace-sync-dialog__section-rows .notepalace-shared__list-header-row {
+  padding-inline: 0;
+}
+
+.notepalace-sync-dialog__section-rows .notepalace-shared__list-row {
+  padding-block: 0.25rem;
+}
+
+.notepalace-sync-dialog__section-rows .notepalace-shared__list-row select {
+  line-height: 1;
+}
+
 .notepalace-sync-dialog__section {
   border-bottom: var(--notepalace-sync-dialog-divider);
 }
@@ -602,15 +618,6 @@ body {
   min-height: 0;
   overflow-y: auto;
   padding:    var(--notepalace-sync-dialog-body-padding);
-}
-
-.notepalace-field-mapping {
-  flex:           1;
-  min-height:     0;
-  overflow-y:     auto;
-  margin-top:     var(--notepalace-shared__page-view-margin-top);
-  margin-bottom:  var(--notepalace-shared__page-view-margin-bottom);
-  padding-right:  var(--notepalace-shared__page-view-padding-right);
 }
 
 .notepalace-shared__footer {

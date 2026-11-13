@@ -290,10 +290,6 @@ const en = {
       upToDate: "Up to date",
       updatesPushed: "Updates pushed to Anki",
     },
-    blockedNotes: {
-      one: "1 note",
-      other: "{count} notes",
-    },
     changes: {
       one: "1 change",
       other: "{count} changes",

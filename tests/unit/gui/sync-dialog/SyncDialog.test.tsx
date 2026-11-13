@@ -204,20 +204,41 @@ describe("SyncDialog", () => {
   test("given the mapping view when rendered then it lists the models under the Map fields title", () => {
     // given
     const models = [
-      { count: 2, id: "basic", name: "Basic (and reversed card)" },
-      { count: 1, id: "cloze", name: "Cloze" },
+      {
+        count: 2,
+        fields: ["Front", "Back"],
+        id: "basic",
+        modelName: "Vocabulary notes",
+        sampleValues: { Back: "Paris", Front: "The capital of France" },
+      },
+      {
+        count: 1,
+        fields: ["Text"],
+        id: "cloze",
+        modelName: "Kanji",
+        sampleValues: { Text: "The capital of France is a city." },
+      },
     ];
 
     // when
-    render(<SyncDialog onClose={onClose} view={{ kind: "mapping", models }} />);
+    render(
+      <SyncDialog
+        onClose={onClose}
+        view={{
+          kind: "mapping",
+          mappings: {},
+          models,
+          onMappingsChange: () => undefined,
+        }}
+      />,
+    );
 
     // then
     expect(screen.getByRole("heading", { name: "Map fields" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
-    expect(screen.getByText("Basic (and reversed card)")).toBeVisible();
-    expect(screen.getByText("2 notes")).toBeVisible();
-    expect(screen.getByText("1 note")).toBeVisible();
-    expect(screen.getByText("Cloze")).toBeVisible();
+    expect(screen.getByText("Vocabulary notes")).toBeVisible();
+    expect(screen.getByText("Kanji")).toBeVisible();
+    expect(screen.getAllByRole("combobox")).toHaveLength(3);
   });
 
   test("given no view when rendered then the title stays the sync one", () => {

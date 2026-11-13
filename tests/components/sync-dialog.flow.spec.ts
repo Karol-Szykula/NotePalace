@@ -35,6 +35,6 @@ test("given the review when Map fields is pressed then the mapping screen lists 
 
   // then
   await expect(dialog.title()).toHaveText("Map fields");
-  await expect(dialog.model("Cloze")).toBeVisible();
+  await expect(dialog.model("Vocabulary notes")).toBeVisible();
   await expect(dialog.close()).toBeVisible();
 });

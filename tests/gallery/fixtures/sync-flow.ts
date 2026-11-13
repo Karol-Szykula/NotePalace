@@ -86,6 +86,18 @@ export const rows: SyncRows = {
 };
 
 export const models: readonly SyncMappingModel[] = [
-  { count: 1, id: "basic", name: "Basic (and reversed card)" },
-  { count: 2, id: "cloze", name: "Cloze" },
+  {
+    count: 1,
+    fields: ["Image", "Occlusion"],
+    id: "image-occlusion",
+    modelName: "Image occlusion",
+    sampleValues: { Image: "diagram.png", Occlusion: "1" },
+  },
+  {
+    count: 2,
+    fields: ["Word", "Meaning"],
+    id: "vocabulary",
+    modelName: "Vocabulary notes",
+    sampleValues: { Meaning: "a unit of language", Word: "word" },
+  },
 ];

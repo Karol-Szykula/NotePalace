@@ -9,6 +9,7 @@ import {
   SyncMappingList,
   type SyncMappingModel,
 } from "./components/SyncMappingList";
+import type { FieldMapping } from "src/entities/field-mapping";
 import type { SyncSummaryCounts } from "./components/SyncSummary";
 import { SyncApplying } from "./phases/SyncApplying";
 import { SyncEmpty } from "./phases/SyncEmpty";
@@ -44,7 +45,14 @@ export type SyncDialogPhase =
 
 export type SyncDialogView =
   | { readonly kind: "run" }
-  | { readonly kind: "mapping"; readonly models: readonly SyncMappingModel[] };
+  | {
+      readonly kind: "mapping";
+      readonly mappings: Record<string, FieldMapping>;
+      readonly models: readonly SyncMappingModel[];
+      readonly onMappingsChange: (
+        mappings: Record<string, FieldMapping>,
+      ) => void;
+    };
 
 export interface SyncDialogProps {
   readonly onClose: () => void;
@@ -100,7 +108,13 @@ function screenFor(
 ): Screen {
   if (view?.kind === "mapping") {
     return {
-      content: <SyncMappingList models={view.models} />,
+      content: (
+        <SyncMappingList
+          mappings={view.mappings}
+          models={view.models}
+          onMappingsChange={view.onMappingsChange}
+        />
+      ),
       title: t("syncDialog.mapFields"),
     };
   }
