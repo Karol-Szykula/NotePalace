@@ -7,8 +7,11 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { BasicNote } from "src/entities/basic-note";
+import { ankiFieldNames } from "src/conf/constants";
 import { SyncDialogHost } from "src/gui/sync-dialog/SyncDialogHost";
 import type { SyncPlan } from "src/services/commands/sync/contract";
+import { emptyDeckReport } from "src/services/commands/sync/report";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { logger } from "src/services/logger";
 
@@ -185,6 +188,48 @@ describe("SyncDialogHost", () => {
 
     // then
     expect(screen.getByText("Scanning… 0 notes")).toBeVisible();
+  });
+
+  test("given a plan carrying a push when the section is expanded then the review lists the row", async () => {
+    // given
+    const user = userEvent.setup();
+    const title = "What is 2 + 2?";
+    const noteId = 101;
+    const note = new BasicNote({
+      deckName: "Languages",
+      fields: { [ankiFieldNames.front]: title },
+      noteId,
+      reversed: false,
+    });
+    const deckReport = { ...emptyDeckReport("Languages"), pushed: 1 };
+    const deck = {
+      deckName: "Languages",
+      pushes: [
+        {
+          file: "Languages/Q-101.md",
+          hash: "hash",
+          mediaHash: "",
+          note,
+          source: { fields: {}, noteId, tags: [] },
+        },
+      ],
+      report: deckReport,
+    };
+    const pushedPlan: SyncPlan = {
+      ...emptyPlan,
+      decks: [deck],
+      report: { ...emptyReport, decks: [deckReport] },
+    };
+    const pending = deferred<SyncPlan>();
+    const actions = { plan: () => pending.promise };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    pending.resolve(pushedPlan);
+    await user.click(await screen.findByText("Updates pushed to Anki"));
+
+    // then
+    expect(await screen.findByText(title)).toBeVisible();
   });
 
   test("given the host when Close is pressed then onClose fires", async () => {

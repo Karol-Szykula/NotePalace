@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { logger } from "src/services/logger";
 import { summaryForReport } from "./components/SyncSummary";
+import { rowsForPlan } from "./rows";
 import { SyncDialog, type SyncDialogPhase } from "./SyncDialog";
 
 export interface SyncDialogActions {
@@ -28,7 +29,7 @@ function phaseFor(
     return { kind: "failed", onRetry, reason: failure };
   }
   if (plan !== null) {
-    return { kind: "review", report: plan.report };
+    return { kind: "review", report: plan.report, rows: rowsForPlan(plan) };
   }
   return { kind: "scanning", scanned };
 }

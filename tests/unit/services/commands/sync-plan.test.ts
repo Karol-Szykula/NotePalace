@@ -74,6 +74,28 @@ describe("planSync", () => {
     });
   });
 
+  test("given a first-touch note when planned then its enrollment carries the front and the path", async () => {
+    // given
+    const noteId = 3333333333333;
+    const front = "Q";
+    const path = "Languages/Q-333.md";
+    const vault = vaultWith({
+      [path]: `${formBlock(front, "A", noteId)}\n`,
+    });
+    const settings = await syncedSettings({});
+    respondWithDecks({
+      Languages: [basicAnkiNote(noteId, 100, front, "A")],
+    });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    const enrollment = plan.enrollments[0];
+    expect(enrollment?.front).toBe(front);
+    expect(enrollment?.path).toBe(path);
+  });
+
   test("given a plan over the vault when planned then the scan reports its progress", async () => {
     // given
     const vault = vaultWith({

@@ -38,7 +38,9 @@ export type PresentStep =
   "awaitingImport" | "conflict" | "importDisabled" | "push" | "upToDate";
 
 export interface PlannedEnrollment {
+  front: string;
   noteId: number;
+  path: string | null;
   record: NoteLifecycleRecord;
 }
 

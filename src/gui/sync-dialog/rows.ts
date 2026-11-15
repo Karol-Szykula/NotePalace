@@ -1,0 +1,76 @@
+import type { StatusChipProps } from "@shared/components/StatusChip";
+import { ankiFieldNames } from "src/conf/constants";
+import { t } from "src/i18n";
+import type { PushedNote } from "src/services/commands/push";
+import type { SyncPlan } from "src/services/commands/sync/contract";
+import type { SyncRows } from "./components/SyncBody";
+
+type ChipKey = "deletion" | "enrollment" | "import" | "push";
+
+function chip(kind: StatusChipProps["kind"], key: ChipKey): StatusChipProps {
+  return {
+    kind,
+    label: t(`syncDialog.chips.${key}.label`),
+    tooltip: t(`syncDialog.chips.${key}.tooltip`),
+  };
+}
+
+function noteRow(
+  noteId: number,
+  title: string,
+  kind: StatusChipProps["kind"],
+  key: ChipKey,
+) {
+  return {
+    chip: chip(kind, key),
+    id: `note-${noteId}`,
+    kind: "note",
+    title,
+  } as const;
+}
+
+function pushedRows(decks: SyncPlan["decks"]) {
+  return decks.flatMap((deck) =>
+    deck.pushes.map((pushed: PushedNote) =>
+      noteRow(
+        pushed.source.noteId,
+        pushed.note.fields[ankiFieldNames.front] ?? pushed.file,
+        "overwrite",
+        "push",
+      ),
+    ),
+  );
+}
+
+function deletionRows(deletions: SyncPlan["deletions"]) {
+  return deletions.flatMap((deletion) =>
+    deletion.path === null
+      ? []
+      : [noteRow(deletion.noteId, deletion.path, "missing", "deletion")],
+  );
+}
+
+export function rowsForPlan(plan: SyncPlan): SyncRows {
+  const rows: SyncRows = {};
+  const imports = plan.imports.map((planned) =>
+    noteRow(planned.noteId, planned.fields.front, "create", "import"),
+  );
+  const pushes = pushedRows(plan.decks);
+  const enrollments = plan.enrollments.map((enrollment) =>
+    noteRow(enrollment.noteId, enrollment.front, "quiet", "enrollment"),
+  );
+  const deletions = deletionRows(plan.deletions);
+  if (imports.length > 0) {
+    rows.newInVault = imports;
+  }
+  if (pushes.length > 0) {
+    rows.updatesPushed = pushes;
+  }
+  if (enrollments.length > 0) {
+    rows.enrolled = enrollments;
+  }
+  if (deletions.length > 0) {
+    rows.deletions = deletions;
+  }
+  return rows;
+}

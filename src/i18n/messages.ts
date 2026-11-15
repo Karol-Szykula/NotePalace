@@ -295,6 +295,24 @@ const en = {
       one: "1 change",
       other: "{count} changes",
     },
+    chips: {
+      deletion: {
+        label: "Delete",
+        tooltip: "The vault file is gone; Anki loses the note.",
+      },
+      enrollment: {
+        label: "Enrolled",
+        tooltip: "Both sides agree; the note joins the ledger without a write.",
+      },
+      import: {
+        label: "New",
+        tooltip: "The note is only in Anki; the sync writes it to the vault.",
+      },
+      push: {
+        label: "Update",
+        tooltip: "The vault side changed; the update goes to Anki.",
+      },
+    },
     close: "Close",
     conflictChoice: "Conflict",
     conflictPull: "Pull",

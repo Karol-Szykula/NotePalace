@@ -117,7 +117,12 @@ async function enrollIfLinked(
       : deckForPath(file.path, scan.context.settings.rootFolder);
   const record = await enrollmentFor(scan.context, note, block, blockDeck);
   scan.context.ledger[note.noteId] = record;
-  scan.enrollments.push({ noteId: note.noteId, record });
+  scan.enrollments.push({
+    front: block.front,
+    noteId: note.noteId,
+    path: file?.path ?? null,
+    record,
+  });
   return true;
 }
 
