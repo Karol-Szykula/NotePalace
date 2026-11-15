@@ -33,7 +33,10 @@ const sources: DiagramSource[] = [
   },
   {
     cacheName: "sync-dialog",
-    diagrams: [{ heading: "1. Sync flow", output: "sync-dialog-flow.svg" }],
+    diagrams: [
+      { heading: "1. Sync flow", output: "sync-dialog-flow.svg" },
+      { heading: "2. Dialog composite", output: "sync-dialog-composite.svg" },
+    ],
     document: "docs/sync-dialog.md",
   },
 ];

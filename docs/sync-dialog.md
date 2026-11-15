@@ -1,18 +1,19 @@
 # Sync Dialog
 
-> Hand-written target for the sync flow. The plan leg is wired today; the rest
+> Hand-written target for the sync dialog. The plan leg is wired today; the rest
 > lands step by step. Each step updates the status labels; the last step closes
 > the flow.
 
 ## Legend
 
-Solid arrows are calls; dashed arrows are returns. `AnkiConnect` is the only Anki
-boundary; `Vault + settings` is the Obsidian side. The UI and the CLI never talk
-to either directly.
-
 - **planned** - the target in this document; the implementation step has not landed.
 - **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, Close.
 - **view only** - built and storied, not reachable yet.
+
+The flow draws calls solid and returns dashed; `AnkiConnect` is its only Anki
+boundary and `Vault + settings` the Obsidian side. The composite draws props
+thin, wired actions thick, and an action or screen the host does not reach yet
+dashed; a dashed outline marks a view-only part (#182).
 
 ## 1. Sync flow
 
@@ -101,3 +102,68 @@ sequenceDiagram
   Note over Plugin: the dialog asks the plugin, no direct vault or Anki access
   Note over Sync: target flow, plan wired today
 ```
+
+Rendered: [`diagrams/sync-dialog-flow.svg`](diagrams/sync-dialog-flow.svg).
+
+**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries; a failure shows the reason and Retry; Close. The CLI runs the same plan and apply and gains no flag.
+
+| Part | Source |
+| --- | --- |
+| Obsidian UI and CLI | [`main.ts`](../main.ts), [`SyncDialogModal.ts`](../src/gui/sync-dialog/SyncDialogModal.ts), [`commands.ts`](../src/services/commands/sync/commands.ts), [`register.ts`](../src/services/commands/register.ts) |
+| plugin host and actions | [`main.ts`](../main.ts), [`SyncDialogHost.tsx`](../src/gui/sync-dialog/SyncDialogHost.tsx) (`SyncDialogActions`), [`contract.ts`](../src/services/commands/sync/contract.ts) (`SyncPlan`) |
+| sync services | [`plan.ts`](../src/services/commands/sync/plan.ts), [`apply.ts`](../src/services/commands/sync/apply.ts), [`report.ts`](../src/services/commands/sync/report.ts), [`scan.ts`](../src/services/commands/sync/scan.ts) |
+| Obsidian-side data | [`src/services/vault/`](../src/services/vault), [`settings.ts`](../src/conf/settings.ts), [`lifecycle-records.ts`](../src/services/notes/lifecycle-records.ts) |
+| Anki boundary | [`anki.ts`](../src/services/anki/anki.ts), [`transport.ts`](../src/services/anki/transport.ts), [`README.md`](../README.md) |
+| Anki | the collection behind AnkiConnect |
+
+## 2. Dialog composite
+
+**Scope:** the dialog's host, its props and the children that render them: `main.ts` builds `SyncDialogActions`, `SyncDialogModal` mounts `SyncDialogHost`, the host owns the screen state, `SyncDialog` stays presentational. Not the end-to-end flow (§1), not the phase transitions (§3), not the sync engine.  
+**Source:** [`main.ts`](../main.ts), [`SyncDialogModal.ts`](../src/gui/sync-dialog/SyncDialogModal.ts), [`SyncDialogHost.tsx`](../src/gui/sync-dialog/SyncDialogHost.tsx), [`SyncDialog.tsx`](../src/gui/sync-dialog/SyncDialog.tsx), [`components/`](../src/gui/sync-dialog/components), [`phases/`](../src/gui/sync-dialog/phases), [`contract.ts`](../src/services/commands/sync/contract.ts).
+
+```mermaid
+flowchart TB
+  main["main.ts"] -->|"SyncDialogActions"| modal["SyncDialogModal"]
+  modal -->|"actions, onClose"| host["SyncDialogHost<br/>plan, failure, scanned"]
+  host ==>|"plan()"| plan["planSync"]
+  plan -->|"SyncPlan"| host
+  host -->|"phase, summary, onClose"| dialog["SyncDialog<br/>phase?, summary?, view?"]
+  dialog --> footer["SyncFooter"]
+
+  dialog -->|"phase"| run["phaseContent(phase)"]
+  dialog -.->|"view (#230)"| screen["screenFor(view)"]
+
+  run -->|"scanned"| scanning["SyncScanning"]
+  run -->|"reason, Retry"| failed["SyncFailed"]
+  run -->|"report, rows"| review["SyncReview"]
+  run -->|"summary"| empty["SyncEmpty"]
+  run -.->|"applying"| applying["SyncApplying"]
+  run -.->|"done / stopped"| result["SyncResult"]
+
+  review -->|"summary ?? emptySummary"| summary["SyncSummary"]
+  review -->|"rows ?? reportRows"| body["SyncBody"]
+  body -->|"sections"| section["SyncSection<br/>isOpenByDefault"]
+  section --> note["SyncNoteRow<br/>isExpandedByDefault?"]
+  section --> reference["SyncReferenceRow"]
+  note --> choice["SyncConflictChoice"]
+
+  screen -.->|"models, mappings"| mappingList["SyncMappingList"]
+  screen -.->|"isDirty, Save, Back"| mapfooter["SyncMappingFooter"]
+  mappingList -->|"mapping"| fields["ModelFields<br/>mapping[field] ?? skippedTarget"]
+
+  footer ==>|"onClose"| modal
+  failed ==>|"onRetry"| host
+  review -.->|"apply (#234)"| host
+  body -.->|"onMapFields (#230)"| host
+  choice -.->|"onChange (#233)"| host
+  mappingList -.->|"onMappingsChange (#230)"| host
+  mapfooter -.->|"save / cancel (#231)"| host
+  applying -.->|"stop (#235)"| host
+
+  classDef viewOnly stroke-dasharray: 6 4
+  class applying,result,mappingList,mapfooter,fields viewOnly
+```
+
+Rendered: [`diagrams/sync-dialog-composite.svg`](diagrams/sync-dialog-composite.svg).
+
+The host passes no `view` today, so the mapping screen is `view only` (#182): its ports exist (`models`, `mappings`, `isDirty`, `onSave`, `onCancel`, `onMappingsChange`) and #230/#231 wire them. The review emits `onMapFields` (#230) and the rows emit `onChange` (#233); the applying phase will emit `stop` (#235).
