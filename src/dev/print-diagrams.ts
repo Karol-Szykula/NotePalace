@@ -7,16 +7,35 @@ interface Diagram {
   output: string;
 }
 
-const sourceDocument = "docs/state-machine.md";
+interface DiagramSource {
+  cacheName: string;
+  diagrams: Diagram[];
+  document: string;
+}
+
 const diagramDirectory = "docs/diagrams";
 const cacheDirectory = join("node_modules", ".cache", "note-palace-diagrams");
-const cacheBase = join(cacheDirectory, "state-machine.svg");
 const mmdcBinary = join("node_modules", ".bin", "mmdc");
 const mermaidConfig = join("src", "dev", "mermaid-diagrams.json");
+const diagramBackground = "#333333";
 
-const expectedDiagrams: Diagram[] = [
-  { heading: "State Machine Topology", output: "state-machine-topology.svg" },
-  { heading: "Decision Table", output: "decision-table.svg" },
+const sources: DiagramSource[] = [
+  {
+    cacheName: "state-machine",
+    diagrams: [
+      {
+        heading: "State Machine Topology",
+        output: "state-machine-topology.svg",
+      },
+      { heading: "Decision Table", output: "decision-table.svg" },
+    ],
+    document: "docs/state-machine.md",
+  },
+  {
+    cacheName: "sync-dialog",
+    diagrams: [{ heading: "1. Sync flow", output: "sync-dialog-flow.svg" }],
+    document: "docs/sync-dialog.md",
+  },
 ];
 
 function isHeading(line: string): boolean {
@@ -40,57 +59,82 @@ function headingsOfMermaidBlocks(lines: string[]): string[] {
   return headings;
 }
 
-function diagramMismatch(headings: string[]): string | undefined {
-  if (headings.length !== expectedDiagrams.length) {
-    return `expected ${expectedDiagrams.length} mermaid diagrams in ${sourceDocument}, found ${headings.length}`;
+function diagramMismatch(
+  source: DiagramSource,
+  headings: string[],
+): string | undefined {
+  if (headings.length !== source.diagrams.length) {
+    return `expected ${source.diagrams.length} mermaid diagrams in ${source.document}, found ${headings.length}`;
   }
-  const wrongIndex = expectedDiagrams.findIndex(
+  const wrongIndex = source.diagrams.findIndex(
     ({ heading }, index) => headings[index]?.includes(heading) !== true,
   );
   if (wrongIndex === -1) {
     return undefined;
   }
-  const expected = expectedDiagrams[wrongIndex]?.heading ?? "";
-  return `diagram ${wrongIndex + 1} should live under "${expected}" but its heading is "${headings[wrongIndex] ?? ""}"`;
+  const expected = source.diagrams[wrongIndex]?.heading ?? "";
+  return `diagram ${wrongIndex + 1} in ${source.document} should live under "${expected}" but its heading is "${headings[wrongIndex] ?? ""}"`;
 }
 
-function assertExpectedDiagramSet(headings: string[]): void {
-  const mismatch = diagramMismatch(headings);
+function assertExpectedDiagramSet(
+  source: DiagramSource,
+  headings: string[],
+): void {
+  const mismatch = diagramMismatch(source, headings);
   if (mismatch !== undefined) {
     throw new Error(mismatch);
   }
 }
 
-function renderToCache(): void {
-  rmSync(cacheDirectory, { force: true, recursive: true });
-  mkdirSync(cacheDirectory, { recursive: true });
+function cacheBase(source: DiagramSource): string {
+  return join(cacheDirectory, `${source.cacheName}.svg`);
+}
+
+function cachedDiagramPath(source: DiagramSource, index: number): string {
+  return join(cacheDirectory, `${source.cacheName}-${index + 1}.svg`);
+}
+
+function renderToCache(source: DiagramSource): void {
   const render = spawnSync(
     mmdcBinary,
-    ["-i", sourceDocument, "-o", cacheBase, "-c", mermaidConfig],
+    [
+      "-i",
+      source.document,
+      "-o",
+      cacheBase(source),
+      "-c",
+      mermaidConfig,
+      "-b",
+      diagramBackground,
+    ],
     {
       stdio: "inherit",
     },
   );
   if (render.status !== 0) {
-    throw new Error(`mmdc failed with exit code ${String(render.status)}`);
+    throw new Error(
+      `mmdc failed for ${source.document} with exit code ${String(render.status)}`,
+    );
   }
 }
 
-function cachedDiagramPath(index: number): string {
-  return join(cacheDirectory, `state-machine-${index + 1}.svg`);
-}
-
-function publishNamedDiagrams(): void {
+function publishNamedDiagrams(source: DiagramSource): void {
   mkdirSync(diagramDirectory, { recursive: true });
-  expectedDiagrams.forEach((diagram, index) => {
+  source.diagrams.forEach((diagram, index) => {
     renameSync(
-      cachedDiagramPath(index),
+      cachedDiagramPath(source, index),
       join(diagramDirectory, diagram.output),
     );
   });
 }
 
-const lines = readFileSync(sourceDocument, "utf8").split("\n");
-assertExpectedDiagramSet(headingsOfMermaidBlocks(lines));
-renderToCache();
-publishNamedDiagrams();
+function renderDocument(source: DiagramSource): void {
+  const lines = readFileSync(source.document, "utf8").split("\n");
+  assertExpectedDiagramSet(source, headingsOfMermaidBlocks(lines));
+  renderToCache(source);
+  publishNamedDiagrams(source);
+}
+
+rmSync(cacheDirectory, { force: true, recursive: true });
+mkdirSync(cacheDirectory, { recursive: true });
+sources.forEach(renderDocument);

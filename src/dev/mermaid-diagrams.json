@@ -1,4 +1,6 @@
 {
   "flowchart": { "useMaxWidth": false },
-  "state": { "useMaxWidth": false }
+  "sequence": { "useMaxWidth": false },
+  "state": { "useMaxWidth": false },
+  "theme": "dark"
 }

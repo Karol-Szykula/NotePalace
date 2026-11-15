@@ -102,4 +102,15 @@ sequenceDiagram
   Note over Sync: target flow, plan wired today
 ```
 
+Rendered: [`diagrams/sync-dialog-flow.svg`](diagrams/sync-dialog-flow.svg).
+
 **Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; a failure shows the reason and Retry; Close. The CLI runs the same plan and apply and gains no flag.
+
+| Part | Source |
+| --- | --- |
+| Obsidian UI and CLI | [`main.ts`](../main.ts), [`SyncDialogModal.ts`](../src/gui/sync-dialog/SyncDialogModal.ts), [`commands.ts`](../src/services/commands/sync/commands.ts), [`register.ts`](../src/services/commands/register.ts) |
+| plugin host and actions | [`main.ts`](../main.ts), [`SyncDialogHost.tsx`](../src/gui/sync-dialog/SyncDialogHost.tsx) (`SyncDialogActions`), [`contract.ts`](../src/services/commands/sync/contract.ts) (`SyncPlan`) |
+| sync services | [`plan.ts`](../src/services/commands/sync/plan.ts), [`apply.ts`](../src/services/commands/sync/apply.ts), [`report.ts`](../src/services/commands/sync/report.ts), [`scan.ts`](../src/services/commands/sync/scan.ts) |
+| Obsidian-side data | [`src/services/vault/`](../src/services/vault), [`settings.ts`](../src/conf/settings.ts), [`lifecycle-records.ts`](../src/services/notes/lifecycle-records.ts) |
+| Anki boundary | [`anki.ts`](../src/services/anki/anki.ts), [`transport.ts`](../src/services/anki/transport.ts), [`README.md`](../README.md) |
+| Anki | the collection behind AnkiConnect |
