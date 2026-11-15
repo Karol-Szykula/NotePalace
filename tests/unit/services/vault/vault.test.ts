@@ -156,6 +156,36 @@ describe("collectVaultScan", () => {
     expect(vaultNoteIndex).toEqual(vaultIndex({ [trackedId]: trackedPath }));
   });
 
+  test("given files inside and outside the root when scanned then the running count covers both", async () => {
+    // given
+    const outsideId = 4444444444444;
+    const firstTrackedId = 3333333333333;
+    const secondTrackedId = 5555555555555;
+    const outsidePath = "Archive/Outside.md";
+    const firstTrackedPath = "Languages/Tracked.md";
+    const secondTrackedPath = "Languages/Second.md";
+    const app = App.createConfigured__({
+      files: {
+        [outsidePath]: `\`\`\`note-form\nfront: A\nid: ${outsideId}\n\`\`\`\n`,
+        [firstTrackedPath]: `\`\`\`note-form\nfront: Q\nid: ${firstTrackedId}\n\`\`\`\n`,
+        [secondTrackedPath]: `\`\`\`note-form\nfront: B\nid: ${secondTrackedId}\n\`\`\`\n`,
+      },
+    });
+    const reports: number[] = [];
+    const vault = app.vault as unknown as ObsidianVault;
+
+    // when
+    await collectVaultScan(
+      vault,
+      "Languages",
+      (file) => vault.cachedRead(file),
+      (scanned) => reports.push(scanned),
+    );
+
+    // then
+    expect(reports).toEqual([1, 2, 3]);
+  });
+
   test("given tracked and outside-the-root blocks when both indexes are collected then each id stays in its own index", async () => {
     // given
     const trackedId = 5555555555555;

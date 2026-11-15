@@ -21,76 +21,31 @@ import {
   planBlockIdFills,
   type BlockIdFill,
 } from "src/services/commands/sync/fill";
-import {
-  planDeck,
-  type DeckPlan,
-  type PlannedDeck,
-} from "src/services/commands/sync/decks";
-import {
-  decideMissingFile,
-  type PlannedEnrollment,
-} from "src/services/commands/sync/scan";
+import { planDeck } from "src/services/commands/sync/decks";
+import { decideMissingFile } from "src/services/commands/sync/scan";
 import { isNoteSkipped } from "src/services/commands/sync/scope";
 import type { SyncPlan } from "src/services/commands/sync/contract";
-import {
-  emptyDeckReport,
-  type SyncDeckReport,
-  type SyncReport,
-} from "src/services/commands/sync/report";
+import type { SyncReport } from "src/services/commands/sync/report";
 import type { PlannedImport } from "src/services/commands/sync/import";
+import {
+  addDeckPlan,
+  emptyOperations,
+  importReportFor,
+  type PlannedOperations,
+} from "src/services/commands/sync/operations";
 import { buildYamlNoteFields } from "src/services/notes/fields";
 import { noteMediaNames } from "src/services/notes/media-hash";
 import {
   deckForPath,
   defaultDeckName,
   duplicateNoteIds,
+  type ScanProgress,
 } from "src/services/vault/vault";
-
-interface PlannedOperations {
-  decks: PlannedDeck[];
-  enrollments: PlannedEnrollment[];
-  forgets: number[];
-  imports: PlannedImport[];
-  purgedFromMissing: number;
-  untrackedMedia: number[];
-}
 
 function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
   const filled = new Map(fills.map((fill) => [fill.path, fill.preview]));
   return async (file: TFile): Promise<string> =>
     filled.get(file.path) ?? (await vault.read(file));
-}
-
-function emptyOperations(): PlannedOperations {
-  return {
-    decks: [],
-    enrollments: [],
-    forgets: [],
-    imports: [],
-    purgedFromMissing: 0,
-    untrackedMedia: [],
-  };
-}
-
-function addDeckPlan(operations: PlannedOperations, plan: DeckPlan): void {
-  operations.decks.push(plan.planned);
-  operations.enrollments.push(...plan.enrollments);
-  operations.forgets.push(...plan.forgets);
-  operations.purgedFromMissing += plan.purged;
-  operations.untrackedMedia.push(...plan.untrackedMedia);
-}
-
-function importReportFor(
-  operations: PlannedOperations,
-  deckName: string,
-): SyncDeckReport {
-  const existing = operations.decks.find((deck) => deck.deckName === deckName);
-  if (existing !== undefined) {
-    return existing.report;
-  }
-  const report = emptyDeckReport(deckName);
-  operations.decks.push({ deckName, pushes: [], report });
-  return report;
 }
 
 async function notesWithoutVaultEntry(
@@ -267,11 +222,13 @@ export async function planSync(
   vault: Vault,
   settings: ISettings,
   yaml: YamlEngine = obsidianYamlEngine,
+  onScanned?: ScanProgress,
 ): Promise<SyncPlan> {
   const blockIdFills = await planBlockIdFills(vault, settings, yaml);
   const scope = await createSyncScope({
     anki,
     contentReader: contentReaderFor(vault, blockIdFills),
+    onScanned,
     settings,
     vault,
     yaml,

@@ -74,6 +74,32 @@ describe("planSync", () => {
     });
   });
 
+  test("given a plan over the vault when planned then the scan reports its progress", async () => {
+    // given
+    const vault = vaultWith({
+      "Languages/Q-101.md": `${formBlock("Mine", "A", 101)}\n`,
+      "Languages/Q-102.md": `${formBlock("Q", "A", 102)}\n`,
+    });
+    const settings = await syncedSettings({
+      102: { back: "A", front: "Q", mod: 100 },
+    });
+    respondWithDecks({
+      Languages: [
+        basicAnkiNote(101, 100, "Q", "A", ["math"]),
+        basicAnkiNote(102, 200, "Q2", "A", ["math"]),
+      ],
+    });
+    const reports: number[] = [];
+
+    // when
+    await planSync(new Anki(), vault, settings, jsonEngine, (scanned) => {
+      reports.push(scanned);
+    });
+
+    // then
+    expect(reports).toEqual([1, 2]);
+  });
+
   test("given a filled block and an Anki-deleted note when planned then both operations are listed", async () => {
     // given
     const vault = vaultWith({

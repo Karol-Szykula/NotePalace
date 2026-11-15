@@ -6,7 +6,7 @@ import { summaryForReport } from "./components/SyncSummary";
 import { SyncDialog, type SyncDialogPhase } from "./SyncDialog";
 
 export interface SyncDialogActions {
-  readonly plan: () => Promise<SyncPlan>;
+  readonly plan: (onScanned: (scanned: number) => void) => Promise<SyncPlan>;
 }
 
 export interface SyncDialogHostProps {
@@ -21,6 +21,7 @@ function describeFailure(error: unknown): string {
 function phaseFor(
   plan: SyncPlan | null,
   failure: string | null,
+  scanned: number,
   onRetry: () => void,
 ): SyncDialogPhase {
   if (failure !== null) {
@@ -29,7 +30,7 @@ function phaseFor(
   if (plan !== null) {
     return { kind: "review", report: plan.report };
   }
-  return { kind: "scanning", scanned: 0 };
+  return { kind: "scanning", scanned };
 }
 
 export function SyncDialogHost({
@@ -38,6 +39,7 @@ export function SyncDialogHost({
 }: SyncDialogHostProps): JSX.Element {
   const [plan, setPlan] = useState<SyncPlan | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [scanned, setScanned] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const request = useRef(0);
 
@@ -51,9 +53,14 @@ export function SyncDialogHost({
     const current = ++request.current;
     setPlan(null);
     setFailure(null);
+    setScanned(0);
     const run = async (): Promise<void> => {
       try {
-        const next = await actions.plan();
+        const next = await actions.plan((count) => {
+          if (current === request.current) {
+            setScanned(count);
+          }
+        });
         if (current === request.current) {
           setPlan(next);
         }
@@ -76,7 +83,7 @@ export function SyncDialogHost({
     setAttempt((current) => current + 1);
   }, []);
 
-  const phase = phaseFor(plan, failure, retry);
+  const phase = phaseFor(plan, failure, scanned, retry);
   const summary = plan === null ? undefined : summaryForReport(plan.report);
 
   return <SyncDialog onClose={onClose} phase={phase} summary={summary} />;

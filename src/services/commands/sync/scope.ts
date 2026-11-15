@@ -6,6 +6,7 @@ import { deckNameIndex, type DeckNameIndex } from "src/services/vault/paths";
 import {
   collectVaultScan,
   isNoteIdDuplicated,
+  type ScanProgress,
   type VaultScan,
 } from "src/services/vault/vault";
 import type { YamlEngine } from "src/services/yaml-engine";
@@ -38,7 +39,7 @@ export interface SyncApplyScope {
   yaml: YamlEngine;
 }
 
-export type SyncScopeDeps = Omit<
+export type SyncScopeInput = Omit<
   SyncScope,
   | "deckIndex"
   | "mediaAllocator"
@@ -47,7 +48,9 @@ export type SyncScopeDeps = Omit<
   | "mediaIndex"
   | "packFor"
   | "scan"
->;
+> & {
+  readonly onScanned?: ScanProgress | undefined;
+};
 
 function isNoteOutsideRoot(scope: SyncScope, noteId: number): boolean {
   return !scope.scan.tracked.has(noteId) && scope.scan.outsideRoot.has(noteId);
@@ -65,13 +68,21 @@ export function isNoteSkipped(scope: SyncScope, noteId: number): boolean {
   );
 }
 
-export async function createSyncScope(deps: SyncScopeDeps): Promise<SyncScope> {
+export async function createSyncScope(
+  deps: SyncScopeInput,
+): Promise<SyncScope> {
+  const { onScanned, ...rest } = deps;
   const [deckNames, scan] = await Promise.all([
     deps.anki.getDeckNames(),
-    collectVaultScan(deps.vault, deps.settings.rootFolder, deps.contentReader),
+    collectVaultScan(
+      deps.vault,
+      deps.settings.rootFolder,
+      deps.contentReader,
+      onScanned,
+    ),
   ]);
   return {
-    ...deps,
+    ...rest,
     deckIndex: deckNameIndex(deckNames),
     mediaAllocator: mediaNameAllocator(),
     mediaCache: new Map(),

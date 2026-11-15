@@ -173,10 +173,13 @@ export function noteFilesInVault(
 async function collectNoteIndex(
   files: readonly TFile[],
   readContent: (file: TFile) => Promise<string>,
+  report?: (found: number) => void,
 ): Promise<VaultNoteIndex> {
   const vaultNoteIndex: VaultNoteIndex = new Map<number, VaultNoteEntry>();
   for (const file of files) {
+    const known = vaultNoteIndex.size;
     extractFileNoteIndex(await readContent(file), file.path, vaultNoteIndex);
+    report?.(vaultNoteIndex.size - known);
   }
   return vaultNoteIndex;
 }
@@ -192,6 +195,7 @@ function invalidFileFor(
 async function collectTrackedScan(
   files: readonly TFile[],
   readContent: (file: TFile) => Promise<string>,
+  report?: (found: number) => void,
 ): Promise<Omit<VaultScan, "outsideRoot">> {
   const tracked: VaultNoteIndex = new Map<number, VaultNoteEntry>();
   const invalidIndex: VaultNoteIndex = new Map<number, VaultNoteEntry>();
@@ -199,11 +203,13 @@ async function collectTrackedScan(
   for (const file of files) {
     const content = await readContent(file);
     const invalid = invalidFileFor(content, file.path);
+    const known = tracked.size + invalidIndex.size;
     extractFileNoteIndex(
       content,
       file.path,
       invalid === null ? tracked : invalidIndex,
     );
+    report?.(tracked.size + invalidIndex.size - known);
     if (invalid !== null) {
       invalidFiles.push(invalid);
     }
@@ -211,16 +217,27 @@ async function collectTrackedScan(
   return { invalidFiles, invalidIndex, tracked };
 }
 
+export type ScanProgress = (scanned: number) => void;
+
 export async function collectVaultScan(
   vault: Vault,
   rootFolder: string,
   readContent: (file: TFile) => Promise<string> = (file) =>
     vault.cachedRead(file),
+  onScanned?: ScanProgress,
 ): Promise<VaultScan> {
   const files = noteFilesInVault(vault, rootFolder);
+  let scanned = 0;
+  const report =
+    onScanned === undefined
+      ? undefined
+      : (found: number): void => {
+          scanned += found;
+          onScanned(scanned);
+        };
   return {
-    outsideRoot: await collectNoteIndex(files.outsideRoot, readContent),
-    ...(await collectTrackedScan(files.tracked, readContent)),
+    outsideRoot: await collectNoteIndex(files.outsideRoot, readContent, report),
+    ...(await collectTrackedScan(files.tracked, readContent, report)),
   };
 }
 

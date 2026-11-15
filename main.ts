@@ -39,7 +39,14 @@ export default class NotePalace extends Plugin {
 
   openSyncDialog(): void {
     new SyncDialogModal(this.app, {
-      plan: () => planSync(this.anki, this.app.vault, this.settings),
+      plan: (onScanned) =>
+        planSync(
+          this.anki,
+          this.app.vault,
+          this.settings,
+          undefined,
+          onScanned,
+        ),
     }).open();
   }
 

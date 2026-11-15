@@ -94,6 +94,28 @@ describe("SyncDialogHost", () => {
     expect(await screen.findByText("2 conflicts")).toBeVisible();
   });
 
+  test("given a plan that reports progress when the host mounts then the counter advances", async () => {
+    // given
+    const reports = [3, 7];
+    const pending = deferred<SyncPlan>();
+    const actions = {
+      plan: (onScanned: (scanned: number) => void) => {
+        for (const report of reports) {
+          onScanned(report);
+        }
+        return pending.promise;
+      },
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+
+    // then
+    expect(screen.getByText("Scanning… 7 notes")).toBeVisible();
+    pending.resolve(planWithConflicts);
+    expect(await screen.findByText("2 conflicts")).toBeVisible();
+  });
+
   test("given a plan with no sections when it settles then the empty line is shown", async () => {
     // given
     const pending = deferred<SyncPlan>();
@@ -145,6 +167,26 @@ describe("SyncDialogHost", () => {
     expect(plan).toHaveBeenCalledTimes(2);
   });
 
+  test("given a failing plan that reported progress when Retry is pressed then the counter starts from 0", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan = jest
+      .fn()
+      .mockImplementationOnce((onScanned: (scanned: number) => void) => {
+        onScanned(5);
+        return Promise.reject(new Error("Anki is not running."));
+      })
+      .mockImplementation(() => deferred<SyncPlan>().promise);
+    const actions = { plan };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
+
+    // then
+    expect(screen.getByText("Scanning… 0 notes")).toBeVisible();
+  });
+
   test("given the host when Close is pressed then onClose fires", async () => {
     // given
     const user = userEvent.setup();
@@ -175,5 +217,28 @@ describe("SyncDialogHost", () => {
     // then
     await Promise.resolve();
     expect(screen.queryByText("2 conflicts")).not.toBeInTheDocument();
+  });
+
+  test("given an in-flight plan when progress arrives after the unmount then it is ignored", async () => {
+    // given
+    const pending = deferred<SyncPlan>();
+    let report: ((scanned: number) => void) | undefined;
+    const actions = {
+      plan: (onScanned: (scanned: number) => void) => {
+        report = onScanned;
+        return pending.promise;
+      },
+    };
+    const { unmount } = render(
+      <SyncDialogHost actions={actions} onClose={onClose} />,
+    );
+
+    // when
+    unmount();
+    report?.(7);
+
+    // then
+    await Promise.resolve();
+    expect(screen.queryByText("Scanning… 7 notes")).not.toBeInTheDocument();
   });
 });
