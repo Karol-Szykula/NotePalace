@@ -10,6 +10,7 @@ import { createNoteFormHandler } from "src/gui/note-form/processor";
 import { SyncDialogModal } from "src/gui/sync-dialog/SyncDialogModal";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
+import { planSync } from "src/services/commands/sync";
 import { registerSyncCommands } from "src/services/commands/sync/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import { watchNoteDeletions } from "src/services/vault/deletions";
@@ -37,7 +38,9 @@ export default class NotePalace extends Plugin {
   }
 
   openSyncDialog(): void {
-    new SyncDialogModal(this.app).open();
+    new SyncDialogModal(this.app, {
+      plan: () => planSync(this.anki, this.app.vault, this.settings),
+    }).open();
   }
 
   private registerNoteFormRendering(): void {

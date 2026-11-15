@@ -1,6 +1,7 @@
 import { Fragment, type JSX } from "react";
 import { mergeClasses } from "src/gui/classes";
 import { plural, t } from "src/i18n";
+import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "../classes";
 
 export interface SyncSummaryCounts {
@@ -18,6 +19,22 @@ export const emptySummary: SyncSummaryCounts = {
   conflicts: 0,
   deletions: 0,
 };
+
+export function summaryForReport(report: SyncReport): SyncSummaryCounts {
+  let conflicts = 0;
+  let created = 0;
+  let pushed = 0;
+  for (const deck of report.decks) {
+    conflicts += deck.conflicts;
+    created += deck.created;
+    pushed += deck.pushed;
+  }
+  return {
+    changes: created + pushed,
+    conflicts,
+    deletions: report.deleted,
+  };
+}
 
 type SummaryLabelKey =
   "syncDialog.changes" | "syncDialog.conflicts" | "syncDialog.deletions";

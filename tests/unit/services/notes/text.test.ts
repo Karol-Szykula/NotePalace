@@ -100,6 +100,52 @@ describe("mappedFieldValue", () => {
     expect(value).toBe("![](<a%3Eb.png>)");
   });
 
+  test("given a pre block with whitespace before code when mapped then the code text survives", () => {
+    // given
+    const html = "<pre>\n   <code>const answer = 42;</code></pre>";
+
+    // when
+    const value = frontValue(html);
+
+    // then
+    expect(value).toContain("const answer = 42;");
+    expect(value).not.toContain("<pre");
+  });
+
+  test("given a pre block with a comment before code when mapped then the code text survives", () => {
+    // given
+    const html = "<pre><!-- note --><code>const answer = 42;</code></pre>";
+
+    // when
+    const value = frontValue(html);
+
+    // then
+    expect(value).toContain("const answer = 42;");
+    expect(value).not.toContain("<pre");
+  });
+
+  test("given the converter throws when mapped then the field falls back to text", async () => {
+    // given
+    jest.resetModules();
+    jest.doMock("showdown", () => ({
+      ...jest.requireActual("showdown"),
+      Converter: class BrokenConverter {
+        makeMarkdown(): string {
+          throw new Error("converter failed");
+        }
+      },
+    }));
+    const { mappedFieldValue: mappedWithBrokenConverter } =
+      await import("src/services/notes/text");
+    const note = noteWithFront("<p>Heart</p>");
+
+    // when
+    const value = mappedWithBrokenConverter(note, { Front: "Front" }, "Front");
+
+    // then
+    expect(value).toBe("Heart");
+  });
+
   test("given a remote image when mapped then keeps it as a markdown image", () => {
     // given
     const html = '<p><img src="https://example.com/a.png"></p>';

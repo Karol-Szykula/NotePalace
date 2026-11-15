@@ -7,7 +7,11 @@
  */
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
-import { SyncSummary } from "src/gui/sync-dialog/components/SyncSummary";
+import {
+  summaryForReport,
+  SyncSummary,
+} from "src/gui/sync-dialog/components/SyncSummary";
+import type { SyncReport } from "src/services/commands/sync/report";
 
 const noCounts = { changes: 0, conflicts: 0, deletions: 0 };
 
@@ -67,6 +71,39 @@ describe("SyncSummary", () => {
     for (const separator of screen.getAllByText("·")) {
       expect(separator).toHaveAttribute("aria-hidden", "true");
     }
+  });
+
+  test("given a report when summarised then changes count what the plan creates and pushes", () => {
+    // given
+    const report: SyncReport = {
+      decks: [
+        {
+          awaitingImport: 0,
+          conflicts: 1,
+          created: 2,
+          deckName: "Default",
+          missing: 0,
+          pushed: 3,
+          skippedImport: 0,
+          skippedUnmapped: 0,
+          upToDate: 0,
+        },
+      ],
+      deleted: 4,
+      duplicated: 0,
+      duplicates: [],
+      enrolled: 0,
+      invalid: 0,
+      invalidFiles: [],
+      outsideRoot: 0,
+      purgedRecords: 0,
+    };
+
+    // when
+    const counts = summaryForReport(report);
+
+    // then
+    expect(counts).toEqual({ changes: 5, conflicts: 1, deletions: 4 });
   });
 
   test("given conflicts when rendered then only their count carries the warning", () => {

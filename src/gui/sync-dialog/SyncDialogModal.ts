@@ -1,11 +1,18 @@
-import { Modal } from "obsidian";
+import { Modal, type App } from "obsidian";
 import { createElement } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { SyncDialog } from "./SyncDialog";
+import { SyncDialogHost, type SyncDialogActions } from "./SyncDialogHost";
 
 export class SyncDialogModal extends Modal {
   private reactRoot: Root | null = null;
+
+  constructor(
+    app: App,
+    private readonly actions: SyncDialogActions,
+  ) {
+    super(app);
+  }
 
   override onOpen(): void {
     const { contentEl } = this;
@@ -13,7 +20,10 @@ export class SyncDialogModal extends Modal {
     contentEl.empty();
     this.reactRoot = createRoot(contentEl);
     this.reactRoot.render(
-      createElement(SyncDialog, { onClose: () => this.close() }),
+      createElement(SyncDialogHost, {
+        actions: this.actions,
+        onClose: () => this.close(),
+      }),
     );
   }
 

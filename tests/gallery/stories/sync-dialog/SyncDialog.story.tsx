@@ -6,6 +6,7 @@ import {
   SyncDialog,
 } from "src/gui/sync-dialog/SyncDialog";
 import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappingList";
+import { summaryForReport } from "src/gui/sync-dialog/components/SyncSummary";
 import {
   report as controlsReport,
   rows as controlsRows,
@@ -19,7 +20,6 @@ import {
   report as flowReport,
   rows as flowRows,
 } from "../../fixtures/sync-flow";
-import { summaryTotals } from "../../fixtures/sync-report";
 
 const mappingModels: readonly SyncMappingModel[] = [
   {
@@ -97,7 +97,7 @@ export function Controls(): JSX.Element {
           report: controlsReport,
           rows: controlsRows,
         }}
-        summary={summaryTotals(controlsReport)}
+        summary={summaryForReport(controlsReport)}
         view={view}
       />
     </div>
@@ -131,7 +131,7 @@ export function Rows(): JSX.Element {
       <SyncDialog
         onClose={() => undefined}
         phase={{ kind: "review", report: rowsReport, rows: rowsRows }}
-        summary={summaryTotals(rowsReport)}
+        summary={summaryForReport(rowsReport)}
       />
     </div>
   );
@@ -229,7 +229,7 @@ export function Flow(): JSX.Element {
           report: flowReport,
           rows: flowRows,
         }}
-        summary={summaryTotals(flowReport)}
+        summary={summaryForReport(flowReport)}
         view={view}
       />
     </div>

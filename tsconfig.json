@@ -32,7 +32,7 @@
     "exactOptionalPropertyTypes": true,
     "noPropertyAccessFromIndexSignature": true,
     "importHelpers": true,
-    "lib": ["dom", "es2018", "scripthost", "ES2020.String"]
+    "lib": ["dom", "dom.iterable", "es2018", "scripthost", "ES2020.String"]
   },
   "include": ["**/*.ts", "**/*.tsx", "jest.config.js"]
 }

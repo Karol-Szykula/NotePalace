@@ -15,6 +15,13 @@ const imageAltPattern = /alt\s*=\s*(["'])(.*?)\1/i;
 const angleBracketPattern = /[<>]/g;
 const imageTokenPrefix = "NOTEPALACEIMGBEGIN";
 const imageTokenSuffix = "NOTEPALACEEND";
+const htmlCommentPattern = /<!--[\s\S]*?-->/g;
+const htmlBreakPattern = /<br\s*\/?>/gi;
+const blockWrapperPattern = /<\/?(div|p)[^>]*>/gi;
+const spanTagPattern = /<\/?span[^>]*>/gi;
+const escapedListMarkerPattern = /^( *)\\- /gm;
+const blankLineRunPattern = /\n{3,}/g;
+const htmlTagPattern = /<[^<>]*>/g;
 
 function imageTokenFor(index: number): string {
   return `${imageTokenPrefix}${index}${imageTokenSuffix}`;
@@ -54,27 +61,6 @@ function restoreImageTokens(markdown: string, images: string[]): string {
   );
 }
 
-export function mappedFieldValue(
-  note: AnkiNoteInfo,
-  mapping: FieldMapping,
-  target: FieldTarget,
-): string {
-  const field = Object.keys(mapping).find((name) => mapping[name] === target);
-  const html = field ? (note.fields[field]?.value ?? "") : "";
-  const neutralized = neutralizeImageTags(html);
-  const markdown = cleanConvertedMarkdown(
-    markdownConverter.makeMarkdown(neutralized.html),
-  );
-  return restoreImageTokens(markdown, neutralized.images);
-}
-
-const htmlCommentPattern = /<!--[\s\S]*?-->/g;
-const htmlBreakPattern = /<br\s*\/?>/gi;
-const blockWrapperPattern = /<\/?(div|p)[^>]*>/gi;
-const spanTagPattern = /<\/?span[^>]*>/gi;
-const escapedListMarkerPattern = /^( *)\\- /gm;
-const blankLineRunPattern = /\n{3,}/g;
-
 function cleanConvertedMarkdown(markdown: string): string {
   return markdown
     .replace(htmlCommentPattern, "")
@@ -88,4 +74,50 @@ function cleanConvertedMarkdown(markdown: string): string {
 
 function listMarkerFor(indent: string): string {
   return indent.length <= 1 ? "- " : `${indent}- `;
+}
+
+function normalizePreCode(html: string): string {
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  for (const pre of container.querySelectorAll("pre")) {
+    const first = pre.firstElementChild;
+    if (first === null) {
+      continue;
+    }
+    while (pre.firstChild !== null && pre.firstChild !== first) {
+      pre.removeChild(pre.firstChild);
+    }
+  }
+  return container.innerHTML;
+}
+
+function plainText(html: string): string {
+  return html
+    .replace(htmlCommentPattern, "")
+    .replace(htmlBreakPattern, "\n")
+    .replace(htmlTagPattern, "")
+    .replace(/&nbsp;/g, " ")
+    .trim();
+}
+
+function convertHtml(html: string): string {
+  try {
+    return cleanConvertedMarkdown(
+      markdownConverter.makeMarkdown(normalizePreCode(html)),
+    );
+  } catch {
+    return plainText(html);
+  }
+}
+
+export function mappedFieldValue(
+  note: AnkiNoteInfo,
+  mapping: FieldMapping,
+  target: FieldTarget,
+): string {
+  const field = Object.keys(mapping).find((name) => mapping[name] === target);
+  const html = field ? (note.fields[field]?.value ?? "") : "";
+  const neutralized = neutralizeImageTags(html);
+  const markdown = convertHtml(neutralized.html);
+  return restoreImageTokens(markdown, neutralized.images);
 }

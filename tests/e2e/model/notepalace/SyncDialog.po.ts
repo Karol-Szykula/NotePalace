@@ -19,6 +19,26 @@ export class SyncDialog {
     return (await this.root()).locator(".notepalace-sync-dialog__title");
   }
 
+  async scanning(): Promise<Locator> {
+    return (await this.root()).locator(".notepalace-sync-dialog__scanning");
+  }
+
+  async summary(): Promise<Locator> {
+    return (await this.root()).locator(".notepalace-sync-dialog__summary");
+  }
+
+  async review(): Promise<Locator> {
+    return (await this.root()).locator(".notepalace-sync-dialog__body");
+  }
+
+  async failed(): Promise<Locator> {
+    return (await this.root()).locator(".notepalace-sync-dialog__failed");
+  }
+
+  async retry(): Promise<Locator> {
+    return (await this.root()).getByRole("button", { name: "Retry" });
+  }
+
   async close(): Promise<void> {
     await (await this.root()).locator(".notepalace-sync-dialog__close").click();
   }

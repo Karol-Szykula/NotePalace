@@ -1,4 +1,3 @@
-import type { SyncSummaryCounts } from "src/gui/sync-dialog/components/SyncSummary";
 import type { SyncReport } from "src/services/commands/sync/report";
 
 export const maximalSyncReport: SyncReport = {
@@ -24,19 +23,3 @@ export const maximalSyncReport: SyncReport = {
   outsideRoot: 4,
   purgedRecords: 1,
 };
-
-export function summaryTotals(report: SyncReport): SyncSummaryCounts {
-  let conflicts = 0;
-  let created = 0;
-  let pushed = 0;
-  for (const deck of report.decks) {
-    conflicts += deck.conflicts;
-    created += deck.created;
-    pushed += deck.pushed;
-  }
-  return {
-    changes: created + pushed,
-    conflicts,
-    deletions: report.deleted,
-  };
-}

@@ -1,0 +1,179 @@
+/**
+ * @jest-environment jsdom
+ *
+ * The dialog host starts one plan, keeps the screen on scanning until it
+ * settles, and turns the result into review, empty or failed.
+ */
+import "obsidian-test-mocks/jest-setup";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { SyncDialogHost } from "src/gui/sync-dialog/SyncDialogHost";
+import type { SyncPlan } from "src/services/commands/sync/contract";
+import type { SyncReport } from "src/services/commands/sync/report";
+import { logger } from "src/services/logger";
+
+const emptyReport: SyncReport = {
+  decks: [],
+  deleted: 0,
+  duplicated: 0,
+  duplicates: [],
+  enrolled: 0,
+  invalid: 0,
+  invalidFiles: [],
+  outsideRoot: 0,
+  purgedRecords: 0,
+};
+
+const emptyPlan: SyncPlan = {
+  blockIdFills: [],
+  decks: [],
+  deletions: [],
+  enrollments: [],
+  forgets: [],
+  imports: [],
+  report: emptyReport,
+  untrackedMedia: [],
+};
+
+const reportWithConflicts: SyncReport = {
+  ...emptyReport,
+  decks: [
+    {
+      awaitingImport: 0,
+      conflicts: 2,
+      created: 0,
+      deckName: "Default",
+      missing: 0,
+      pushed: 0,
+      skippedImport: 0,
+      skippedUnmapped: 0,
+      upToDate: 0,
+    },
+  ],
+};
+
+const planWithConflicts: SyncPlan = {
+  ...emptyPlan,
+  report: reportWithConflicts,
+};
+
+const onClose = (): void => undefined;
+
+interface Deferred<T> {
+  readonly promise: Promise<T>;
+  reject: (reason?: unknown) => void;
+  resolve: (value: T) => void;
+}
+
+function deferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, reject, resolve };
+}
+
+describe("SyncDialogHost", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test("given a plan that settles when the host mounts then scanning comes first and the review follows", async () => {
+    // given
+    const pending = deferred<SyncPlan>();
+    const actions = { plan: () => pending.promise };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+
+    // then
+    expect(screen.getByText("Scanning… 0 notes")).toBeVisible();
+    pending.resolve(planWithConflicts);
+    expect(await screen.findByText("2 conflicts")).toBeVisible();
+  });
+
+  test("given a plan with no sections when it settles then the empty line is shown", async () => {
+    // given
+    const pending = deferred<SyncPlan>();
+    const actions = { plan: () => pending.promise };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+
+    // then
+    pending.resolve(emptyPlan);
+    expect(await screen.findByText("No changes")).toBeVisible();
+  });
+
+  test("given a failing plan when it settles then the failed phase shows the reason and logs its stack", async () => {
+    // given
+    const logError = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
+    const plan = jest.fn().mockRejectedValue(new Error("Anki is not running."));
+    const actions = { plan };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+
+    // then
+    expect(await screen.findByText("The scan failed")).toBeVisible();
+    expect(screen.getByText("Anki is not running.")).toBeVisible();
+    expect(logError).toHaveBeenCalledWith(
+      "sync plan failed",
+      expect.stringContaining("Anki is not running."),
+    );
+  });
+
+  test("given a failing plan when Retry is pressed then the plan runs again and the review follows", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("Anki is not running."))
+      .mockResolvedValueOnce(planWithConflicts);
+    const actions = { plan };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
+
+    // then
+    expect(await screen.findByText("2 conflicts")).toBeVisible();
+    expect(plan).toHaveBeenCalledTimes(2);
+  });
+
+  test("given the host when Close is pressed then onClose fires", async () => {
+    // given
+    const user = userEvent.setup();
+    const pending = deferred<SyncPlan>();
+    const actions = { plan: () => pending.promise };
+    const close = jest.fn();
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={close} />);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    // then
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  test("given an in-flight plan when the host unmounts then the result is ignored", async () => {
+    // given
+    const pending = deferred<SyncPlan>();
+    const actions = { plan: () => pending.promise };
+    const { unmount } = render(
+      <SyncDialogHost actions={actions} onClose={onClose} />,
+    );
+
+    // when
+    unmount();
+    pending.resolve(planWithConflicts);
+
+    // then
+    await Promise.resolve();
+    expect(screen.queryByText("2 conflicts")).not.toBeInTheDocument();
+  });
+});

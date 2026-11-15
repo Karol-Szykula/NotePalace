@@ -132,6 +132,26 @@ test("given a note that references an image when synced then the file links the 
   ).not.toBeNull();
 });
 
+test("given an Anki field with a pre/code block when synced then the file is created", async () => {
+  // given
+  const vault = vaultWith({});
+  const settings = createSettings({});
+  const note = {
+    ...basicAnkiNote(noteId, 100),
+    fields: {
+      Back: { value: "<pre>\n   <code>A</code></pre>" },
+      Front: { value: "<p>Q</p>" },
+    },
+  };
+  respondWithDecks({ Languages: [note] });
+
+  // when
+  await syncOnce(vault, settings);
+
+  // then
+  expect(vault.getAbstractFileByPath("Languages/Q-101.md")).not.toBeNull();
+});
+
 test("given a nested deck and a root folder when synced then the file lands under both", async () => {
   // given
   const vault = vaultWith({});
