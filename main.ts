@@ -13,6 +13,7 @@ import { registerCliCommands } from "src/services/commands/register";
 import { planSync } from "src/services/commands/sync";
 import { registerSyncCommands } from "src/services/commands/sync/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
+import { discoverModel } from "src/services/notes/fields";
 import { watchNoteDeletions } from "src/services/vault/deletions";
 
 export default class NotePalace extends Plugin {
@@ -39,6 +40,22 @@ export default class NotePalace extends Plugin {
 
   openSyncDialog(): void {
     new SyncDialogModal(this.app, {
+      mappingModels: async (blocked) =>
+        Promise.all(
+          blocked.map(async (blockedModel) => {
+            const discovered = await discoverModel(
+              this.anki,
+              blockedModel.modelName,
+            );
+            return {
+              count: blockedModel.count,
+              fields: discovered.fields,
+              id: blockedModel.modelName,
+              modelName: blockedModel.modelName,
+              sampleValues: discovered.sampleValues,
+            };
+          }),
+        ),
       plan: (onScanned) =>
         planSync(
           this.anki,

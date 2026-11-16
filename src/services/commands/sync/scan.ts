@@ -44,6 +44,27 @@ export interface PlannedEnrollment {
   record: NoteLifecycleRecord;
 }
 
+export interface PlannedBlockedModel {
+  count: number;
+  modelName: string;
+}
+
+export function recordBlockedModel(
+  blocked: Map<string, number>,
+  modelName: string,
+  count = 1,
+): void {
+  blocked.set(modelName, (blocked.get(modelName) ?? 0) + count);
+}
+
+export function blockedModelsFor(
+  blocked: ReadonlyMap<string, number>,
+): PlannedBlockedModel[] {
+  return [...blocked.entries()]
+    .map(([modelName, count]) => ({ count, modelName }))
+    .sort((left, right) => left.modelName.localeCompare(right.modelName));
+}
+
 export async function enrollmentFor(
   context: SyncContext,
   note: AnkiNoteInfo,

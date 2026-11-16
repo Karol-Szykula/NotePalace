@@ -34,6 +34,15 @@ function noteInLanguages() {
   return basicAnkiNote(noteId, 100, "Q", "A", ["math"]);
 }
 
+const contentlessTags = ["5.1", "CompTia", "Net+"];
+
+function contentlessNote() {
+  return {
+    ...basicAnkiNote(noteId, 100, "", ""),
+    tags: contentlessTags,
+  };
+}
+
 test("given a note in Anki without a block when synced then the file is created", async () => {
   // given
   const vault = vaultWith({});
@@ -103,6 +112,44 @@ test("given a note whose model has no pack when synced then no file is created",
   // then
   expect(vault.getAbstractFileByPath("Languages/Q-101.md")).toBeNull();
   expect(report.decks[0]?.skippedUnmapped).toBe(1);
+});
+
+test("given a contentless note with tags when synced then the file is created under the deck name with the tags", async () => {
+  // given
+  const vault = vaultWith({});
+  const settings = createSettings({});
+  respondWithDecks({ Languages: [contentlessNote()] });
+
+  // when
+  const report = await syncOnce(vault, settings);
+
+  // then
+  expect(report.decks[0]?.created).toBe(1);
+  const file = vault.getAbstractFileByPath("Languages/Languages-101.md");
+  expect(file).not.toBeNull();
+  if (file === null) {
+    throw new Error("expected the contentless note file to exist");
+  }
+  const content = await vault.read(file as never);
+  expect(content).toContain('"tags":"5.1 CompTia Net+"');
+});
+
+test("given a created contentless note when synced again then nothing is written", async () => {
+  // given
+  const vault = vaultWith({});
+  const settings = createSettings({});
+  respondWithDecks({ Languages: [contentlessNote()] });
+  await syncOnce(vault, settings);
+  const create = jest.spyOn(vault, "create");
+  const modify = jest.spyOn(vault, "modify");
+
+  // when
+  respondWithDecks({ Languages: [contentlessNote()] });
+  await syncOnce(vault, settings);
+
+  // then
+  expect(create).not.toHaveBeenCalled();
+  expect(modify).not.toHaveBeenCalled();
 });
 
 test("given a note that references an image when synced then the file links the imported copy", async () => {

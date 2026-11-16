@@ -1,5 +1,5 @@
 import { ankiFieldNames } from "src/conf/constants";
-import { deckSearchQuery } from "src/services/anki/read";
+import { deckSearchQuery, modelSearchQuery } from "src/services/anki/read";
 import { mappedFieldValue } from "src/services/notes/text";
 import { builtInPackFor } from "src/services/notes/packs";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
@@ -23,22 +23,13 @@ export interface YamlNoteFields {
 export function buildYamlNoteFields(
   note: AnkiNoteInfo,
   mapping: FieldMapping,
-): YamlNoteFields | null {
+): YamlNoteFields {
   const front = mappedFieldValue(note, mapping, ankiFieldNames.front);
   const back = mappedFieldValue(note, mapping, ankiFieldNames.back);
   const text = mappedFieldValue(note, mapping, ankiFieldNames.text);
   const extra = mappedFieldValue(note, mapping, ankiFieldNames.extra);
   const tags = note.tags.join(" ");
-  if (front && back) {
-    return { back, front, tags };
-  }
-  if (text) {
-    return { back: extra, front: text, tags };
-  }
-  if (front) {
-    return { back: "", front, tags };
-  }
-  return null;
+  return { back: back || extra, front: front || text, tags };
 }
 
 export interface DeckModel {
@@ -66,6 +57,22 @@ function mergeNoteFields(model: DeckModel, note: AnkiNoteInfo) {
       model.sampleValues[field] = content.value;
     }
   }
+}
+
+export async function discoverModel(
+  anki: Anki,
+  modelName: string,
+): Promise<DeckModel> {
+  const fields = await anki.modelFieldNames(modelName);
+  const noteIds = await anki.findNotes(modelSearchQuery(modelName));
+  const notes = await anki.getNotes(noteIds.slice(0, discoverySampleSize));
+  const models = deckModelsFor(notes);
+  const discovered = models.find((model) => model.modelName === modelName);
+  return {
+    fields,
+    modelName,
+    sampleValues: discovered?.sampleValues ?? {},
+  };
 }
 
 function deckModelsFor(notes: AnkiNoteInfo[]): DeckModel[] {

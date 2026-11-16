@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { JSX } from "react";
-import type { FieldMapping } from "src/entities/field-mapping";
 import {
   type SyncDialogView,
   SyncDialog,
 } from "src/gui/sync-dialog/SyncDialog";
 import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappingList";
 import { summaryForReport } from "src/gui/sync-dialog/components/SyncSummary";
+import { useMappingEditor } from "src/gui/sync-dialog/useMappingEditor";
 import {
   report as controlsReport,
   rows as controlsRows,
@@ -44,33 +44,6 @@ const mappingModels: readonly SyncMappingModel[] = [
     sampleValues: { Kanji: "日本", Reading: "にほん" },
   },
 ];
-
-interface MappingEditor {
-  readonly isDirty: boolean;
-  readonly mappings: Record<string, FieldMapping>;
-  readonly onCancel: () => void;
-  readonly onMappingsChange: (mappings: Record<string, FieldMapping>) => void;
-  readonly onSave: () => void;
-}
-
-function useMappingEditor(onLeave: () => void): MappingEditor {
-  const [saved, setSaved] = useState<Record<string, FieldMapping>>({});
-  const [mappings, setMappings] = useState<Record<string, FieldMapping>>({});
-
-  return {
-    isDirty: JSON.stringify(mappings) !== JSON.stringify(saved),
-    mappings,
-    onCancel: () => {
-      setMappings(saved);
-      onLeave();
-    },
-    onMappingsChange: setMappings,
-    onSave: () => {
-      setSaved(mappings);
-      onLeave();
-    },
-  };
-}
 
 export function Controls(): JSX.Element {
   const [isMapping, setIsMapping] = useState(false);

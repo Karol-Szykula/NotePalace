@@ -11,8 +11,12 @@ export function deckSearchQuery(deckName: string): string {
   return `deck:"${escapeQuoted(deckName)}"`;
 }
 
-function escapeQuoted(deckName: string): string {
-  return deckName.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+export function modelSearchQuery(modelName: string): string {
+  return `note:"${escapeQuoted(modelName)}"`;
+}
+
+function escapeQuoted(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
 /** 100 is the batch size the import test pins; 50 was a local choice elsewhere. */

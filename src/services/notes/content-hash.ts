@@ -29,11 +29,7 @@ async function ankiContentHash(
   note: AnkiNoteInfo,
   mapping: FieldMapping,
 ): Promise<string> {
-  const fields = buildYamlNoteFields(note, mapping) ?? {
-    back: "",
-    front: "",
-    tags: "",
-  };
+  const fields = buildYamlNoteFields(note, mapping);
   return computeContentHash(
     fields.front,
     fields.back,

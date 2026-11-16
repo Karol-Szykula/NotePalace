@@ -32,6 +32,7 @@ const emptyReport: SyncReport = {
 
 const emptyPlan: SyncPlan = {
   blockIdFills: [],
+  blockedModels: [],
   decks: [],
   deletions: [],
   enrollments: [],

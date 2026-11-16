@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { BasicNote } from "src/entities/basic-note";
 import { ankiFieldNames } from "src/conf/constants";
 import { SyncDialogHost } from "src/gui/sync-dialog/SyncDialogHost";
+import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappingList";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { emptyDeckReport } from "src/services/commands/sync/report";
 import type { SyncReport } from "src/services/commands/sync/report";
@@ -29,6 +30,7 @@ const emptyReport: SyncReport = {
 
 const emptyPlan: SyncPlan = {
   blockIdFills: [],
+  blockedModels: [],
   decks: [],
   deletions: [],
   enrollments: [],
@@ -60,6 +62,25 @@ const planWithConflicts: SyncPlan = {
   report: reportWithConflicts,
 };
 
+const blockedModel = { count: 2, modelName: "Exotic" };
+
+const blockedPlan: SyncPlan = {
+  ...emptyPlan,
+  blockedModels: [blockedModel],
+  report: {
+    ...emptyReport,
+    decks: [{ ...emptyDeckReport("Languages"), skippedUnmapped: 2 }],
+  },
+};
+
+const exoticModel: SyncMappingModel = {
+  count: 2,
+  fields: ["Alpha", "Beta"],
+  id: "Exotic",
+  modelName: "Exotic",
+  sampleValues: { Alpha: "a1", Beta: "b1" },
+};
+
 const onClose = (): void => undefined;
 
 interface Deferred<T> {
@@ -86,7 +107,10 @@ describe("SyncDialogHost", () => {
   test("given a plan that settles when the host mounts then scanning comes first and the review follows", async () => {
     // given
     const pending = deferred<SyncPlan>();
-    const actions = { plan: () => pending.promise };
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => pending.promise,
+    };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -102,6 +126,7 @@ describe("SyncDialogHost", () => {
     const reports = [3, 7];
     const pending = deferred<SyncPlan>();
     const actions = {
+      mappingModels: async () => [],
       plan: (onScanned: (scanned: number) => void) => {
         for (const report of reports) {
           onScanned(report);
@@ -122,7 +147,10 @@ describe("SyncDialogHost", () => {
   test("given a plan with no sections when it settles then the empty line is shown", async () => {
     // given
     const pending = deferred<SyncPlan>();
-    const actions = { plan: () => pending.promise };
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => pending.promise,
+    };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -138,7 +166,7 @@ describe("SyncDialogHost", () => {
       .spyOn(logger, "error")
       .mockImplementation(() => undefined);
     const plan = jest.fn().mockRejectedValue(new Error("Anki is not running."));
-    const actions = { plan };
+    const actions = { mappingModels: async () => [], plan };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -159,7 +187,7 @@ describe("SyncDialogHost", () => {
       .fn()
       .mockRejectedValueOnce(new Error("Anki is not running."))
       .mockResolvedValueOnce(planWithConflicts);
-    const actions = { plan };
+    const actions = { mappingModels: async () => [], plan };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -180,7 +208,7 @@ describe("SyncDialogHost", () => {
         return Promise.reject(new Error("Anki is not running."));
       })
       .mockImplementation(() => deferred<SyncPlan>().promise);
-    const actions = { plan };
+    const actions = { mappingModels: async () => [], plan };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -221,7 +249,10 @@ describe("SyncDialogHost", () => {
       report: { ...emptyReport, decks: [deckReport] },
     };
     const pending = deferred<SyncPlan>();
-    const actions = { plan: () => pending.promise };
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => pending.promise,
+    };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -236,7 +267,10 @@ describe("SyncDialogHost", () => {
     // given
     const user = userEvent.setup();
     const pending = deferred<SyncPlan>();
-    const actions = { plan: () => pending.promise };
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => pending.promise,
+    };
     const close = jest.fn();
 
     // when
@@ -250,7 +284,10 @@ describe("SyncDialogHost", () => {
   test("given an in-flight plan when the host unmounts then the result is ignored", async () => {
     // given
     const pending = deferred<SyncPlan>();
-    const actions = { plan: () => pending.promise };
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => pending.promise,
+    };
     const { unmount } = render(
       <SyncDialogHost actions={actions} onClose={onClose} />,
     );
@@ -269,6 +306,7 @@ describe("SyncDialogHost", () => {
     const pending = deferred<SyncPlan>();
     let report: ((scanned: number) => void) | undefined;
     const actions = {
+      mappingModels: async () => [],
       plan: (onScanned: (scanned: number) => void) => {
         report = onScanned;
         return pending.promise;
@@ -285,5 +323,77 @@ describe("SyncDialogHost", () => {
     // then
     await Promise.resolve();
     expect(screen.queryByText("Scanning… 7 notes")).not.toBeInTheDocument();
+  });
+
+  test("given a plan naming blocked models when Map fields is pressed then the review stays until the models arrive", async () => {
+    // given
+    const user = userEvent.setup();
+    const pending = deferred<SyncMappingModel[]>();
+    const mappingModels = jest.fn().mockReturnValue(pending.promise);
+    const actions = {
+      mappingModels,
+      plan: () => Promise.resolve(blockedPlan),
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+
+    // then
+    expect(mappingModels).toHaveBeenCalledWith([blockedModel]);
+    expect(screen.getByText("Needs mapping")).toBeVisible();
+    pending.resolve([exoticModel]);
+    expect(await screen.findByText("Alpha")).toBeVisible();
+    expect(screen.getByText("Beta")).toBeVisible();
+  });
+
+  test("given the mapping screen when Save is pressed then the review returns without a write", async () => {
+    // given
+    const user = userEvent.setup();
+    const mappingModels = jest.fn().mockResolvedValue([exoticModel]);
+    const actions = {
+      mappingModels,
+      plan: () => Promise.resolve(blockedPlan),
+    };
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+    await screen.findByText("Alpha");
+
+    // when
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // then
+    expect(await screen.findByText("Needs mapping")).toBeVisible();
+    expect(mappingModels).toHaveBeenCalledTimes(1);
+  });
+
+  test("given a failing model fetch when Map fields is pressed then the failure shows and Retry re-plans", async () => {
+    // given
+    const user = userEvent.setup();
+    const logError = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
+    const plan = jest.fn().mockResolvedValue(blockedPlan);
+    const mappingModels = jest
+      .fn()
+      .mockRejectedValue(new Error("Anki is not running."));
+    const actions = { mappingModels, plan };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+
+    // then
+    expect(await screen.findByText("The scan failed")).toBeVisible();
+    expect(screen.getByText("Anki is not running.")).toBeVisible();
+    expect(logError).toHaveBeenCalledWith(
+      "mapping models failed",
+      expect.stringContaining("Anki is not running."),
+    );
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByRole("button", { name: "Map fields" }),
+    ).toBeVisible();
+    expect(plan).toHaveBeenCalledTimes(2);
   });
 });

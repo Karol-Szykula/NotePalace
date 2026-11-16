@@ -17,6 +17,7 @@ import {
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
+import type { AnkiNoteInfo } from "src/entities/anki-note";
 import {
   basicAnkiNote,
   formBlock,
@@ -26,6 +27,17 @@ import {
 } from "./sync-fixtures";
 
 AnkiConnectMock.install();
+
+function exoticNote(noteId: number, front: string): AnkiNoteInfo {
+  return {
+    cards: [7],
+    fields: { Front: { value: front } },
+    mod: 100,
+    modelName: "Exotic",
+    noteId,
+    tags: [],
+  };
+}
 
 beforeEach(() => {
   AnkiConnectMock.reset();
@@ -120,6 +132,46 @@ describe("planSync", () => {
 
     // then
     expect(reports).toEqual([1, 2]);
+  });
+
+  test("given notes of an unmapped model when planned then the plan names the blocked model with its note count", async () => {
+    // given
+    const vault = vaultWith({});
+    const settings = await syncedSettings({});
+    respondWithDecks({
+      Languages: [
+        exoticNote(1111111111111, "<p>Q</p>"),
+        exoticNote(2222222222222, "<p>R</p>"),
+      ],
+    });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.blockedModels).toEqual([{ count: 2, modelName: "Exotic" }]);
+  });
+
+  test("given two decks blocking the same model when planned then the plan merges their counts", async () => {
+    // given
+    const vault = vaultWith({
+      "History/Q-201.md": `${formBlock("Q", "A", 201)}\n`,
+      "Languages/Q-101.md": `${formBlock("Q", "A", 101)}\n`,
+    });
+    const settings = await syncedSettings({
+      101: { back: "A", front: "Q", mod: 100 },
+      201: { back: "A", front: "Q", mod: 100 },
+    });
+    respondWithDecks({
+      History: [exoticNote(201, "<p>Q</p>")],
+      Languages: [exoticNote(101, "<p>Q</p>")],
+    });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.blockedModels).toEqual([{ count: 2, modelName: "Exotic" }]);
   });
 
   test("given a filled block and an Anki-deleted note when planned then both operations are listed", async () => {

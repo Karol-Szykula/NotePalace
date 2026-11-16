@@ -33,6 +33,11 @@ import {
   importReportFor,
   type PlannedOperations,
 } from "src/services/commands/sync/operations";
+import {
+  blockedModelsFor,
+  recordBlockedModel,
+} from "src/services/commands/sync/scan";
+import type { NotePack } from "src/services/notes/packs";
 import { buildYamlNoteFields } from "src/services/notes/fields";
 import { noteMediaNames } from "src/services/notes/media-hash";
 import {
@@ -68,19 +73,10 @@ async function notesWithoutVaultEntry(
   );
 }
 
-async function plannedImportFor(
-  scope: SyncScope,
-  note: AnkiNoteInfo,
-): Promise<PlannedImport | null> {
-  const pack = await scope.packFor(note.modelName ?? "Unknown");
-  const fields =
-    pack === undefined ? null : buildYamlNoteFields(note, pack.mapping);
-  if (fields === null) {
-    return null;
-  }
+function plannedImportFor(note: AnkiNoteInfo, pack: NotePack): PlannedImport {
   return {
     deckName: note.deckName ?? "",
-    fields,
+    fields: buildYamlNoteFields(note, pack.mapping),
     mediaNames: noteMediaNames(note),
     mod: note.mod ?? 0,
     model: note.modelName ?? "Unknown",
@@ -97,12 +93,14 @@ async function planImports(
     return;
   }
   for (const note of await notesWithoutVaultEntry(scope, known)) {
-    const planned = await plannedImportFor(scope, note);
     const report = importReportFor(operations, note.deckName ?? "");
-    if (planned === null) {
+    const pack = await scope.packFor(note.modelName ?? "Unknown");
+    if (pack === undefined) {
+      recordBlockedModel(operations.blocked, note.modelName ?? "Unknown");
       report.skippedUnmapped += 1;
       continue;
     }
+    const planned = plannedImportFor(note, pack);
     report.created += 1;
     operations.imports.push(planned);
   }
@@ -254,6 +252,7 @@ export async function planSync(
   );
   return {
     blockIdFills,
+    blockedModels: blockedModelsFor(operations.blocked),
     decks: operations.decks,
     deletions: deletions.deletions,
     enrollments: operations.enrollments,

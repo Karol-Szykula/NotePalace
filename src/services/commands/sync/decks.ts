@@ -10,10 +10,13 @@ import {
   type SyncDeckReport,
 } from "src/services/commands/sync/report";
 import {
+  blockedModelsFor,
   collectStep,
   decideMissingFile,
   enrollmentFor,
+  recordBlockedModel,
   stepForPresentNote,
+  type PlannedBlockedModel,
   type PlannedEnrollment,
   type SyncContext,
   type SyncScope,
@@ -37,6 +40,7 @@ export interface PlannedDeck {
 }
 
 export interface DeckPlan {
+  blockedModels: PlannedBlockedModel[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
   planned: PlannedDeck;
@@ -45,6 +49,7 @@ export interface DeckPlan {
 }
 
 interface DeckScan {
+  blocked: Map<string, number>;
   context: SyncContext;
   counts: SyncDeckReport;
   enrollments: PlannedEnrollment[];
@@ -54,6 +59,7 @@ interface DeckScan {
 
 function createDeckScan(scope: SyncScope, deckName: string): DeckScan {
   return {
+    blocked: new Map(),
     context: {
       ...scope,
       ledger: { ...scope.settings.noteLifecycle },
@@ -135,6 +141,7 @@ async function scanPresentNote(
   const pack = await scan.context.packFor(note.modelName ?? "Unknown");
   if (pack === undefined) {
     scan.counts.skippedUnmapped += 1;
+    recordBlockedModel(scan.blocked, note.modelName ?? "Unknown");
     return;
   }
   const block = await findVaultNoteBlock(
@@ -177,6 +184,7 @@ function finishScan(scan: DeckScan): void {
 
 function deckPlanFor(scan: DeckScan): DeckPlan {
   return {
+    blockedModels: blockedModelsFor(scan.blocked),
     enrollments: scan.enrollments,
     forgets: scan.forgetIds,
     planned: {

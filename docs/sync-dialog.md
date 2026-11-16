@@ -7,7 +7,7 @@
 ## Legend
 
 - **planned** - the target in this document; the implementation step has not landed.
-- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, Close.
+- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, Map fields listing the plan's blocked models with their real Anki fields, Save returning to the review, Close. Save writes nothing yet; the pack write and the re-plan are planned (#231).
 - **view only** - built and storied, not reachable yet.
 
 The flow draws calls solid and returns dashed; `AnkiConnect` is its only Anki
