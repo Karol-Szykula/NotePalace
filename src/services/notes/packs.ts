@@ -2,8 +2,8 @@ import type { Vault } from "obsidian";
 import { ankiFieldNames } from "src/conf/constants";
 import { builtInModels } from "src/services/anki/anki-models";
 import { noteShapeFor, type NoteShape } from "src/entities/note-shapes";
-import type { FieldMapping } from "src/entities/field-mapping";
-import { trimDashes } from "src/utils";
+import { skippedTarget, type FieldMapping } from "src/entities/field-mapping";
+import { describeError, trimDashes } from "src/utils";
 
 export const notePackVersion = 1;
 
@@ -91,6 +91,44 @@ export function builtInPackFor(modelName: string): NotePack | undefined {
   };
 }
 
+interface PackableModel {
+  readonly fields: readonly string[];
+  readonly modelName: string;
+}
+
+function isFullyMapped(
+  model: PackableModel,
+  mapping: FieldMapping | undefined,
+): mapping is FieldMapping {
+  return (
+    mapping !== undefined &&
+    model.fields.length === Object.keys(mapping).length &&
+    model.fields.every((field) => {
+      const target = mapping[field];
+      return target !== undefined && target !== skippedTarget;
+    })
+  );
+}
+
+export function packsForModels(
+  models: readonly PackableModel[],
+  mappings: Readonly<Record<string, FieldMapping | undefined>>,
+): NotePack[] {
+  const packs: NotePack[] = [];
+  for (const model of models) {
+    const mapping = mappings[model.modelName];
+    if (isFullyMapped(model, mapping)) {
+      packs.push({
+        formTemplate: noteShapeFor(model.modelName),
+        mapping,
+        modelName: model.modelName,
+        packVersion: notePackVersion,
+      });
+    }
+  }
+  return packs;
+}
+
 function isNotePack(value: unknown): value is NotePack {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
@@ -122,6 +160,29 @@ export async function savePack(vault: Vault, pack: NotePack): Promise<void> {
     packPath(vault, pack.modelName),
     JSON.stringify(pack, null, 2),
   );
+}
+
+/**
+ * Writes the packs the mapping screen produced. A rejected write does not mean
+ * nothing was written: the settled writes stay on disk, and a retry overwrites
+ * every file, so the next attempt converges to the full set.
+ */
+export async function savePacks(
+  vault: Vault,
+  packs: readonly NotePack[],
+): Promise<void> {
+  const results = await Promise.allSettled(
+    packs.map((pack) => savePack(vault, pack)),
+  );
+  const failures = packs.flatMap((pack, index) => {
+    const result = results[index];
+    return result?.status === "rejected"
+      ? [`${pack.modelName} (${describeError(result.reason)})`]
+      : [];
+  });
+  if (failures.length > 0) {
+    throw new Error(`could not save the packs for: ${failures.join(", ")}`);
+  }
 }
 
 export async function loadPack(

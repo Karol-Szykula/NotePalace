@@ -29,11 +29,12 @@ export function SyncMappingList({
   return (
     <div className={syncDialogClasses.body}>
       {models.map((model) => {
-        const mapping = mappings[model.id] ?? presetFieldMapping(model.fields);
+        const mapping =
+          mappings[model.modelName] ?? presetFieldMapping(model.fields);
         const onTargetChange = (field: string, target: FieldTarget): void => {
           onMappingsChange({
             ...mappings,
-            [model.id]: assignFieldTarget(mapping, field, target),
+            [model.modelName]: assignFieldTarget(mapping, field, target),
           });
         };
 

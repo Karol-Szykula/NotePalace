@@ -14,6 +14,7 @@ import { planSync } from "src/services/commands/sync";
 import { registerSyncCommands } from "src/services/commands/sync/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import { discoverModel } from "src/services/notes/fields";
+import { packsForModels, savePacks } from "src/services/notes/packs";
 import { watchNoteDeletions } from "src/services/vault/deletions";
 
 export default class NotePalace extends Plugin {
@@ -64,6 +65,9 @@ export default class NotePalace extends Plugin {
           undefined,
           onScanned,
         ),
+      saveMappings: async (models, mappings) => {
+        await savePacks(this.app.vault, packsForModels(models, mappings));
+      },
     }).open();
   }
 

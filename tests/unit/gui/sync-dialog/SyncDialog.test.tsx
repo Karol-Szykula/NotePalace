@@ -226,12 +226,15 @@ describe("SyncDialog", () => {
         onClose={onClose}
         view={{
           isDirty: false,
+          isSaving: false,
           kind: "mapping",
           mappings: {},
           models,
           onCancel: () => undefined,
+          onDismissSaveFailure: () => undefined,
           onMappingsChange: () => undefined,
           onSave: () => undefined,
+          saveFailure: null,
         }}
       />,
     );
@@ -250,9 +253,12 @@ describe("SyncDialog", () => {
       kind: "mapping" as const,
       mappings: {},
       models: [],
+      isSaving: false,
       onCancel: () => undefined,
+      onDismissSaveFailure: () => undefined,
       onMappingsChange: () => undefined,
       onSave: () => undefined,
+      saveFailure: null,
     };
 
     // when

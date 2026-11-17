@@ -64,6 +64,23 @@ const planWithConflicts: SyncPlan = {
 
 const blockedModel = { count: 2, modelName: "Exotic" };
 
+const completeModel: SyncMappingModel = {
+  count: 1,
+  fields: ["Front", "Back"],
+  id: "Fancy",
+  modelName: "Fancy",
+  sampleValues: { Back: "a", Front: "q" },
+};
+
+const completePlan: SyncPlan = {
+  ...emptyPlan,
+  blockedModels: [{ count: 1, modelName: "Fancy" }],
+  report: {
+    ...emptyReport,
+    decks: [{ ...emptyDeckReport("Languages"), skippedUnmapped: 1 }],
+  },
+};
+
 const blockedPlan: SyncPlan = {
   ...emptyPlan,
   blockedModels: [blockedModel],
@@ -110,6 +127,7 @@ describe("SyncDialogHost", () => {
     const actions = {
       mappingModels: async () => [],
       plan: () => pending.promise,
+      saveMappings: async () => undefined,
     };
 
     // when
@@ -133,6 +151,7 @@ describe("SyncDialogHost", () => {
         }
         return pending.promise;
       },
+      saveMappings: async () => undefined,
     };
 
     // when
@@ -150,6 +169,7 @@ describe("SyncDialogHost", () => {
     const actions = {
       mappingModels: async () => [],
       plan: () => pending.promise,
+      saveMappings: async () => undefined,
     };
 
     // when
@@ -166,7 +186,11 @@ describe("SyncDialogHost", () => {
       .spyOn(logger, "error")
       .mockImplementation(() => undefined);
     const plan = jest.fn().mockRejectedValue(new Error("Anki is not running."));
-    const actions = { mappingModels: async () => [], plan };
+    const actions = {
+      mappingModels: async () => [],
+      plan,
+      saveMappings: async () => undefined,
+    };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -187,7 +211,11 @@ describe("SyncDialogHost", () => {
       .fn()
       .mockRejectedValueOnce(new Error("Anki is not running."))
       .mockResolvedValueOnce(planWithConflicts);
-    const actions = { mappingModels: async () => [], plan };
+    const actions = {
+      mappingModels: async () => [],
+      plan,
+      saveMappings: async () => undefined,
+    };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -208,7 +236,11 @@ describe("SyncDialogHost", () => {
         return Promise.reject(new Error("Anki is not running."));
       })
       .mockImplementation(() => deferred<SyncPlan>().promise);
-    const actions = { mappingModels: async () => [], plan };
+    const actions = {
+      mappingModels: async () => [],
+      plan,
+      saveMappings: async () => undefined,
+    };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -252,6 +284,7 @@ describe("SyncDialogHost", () => {
     const actions = {
       mappingModels: async () => [],
       plan: () => pending.promise,
+      saveMappings: async () => undefined,
     };
 
     // when
@@ -270,6 +303,7 @@ describe("SyncDialogHost", () => {
     const actions = {
       mappingModels: async () => [],
       plan: () => pending.promise,
+      saveMappings: async () => undefined,
     };
     const close = jest.fn();
 
@@ -287,6 +321,7 @@ describe("SyncDialogHost", () => {
     const actions = {
       mappingModels: async () => [],
       plan: () => pending.promise,
+      saveMappings: async () => undefined,
     };
     const { unmount } = render(
       <SyncDialogHost actions={actions} onClose={onClose} />,
@@ -311,6 +346,7 @@ describe("SyncDialogHost", () => {
         report = onScanned;
         return pending.promise;
       },
+      saveMappings: async () => undefined,
     };
     const { unmount } = render(
       <SyncDialogHost actions={actions} onClose={onClose} />,
@@ -333,6 +369,7 @@ describe("SyncDialogHost", () => {
     const actions = {
       mappingModels,
       plan: () => Promise.resolve(blockedPlan),
+      saveMappings: async () => undefined,
     };
 
     // when
@@ -354,6 +391,7 @@ describe("SyncDialogHost", () => {
     const actions = {
       mappingModels,
       plan: () => Promise.resolve(blockedPlan),
+      saveMappings: async () => undefined,
     };
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
     await user.click(await screen.findByRole("button", { name: "Map fields" }));
@@ -377,7 +415,11 @@ describe("SyncDialogHost", () => {
     const mappingModels = jest
       .fn()
       .mockRejectedValue(new Error("Anki is not running."));
-    const actions = { mappingModels, plan };
+    const actions = {
+      mappingModels,
+      plan,
+      saveMappings: async () => undefined,
+    };
 
     // when
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
@@ -395,5 +437,180 @@ describe("SyncDialogHost", () => {
       await screen.findByRole("button", { name: "Map fields" }),
     ).toBeVisible();
     expect(plan).toHaveBeenCalledTimes(2);
+  });
+
+  test("given the models arrive when nothing is touched then nothing is written", async () => {
+    // given
+    const user = userEvent.setup();
+    const saveMappings = jest.fn().mockResolvedValue(undefined);
+    const actions = {
+      mappingModels: jest.fn().mockResolvedValue([completeModel]),
+      plan: () => Promise.resolve(completePlan),
+      saveMappings,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+    await screen.findByRole("button", { name: "Save" });
+
+    // then
+    expect(saveMappings).not.toHaveBeenCalled();
+  });
+
+  test("given a fully auto-mapped model when Save is pressed then the mappings save and the plan re-runs", async () => {
+    // given
+    const user = userEvent.setup();
+    const saveMappings = jest.fn().mockResolvedValue(undefined);
+    const plan = jest.fn().mockResolvedValue(completePlan);
+    const actions = {
+      mappingModels: jest.fn().mockResolvedValue([completeModel]),
+      plan,
+      saveMappings,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+    await screen.findByRole("button", { name: "Save" });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // then
+    expect(await screen.findByText("Needs mapping")).toBeVisible();
+    expect(saveMappings).toHaveBeenCalledWith([completeModel], {
+      Fancy: { Back: "Back", Front: "Front" },
+    });
+    expect(plan).toHaveBeenCalledTimes(2);
+  });
+
+  test("given a model whose id differs from its name when Save is pressed then the mapping keys by the model name", async () => {
+    // given
+    const user = userEvent.setup();
+    const saveMappings = jest.fn().mockResolvedValue(undefined);
+    const plan = jest.fn().mockResolvedValue(completePlan);
+    const renamedModel: SyncMappingModel = {
+      ...completeModel,
+      id: "fancy-1",
+    };
+    const actions = {
+      mappingModels: jest.fn().mockResolvedValue([renamedModel]),
+      plan,
+      saveMappings,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+    await screen.findByRole("button", { name: "Save" });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // then
+    expect(await screen.findByText("Needs mapping")).toBeVisible();
+    expect(saveMappings).toHaveBeenCalledWith([renamedModel], {
+      Fancy: { Back: "Back", Front: "Front" },
+    });
+  });
+
+  test("given a save in flight when Save is pressed again then only one save runs", async () => {
+    // given
+    const user = userEvent.setup();
+    const pending = deferred<void>();
+    const saveMappings = jest.fn().mockReturnValue(pending.promise);
+    const plan = jest.fn().mockResolvedValue(completePlan);
+    const actions = {
+      mappingModels: jest.fn().mockResolvedValue([completeModel]),
+      plan,
+      saveMappings,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+    await screen.findByRole("button", { name: "Save" });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // then
+    expect(saveMappings).toHaveBeenCalledTimes(1);
+    pending.resolve();
+    expect(await screen.findByText("Needs mapping")).toBeVisible();
+    expect(plan).toHaveBeenCalledTimes(2);
+  });
+
+  test("given a failing save when Save is pressed then the mapping screen shows the reason and Retry saves again", async () => {
+    // given
+    const user = userEvent.setup();
+    const logError = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
+    const saveMappings = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("Anki is not running."))
+      .mockResolvedValueOnce(undefined);
+    const plan = jest.fn().mockResolvedValue(completePlan);
+    const actions = {
+      mappingModels: jest.fn().mockResolvedValue([completeModel]),
+      plan,
+      saveMappings,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+    await screen.findByRole("button", { name: "Save" });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // then
+    expect(
+      await screen.findByText(
+        "Saving the mappings failed: Anki is not running.",
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Needs mapping")).toBeVisible();
+    expect(saveMappings).toHaveBeenCalledTimes(2);
+    expect(plan).toHaveBeenCalledTimes(2);
+    expect(logError).toHaveBeenCalledWith(
+      "saving the mappings failed",
+      expect.stringContaining("Anki is not running."),
+    );
+  });
+
+  test("given a failing save when Keep editing is pressed then the mapping buttons return", async () => {
+    // given
+    const user = userEvent.setup();
+    const logError = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
+    const saveMappings = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("Anki is not running."));
+    const plan = jest.fn().mockResolvedValue(completePlan);
+    const actions = {
+      mappingModels: jest.fn().mockResolvedValue([completeModel]),
+      plan,
+      saveMappings,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Map fields" }));
+    await screen.findByRole("button", { name: "Save" });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Saving the mappings failed: Anki is not running.");
+
+    // when
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+
+    // then
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(saveMappings).toHaveBeenCalledTimes(1);
+    expect(plan).toHaveBeenCalledTimes(1);
+    expect(logError).toHaveBeenCalledWith(
+      "saving the mappings failed",
+      expect.stringContaining("Anki is not running."),
+    );
   });
 });

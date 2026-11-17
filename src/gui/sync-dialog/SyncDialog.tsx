@@ -48,14 +48,17 @@ export type SyncDialogView =
   | { readonly kind: "run" }
   | {
       readonly isDirty: boolean;
+      readonly isSaving: boolean;
       readonly kind: "mapping";
       readonly mappings: Record<string, FieldMapping>;
       readonly models: readonly SyncMappingModel[];
       readonly onCancel: () => void;
+      readonly onDismissSaveFailure: () => void;
       readonly onMappingsChange: (
         mappings: Record<string, FieldMapping>,
       ) => void;
       readonly onSave: () => void;
+      readonly saveFailure: string | null;
     };
 
 export interface SyncDialogProps {
@@ -124,8 +127,11 @@ function screenFor(
       footer: (
         <SyncMappingFooter
           isDirty={view.isDirty}
+          isSaving={view.isSaving}
           onCancel={view.onCancel}
+          onDismissSaveFailure={view.onDismissSaveFailure}
           onSave={view.onSave}
+          saveFailure={view.saveFailure}
         />
       ),
       title: t("syncDialog.mapFields"),

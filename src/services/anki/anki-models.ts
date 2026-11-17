@@ -6,6 +6,7 @@ import {
   clozeModelName,
 } from "src/conf/constants";
 import type { Anki, ModelSnapshot } from "src/services/anki/anki";
+import { describeError } from "src/utils";
 
 interface BuiltInModelTemplate {
   Back: string;
@@ -115,10 +116,6 @@ export const builtInModels: BuiltInModelDefinition[] = [
     ],
   },
 ];
-
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function contextualError(prefix: string, cause: unknown): Error {
   const error = new Error(`${prefix}: ${describeError(cause)}`) as Error & {

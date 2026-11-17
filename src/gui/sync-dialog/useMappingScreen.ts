@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { PlannedBlockedModel } from "src/services/commands/sync/scan";
-import { logger } from "src/services/logger";
+import {
+  presetFieldMapping,
+  type FieldMapping,
+} from "src/entities/field-mapping";
+import { logFailure } from "./log-failure";
 import type { SyncMappingModel } from "./components/SyncMappingList";
 import type { SyncDialogView } from "./SyncDialog";
 import { useMappingEditor } from "./useMappingEditor";
+import { useMappingSave } from "./useMappingSave";
 
 interface MappingModels {
   readonly fetch: (blocked: readonly PlannedBlockedModel[]) => Promise<void>;
@@ -17,19 +22,52 @@ interface MappingScreen {
   readonly view: SyncDialogView | undefined;
 }
 
-function logMappingFailure(error: unknown): void {
-  logger.error(
-    "mapping models failed",
-    error instanceof Error ? error.stack : error,
-  );
+function presetMappingsFor(
+  models: readonly SyncMappingModel[],
+): Record<string, FieldMapping> {
+  const mappings: Record<string, FieldMapping> = {};
+  for (const model of models) {
+    mappings[model.modelName] = presetFieldMapping(model.fields);
+  }
+  return mappings;
+}
+
+type FetchMappingModels = (
+  blocked: readonly PlannedBlockedModel[],
+) => Promise<SyncMappingModel[]>;
+
+type SaveMappingModels = (
+  models: readonly SyncMappingModel[],
+  mappings: Record<string, FieldMapping>,
+) => Promise<void>;
+
+function mappingViewFor(
+  editor: ReturnType<typeof useMappingEditor>,
+  isMapping: boolean,
+  mappingModels: MappingModels,
+  saveFlow: ReturnType<typeof useMappingSave>,
+): SyncDialogView | undefined {
+  if (!isMapping || mappingModels.models === null) {
+    return undefined;
+  }
+  return {
+    isDirty: editor.isDirty,
+    isSaving: saveFlow.isSaving,
+    kind: "mapping",
+    mappings: editor.mappings,
+    models: mappingModels.models,
+    onCancel: editor.onCancel,
+    onDismissSaveFailure: saveFlow.onDismissSaveFailure,
+    onMappingsChange: editor.onMappingsChange,
+    onSave: saveFlow.onSave,
+    saveFailure: saveFlow.saveFailure,
+  };
 }
 
 function useMappingModels(
-  fetchModels: (
-    blocked: readonly PlannedBlockedModel[],
-  ) => Promise<SyncMappingModel[]>,
+  fetchModels: FetchMappingModels,
   onFailure: (error: unknown) => void,
-  onFetched: () => void,
+  onFetched: (models: SyncMappingModel[]) => void,
 ): MappingModels {
   const [models, setModels] = useState<SyncMappingModel[] | null>(null);
   const latest = useRef(0);
@@ -43,12 +81,12 @@ function useMappingModels(
           return;
         }
         setModels(fetched);
-        onFetched();
+        onFetched(fetched);
       } catch (error) {
         if (current !== latest.current) {
           return;
         }
-        logMappingFailure(error);
+        logFailure("mapping models failed", error);
         onFailure(error);
       }
     },
@@ -64,11 +102,10 @@ function useMappingModels(
 }
 
 export function useMappingScreen(
-  fetchModels: (
-    blocked: readonly PlannedBlockedModel[],
-  ) => Promise<SyncMappingModel[]>,
+  fetchModels: FetchMappingModels,
   plan: SyncPlan | null,
   onFailure: (error: unknown) => void,
+  save: SaveMappingModels,
 ): MappingScreen {
   const [isMapping, setIsMapping] = useState(false);
   const openMapping = useCallback((): void => {
@@ -78,13 +115,37 @@ export function useMappingScreen(
     setIsMapping(false);
   }, []);
   const editor = useMappingEditor(closeMapping);
-  const mappingModels = useMappingModels(fetchModels, onFailure, openMapping);
+  const onModelsFetched = useCallback(
+    (fetched: SyncMappingModel[]): void => {
+      editor.seed(presetMappingsFor(fetched));
+      openMapping();
+    },
+    [editor.seed, openMapping],
+  );
+  const mappingModels = useMappingModels(
+    fetchModels,
+    onFailure,
+    onModelsFetched,
+  );
 
+  const onSaved = useCallback((): void => {
+    closeMapping();
+    mappingModels.reset();
+  }, [closeMapping, mappingModels.reset]);
+  const saveFlow = useMappingSave(
+    save,
+    mappingModels.models,
+    editor.mappings,
+    onSaved,
+  );
+
+  const { onDismissSaveFailure } = saveFlow;
   const reset = useCallback((): void => {
     editor.onReset();
     closeMapping();
     mappingModels.reset();
-  }, [closeMapping, editor.onReset, mappingModels.reset]);
+    onDismissSaveFailure();
+  }, [closeMapping, editor.onReset, mappingModels.reset, onDismissSaveFailure]);
 
   useEffect(reset, [plan, reset]);
 
@@ -99,18 +160,7 @@ export function useMappingScreen(
     void mappingModels.fetch(plan.blockedModels);
   }, [mappingModels.fetch, mappingModels.models, openMapping, plan]);
 
-  const view: SyncDialogView | undefined =
-    isMapping && mappingModels.models !== null
-      ? {
-          isDirty: editor.isDirty,
-          kind: "mapping",
-          mappings: editor.mappings,
-          models: mappingModels.models,
-          onCancel: editor.onCancel,
-          onMappingsChange: editor.onMappingsChange,
-          onSave: editor.onSave,
-        }
-      : undefined;
+  const view = mappingViewFor(editor, isMapping, mappingModels, saveFlow);
 
   return { open, view };
 }

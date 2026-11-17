@@ -73,7 +73,7 @@ describe("SyncMappingList", () => {
 
     // then
     expect(onMappingsChange).toHaveBeenCalledWith({
-      basic: { Back: "Skip", Front: "Back" },
+      "Basic (and reversed card)": { Back: "Skip", Front: "Back" },
     });
   });
 

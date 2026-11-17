@@ -7,7 +7,7 @@ interface MappingEditor {
   readonly onCancel: () => void;
   readonly onMappingsChange: (mappings: Record<string, FieldMapping>) => void;
   readonly onReset: () => void;
-  readonly onSave: () => void;
+  readonly seed: (seeded: Record<string, FieldMapping>) => void;
 }
 
 export function isMappingDirty(
@@ -49,6 +49,11 @@ export function useMappingEditor(onLeave: () => void): MappingEditor {
     setSaved({});
   }, []);
 
+  const seed = useCallback((seeded: Record<string, FieldMapping>): void => {
+    setMappings(seeded);
+    setSaved(seeded);
+  }, []);
+
   return {
     isDirty: isMappingDirty(mappings, saved),
     mappings,
@@ -58,9 +63,6 @@ export function useMappingEditor(onLeave: () => void): MappingEditor {
     },
     onMappingsChange: setMappings,
     onReset,
-    onSave: () => {
-      setSaved(mappings);
-      onLeave();
-    },
+    seed,
   };
 }

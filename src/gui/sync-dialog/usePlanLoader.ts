@@ -1,24 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SyncPlan } from "src/services/commands/sync/contract";
-import { logger } from "src/services/logger";
+import { describeError } from "src/utils";
+import { logFailure } from "./log-failure";
 
 interface PlanLoader {
   readonly failure: string | null;
   readonly plan: SyncPlan | null;
+  readonly reload: () => void;
   readonly reportFailure: (error: unknown) => void;
   readonly retry: () => void;
   readonly scanned: number;
-}
-
-function describeFailure(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function logPlanFailure(error: unknown): void {
-  logger.error(
-    "sync plan failed",
-    error instanceof Error ? error.stack : error,
-  );
 }
 
 export function usePlanLoader(
@@ -53,8 +44,8 @@ export function usePlanLoader(
       if (current !== latest.current) {
         return;
       }
-      logPlanFailure(error);
-      setFailure(describeFailure(error));
+      logFailure("sync plan failed", error);
+      setFailure(describeError(error));
     }
   }, [loadPlan]);
 
@@ -72,8 +63,8 @@ export function usePlanLoader(
   }, []);
 
   const reportFailure = useCallback((error: unknown): void => {
-    setFailure(describeFailure(error));
+    setFailure(describeError(error));
   }, []);
 
-  return { failure, plan, reportFailure, retry, scanned };
+  return { failure, plan, reload, reportFailure, retry, scanned };
 }

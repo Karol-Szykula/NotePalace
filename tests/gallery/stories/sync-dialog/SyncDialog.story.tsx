@@ -51,12 +51,15 @@ export function Controls(): JSX.Element {
   const view: SyncDialogView = isMapping
     ? {
         isDirty: editor.isDirty,
+        isSaving: false,
         kind: "mapping",
         mappings: editor.mappings,
         models: mappingModels,
         onCancel: editor.onCancel,
+        onDismissSaveFailure: () => undefined,
         onMappingsChange: editor.onMappingsChange,
-        onSave: editor.onSave,
+        onSave: () => setIsMapping(false),
+        saveFailure: null,
       }
     : { kind: "run" };
 
@@ -86,12 +89,15 @@ export function Mapping(): JSX.Element {
         onClose={() => undefined}
         view={{
           isDirty: editor.isDirty,
+          isSaving: false,
           kind: "mapping",
           mappings: editor.mappings,
           models: mappingModels,
           onCancel: editor.onCancel,
+          onDismissSaveFailure: () => undefined,
           onMappingsChange: editor.onMappingsChange,
-          onSave: editor.onSave,
+          onSave: () => undefined,
+          saveFailure: null,
         }}
       />
     </div>
@@ -183,12 +189,15 @@ export function Flow(): JSX.Element {
   const view: SyncDialogView = isMapping
     ? {
         isDirty: editor.isDirty,
+        isSaving: false,
         kind: "mapping",
         mappings: editor.mappings,
         models: flowModels,
         onCancel: editor.onCancel,
+        onDismissSaveFailure: () => undefined,
         onMappingsChange: editor.onMappingsChange,
-        onSave: editor.onSave,
+        onSave: () => setIsMapping(false),
+        saveFailure: null,
       }
     : { kind: "run" };
 

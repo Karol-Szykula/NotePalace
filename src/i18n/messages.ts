@@ -345,6 +345,7 @@ const en = {
     noteId: "Note {id}",
     retry: "Retry",
     save: "Save",
+    saveFailed: "Saving the mappings failed: {reason}",
     scanning: {
       one: "Scanning… 1 note",
       other: "Scanning… {count} notes",

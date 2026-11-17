@@ -1,4 +1,6 @@
+import { useCallback } from "react";
 import type { JSX } from "react";
+import type { FieldMapping } from "src/entities/field-mapping";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { PlannedBlockedModel } from "src/services/commands/sync/scan";
 import type { SyncMappingModel } from "./components/SyncMappingList";
@@ -13,6 +15,10 @@ export interface SyncDialogActions {
     blocked: readonly PlannedBlockedModel[],
   ) => Promise<SyncMappingModel[]>;
   readonly plan: (onScanned: (scanned: number) => void) => Promise<SyncPlan>;
+  readonly saveMappings: (
+    models: readonly SyncMappingModel[],
+    mappings: Record<string, FieldMapping>,
+  ) => Promise<void>;
 }
 
 export interface SyncDialogHostProps {
@@ -46,10 +52,23 @@ export function SyncDialogHost({
   onClose,
 }: SyncDialogHostProps): JSX.Element {
   const loader = usePlanLoader(actions.plan);
+  const { saveMappings } = actions;
+  const { reload } = loader;
+  const save = useCallback(
+    async (
+      models: readonly SyncMappingModel[],
+      mappings: Record<string, FieldMapping>,
+    ): Promise<void> => {
+      await saveMappings(models, mappings);
+      reload();
+    },
+    [reload, saveMappings],
+  );
   const mapping = useMappingScreen(
     actions.mappingModels,
     loader.plan,
     loader.reportFailure,
+    save,
   );
   const onMapFields =
     loader.plan !== null && loader.plan.blockedModels.length > 0
