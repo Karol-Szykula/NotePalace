@@ -32,7 +32,12 @@ export const test = base.extend<{
       const started: RunningObsidian = running;
       await use({
         app: new ObsidianApp(started.page),
-        step: createStepRecorder({ session: started.session, testInfo }),
+        step: createStepRecorder({
+          browser: started.browser,
+          mainPage: started.page,
+          mainSession: started.session,
+          testInfo,
+        }),
       });
     } finally {
       await stopObsidian(running);

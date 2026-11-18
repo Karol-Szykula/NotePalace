@@ -106,7 +106,7 @@ export async function stopObsidian(
   await stop(running.child);
 }
 
-async function screenshotSession(
+export async function screenshotSession(
   browser: Browser,
   page: Page,
 ): Promise<CDPSession> {

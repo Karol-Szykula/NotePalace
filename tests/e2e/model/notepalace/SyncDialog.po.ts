@@ -1,8 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
-import { setTimeout as sleep } from "node:timers/promises";
+import { pageWith, syncDialogSelector } from "../../fixtures/windows";
 
 const dialogTimeoutMs = 15_000;
-const pollMs = 100;
 
 export class SyncDialog {
   private readonly appPage: Page;
@@ -12,7 +11,7 @@ export class SyncDialog {
   }
 
   async root(): Promise<Locator> {
-    return (await this.window()).locator(".notepalace-sync-dialog");
+    return (await this.window()).locator(syncDialogSelector);
   }
 
   async title(): Promise<Locator> {
@@ -50,19 +49,6 @@ export class SyncDialog {
   }
 
   private async window(): Promise<Page> {
-    const deadline = Date.now() + dialogTimeoutMs;
-    while (Date.now() < deadline) {
-      for (const candidate of this.appPage.context().pages()) {
-        const dialogs = await candidate
-          .locator(".notepalace-sync-dialog")
-          .count()
-          .catch(() => 0);
-        if (dialogs > 0) {
-          return candidate;
-        }
-      }
-      await sleep(pollMs);
-    }
-    throw new Error("the sync dialog did not open");
+    return pageWith(this.appPage, syncDialogSelector, dialogTimeoutMs);
   }
 }
