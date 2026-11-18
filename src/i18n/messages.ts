@@ -308,6 +308,10 @@ const en = {
         label: "New",
         tooltip: "The note is only in Anki; the sync writes it to the vault.",
       },
+      noPack: {
+        label: "No pack",
+        tooltip: "No field pack is mapped to this model.",
+      },
       push: {
         label: "Update",
         tooltip: "The vault side changed; the update goes to Anki.",

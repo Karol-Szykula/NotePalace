@@ -5,7 +5,7 @@ import type { PushedNote } from "src/services/commands/push";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncRows } from "./components/SyncBody";
 
-type ChipKey = "deletion" | "enrollment" | "import" | "push";
+type ChipKey = "deletion" | "enrollment" | "import" | "noPack" | "push";
 
 function chip(kind: StatusChipProps["kind"], key: ChipKey): StatusChipProps {
   return {
@@ -60,6 +60,15 @@ export function rowsForPlan(plan: SyncPlan): SyncRows {
     noteRow(enrollment.noteId, enrollment.front, "quiet", "enrollment"),
   );
   const deletions = deletionRows(plan.deletions);
+  const blockedGroups = plan.blockedModels.map((model) => ({
+    count: model.count,
+    id: model.modelName,
+    kind: "group" as const,
+    rows: model.notes.map((note) =>
+      noteRow(note.noteId, note.front, "skip", "noPack"),
+    ),
+    title: model.modelName,
+  }));
   if (imports.length > 0) {
     rows.newInVault = imports;
   }
@@ -71,6 +80,9 @@ export function rowsForPlan(plan: SyncPlan): SyncRows {
   }
   if (deletions.length > 0) {
     rows.deletions = deletions;
+  }
+  if (blockedGroups.length > 0) {
+    rows.needsMapping = blockedGroups;
   }
   return rows;
 }

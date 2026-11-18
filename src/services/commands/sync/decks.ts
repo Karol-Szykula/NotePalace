@@ -14,9 +14,10 @@ import {
   collectStep,
   decideMissingFile,
   enrollmentFor,
-  recordBlockedModel,
+  recordBlockedNote,
   stepForPresentNote,
   type PlannedBlockedModel,
+  type PlannedBlockedNote,
   type PlannedEnrollment,
   type SyncContext,
   type SyncScope,
@@ -49,7 +50,7 @@ export interface DeckPlan {
 }
 
 interface DeckScan {
-  blocked: Map<string, number>;
+  blocked: Map<string, PlannedBlockedNote[]>;
   context: SyncContext;
   counts: SyncDeckReport;
   enrollments: PlannedEnrollment[];
@@ -141,7 +142,7 @@ async function scanPresentNote(
   const pack = await scan.context.packFor(note.modelName ?? "Unknown");
   if (pack === undefined) {
     scan.counts.skippedUnmapped += 1;
-    recordBlockedModel(scan.blocked, note.modelName ?? "Unknown");
+    recordBlockedNote(scan.blocked, note);
     return;
   }
   const block = await findVaultNoteBlock(

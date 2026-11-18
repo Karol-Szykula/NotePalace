@@ -260,3 +260,42 @@ test("given a plan that only counts when the rows are built then no rows are ret
   // then
   expect(rows).toEqual({});
 });
+
+test("given a blocked model with notes when the rows are built then one group lists its notes with the no-pack chip", () => {
+  // given
+  const plan: SyncPlan = {
+    ...emptyPlan,
+    blockedModels: [
+      {
+        count: 1,
+        modelName: "Exotic",
+        notes: [{ front: "Photosynthesis", noteId: 808 }],
+      },
+    ],
+  };
+
+  // when
+  const rows = rowsForPlan(plan);
+
+  // then
+  expect(rows.needsMapping).toEqual([
+    {
+      count: 1,
+      id: "Exotic",
+      kind: "group",
+      rows: [
+        {
+          chip: {
+            kind: "skip",
+            label: "No pack",
+            tooltip: "No field pack is mapped to this model.",
+          },
+          id: "note-808",
+          kind: "note",
+          title: "Photosynthesis",
+        },
+      ],
+      title: "Exotic",
+    },
+  ]);
+});

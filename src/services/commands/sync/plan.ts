@@ -35,7 +35,7 @@ import {
 } from "src/services/commands/sync/operations";
 import {
   blockedModelsFor,
-  recordBlockedModel,
+  recordBlockedNote,
 } from "src/services/commands/sync/scan";
 import type { NotePack } from "src/services/notes/packs";
 import { buildYamlNoteFields } from "src/services/notes/fields";
@@ -96,7 +96,7 @@ async function planImports(
     const report = importReportFor(operations, note.deckName ?? "");
     const pack = await scope.packFor(note.modelName ?? "Unknown");
     if (pack === undefined) {
-      recordBlockedModel(operations.blocked, note.modelName ?? "Unknown");
+      recordBlockedNote(operations.blocked, note);
       report.skippedUnmapped += 1;
       continue;
     }

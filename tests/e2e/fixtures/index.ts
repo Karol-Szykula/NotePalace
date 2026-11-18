@@ -4,11 +4,12 @@ import { ObsidianApp } from "../model/obsidian/ObsidianApp.po";
 import { startAnki } from "./anki";
 import { startObsidian, stopObsidian, type RunningObsidian } from "./obsidian";
 import { createStepRecorder } from "./steps";
-import { prepareVault, removeVault } from "./vault";
+import { prepareVault, removeVault, type E2eVault } from "./vault";
 
 export interface ObsidianSession {
   readonly app: ObsidianApp;
   readonly step: <T>(name: string, run: () => Promise<T>) => Promise<T>;
+  readonly vault: E2eVault;
 }
 
 export const test = base.extend<{
@@ -32,6 +33,7 @@ export const test = base.extend<{
       const started: RunningObsidian = running;
       await use({
         app: new ObsidianApp(started.page),
+        vault,
         step: createStepRecorder({
           browser: started.browser,
           mainPage: started.page,

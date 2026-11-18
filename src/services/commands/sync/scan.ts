@@ -8,6 +8,7 @@ import {
   type NoteLifecycleRecord,
 } from "src/services/notes/lifecycle";
 import { syncActFor, syncDecisionFor } from "src/services/notes/decision-table";
+import { plainText } from "src/services/notes/text";
 import { buildPushedNote, type PushedNote } from "src/services/commands/push";
 import { deckForPath } from "src/services/vault/vault";
 import { resolveDeckName } from "src/services/vault/paths";
@@ -47,21 +48,54 @@ export interface PlannedEnrollment {
 export interface PlannedBlockedModel {
   count: number;
   modelName: string;
+  notes: PlannedBlockedNote[];
 }
 
-export function recordBlockedModel(
-  blocked: Map<string, number>,
-  modelName: string,
-  count = 1,
+export interface PlannedBlockedNote {
+  front: string;
+  noteId: number;
+}
+
+export function recordBlockedNote(
+  blocked: Map<string, PlannedBlockedNote[]>,
+  note: AnkiNoteInfo,
 ): void {
-  blocked.set(modelName, (blocked.get(modelName) ?? 0) + count);
+  const modelName = note.modelName ?? "Unknown";
+  const notes = blocked.get(modelName) ?? [];
+  notes.push({ front: blockedFront(note), noteId: note.noteId });
+  blocked.set(modelName, notes);
+}
+
+function blockedFront(note: AnkiNoteInfo): string {
+  for (const field of Object.values(note.fields)) {
+    const text = plainText(field.value);
+    if (text !== "") {
+      return text;
+    }
+  }
+  return `#${String(note.noteId)}`;
+}
+
+export function mergeBlockedModels(
+  blocked: Map<string, PlannedBlockedNote[]>,
+  models: readonly PlannedBlockedModel[],
+): void {
+  for (const model of models) {
+    const notes = blocked.get(model.modelName) ?? [];
+    notes.push(...model.notes);
+    blocked.set(model.modelName, notes);
+  }
 }
 
 export function blockedModelsFor(
-  blocked: ReadonlyMap<string, number>,
+  blocked: ReadonlyMap<string, readonly PlannedBlockedNote[]>,
 ): PlannedBlockedModel[] {
   return [...blocked.entries()]
-    .map(([modelName, count]) => ({ count, modelName }))
+    .map(([modelName, notes]) => ({
+      count: notes.length,
+      modelName,
+      notes: [...notes].sort((left, right) => left.noteId - right.noteId),
+    }))
     .sort((left, right) => left.modelName.localeCompare(right.modelName));
 }
 

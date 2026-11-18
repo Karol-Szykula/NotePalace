@@ -1,0 +1,123 @@
+{
+  "deck": "test",
+  "models": [
+    {
+      "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n",
+      "fields": ["Front", "Back"],
+      "isCloze": false,
+      "modelName": "Basic",
+      "templates": [
+        {
+          "Back": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}",
+          "Front": "{{Front}}",
+          "Name": "Card 1"
+        }
+      ]
+    },
+    {
+      "css": ".card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n color: black;\n background-color: white;\n\t--text-color1: black;\n}\n\n.card.night_mode {\n\t--text-color1: white\n}\n\n.title {\n\tcolor: var(--text-color1)\n}\n\n.card .back {\n\ttext-align: left;\n}\n\n.tags {\n\tfont-weight: bold;\n}\n",
+      "fields": ["Przód", "Tył"],
+      "isCloze": false,
+      "modelName": "Basic+tag-on-front",
+      "templates": [
+        {
+          "Back": "{{FrontSide}}\n\n<hr id=answer>\n\n<div class=\"back\">\n\t{{Tył}}\n</div>",
+          "Front": "<div class=\"tags\">\n\t{{Tags}}\n\t<br>\n<hr>\n</div>\n{{Przód}}",
+          "Name": "tags+front"
+        }
+      ]
+    },
+    {
+      "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n",
+      "fields": ["Front", "Back"],
+      "isCloze": false,
+      "modelName": "Luka",
+      "templates": [
+        {
+          "Back": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}",
+          "Front": "{{Front}}",
+          "Name": "Card 1"
+        }
+      ]
+    },
+    {
+      "css": ".card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n color: black;\n background-color: white;\n}\n",
+      "fields": ["Front", "Back"],
+      "isCloze": false,
+      "modelName": "normal-ccna",
+      "templates": [
+        {
+          "Back": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}",
+          "Front": "{{Front}}",
+          "Name": "Card 1"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "fields": {
+        "Front": "What are the key compinents of a Disaster Recovery Plan?",
+        "Back": "<b><span style=\"color: rgb(26, 29, 40); background-color: rgb(255, 255, 255);\">Comprehensive Plan with:</span></b><br><span style=\"color: rgb(26, 29, 40); background-color: rgb(255, 255, 255);\">Recovery Location</span><br><span style=\"color: rgb(26, 29, 40); background-color: rgb(255, 255, 255);\">Data Recovery Method</span><br><span style=\"color: rgb(26, 29, 40); background-color: rgb(255, 255, 255);\">Application Restoration</span><br><span style=\"color: rgb(26, 29, 40); background-color: rgb(255, 255, 255);\">IT Staff/Employees Available</span>"
+      },
+      "modelName": "Basic",
+      "tags": ["3.2", "CompTia", "Net+"]
+    },
+    {
+      "fields": {
+        "Przód": "If I wonder how to create a vm with <b>qm</b> with an iso file uploaded on the&nbsp;<b><em>local</em></b>&nbsp;storage, create a VM with a 4 GB IDE disk on the&nbsp;<b><em>local-lvm</em></b>&nbsp;storage, then I'll...",
+        "Tył": "think<br><pre><ul><li>qm create 300 -ide0 <b>local-lvm</b>:4 -net0 e1000 -cdrom <b>local</b>:iso/proxmox-mailgateway_2.1.iso</li></ul></pre>"
+      },
+      "modelName": "Basic+tag-on-front",
+      "tags": ["it::linux::proxmox::qemu-kvm::managing-virtual-machines-wit-qm"]
+    },
+    {
+      "fields": {
+        "Przód": "timer - wybranie trybu pracy",
+        "Tył": "<span style=\"color: rgb(0, 0, 255)\">TCCR0&nbsp;</span>|=<span style=\"color: rgb(0, 0, 255); \">(1&lt;&lt;WGMxx)</span>&nbsp;[$]\\rightarrow[/$] NORMAL, PWM Phase Correct,&nbsp;<font color=\"#0000ff\">CTC</font>, Fast PWM"
+      },
+      "modelName": "Basic+tag-on-front",
+      "tags": ["avr"]
+    },
+    {
+      "fields": {
+        "Przód": "If I wonder what kind of workbenched FreeCad has, then I'll...",
+        "Tył": "think<ol>\n<li><img src=\"Freecad.svg\">&nbsp;Std Base.&nbsp;</li>\n<li><img src=\"Workbench_Assembly.svg\">&nbsp;The ssembly Workbench</li>\n<li><img src=\"Workbench_BIM.svg\">&nbsp;The BIM Workbench</li>\n<li><img src=\"Workbench_CAM.svg\">&nbsp;The CAM Workbench</li>\n<li><img src=\"Workbench_Draft.svg\">&nbsp;The Draft Workbench</li>\n<li><img src=\"Workbench_FEM.svg\">&nbsp;The FEM Workbench&nbsp;</li>\n<li><img src=\"Workbench_Inspection.svg\">&nbsp;The Inspection Workbench&nbsp;</li>\n<li><img src=\"Workbench_Material.svg\">&nbsp;The Material Workbench&nbsp;</li>\n<li><img src=\"Workbench_Mesh.svg\">&nbsp;The Mesh Workbench</li>\n<li><img src=\"Workbench_OpenSCAD.svg\">&nbsp;The OpenSCAD Workbench&nbsp;</li>\n<li><img src=\"Workbench_Part.svg\">&nbsp;The Part Workbench&nbsp;</li>\n<li><img src=\"Workbench_PartDesign.svg\">&nbsp;The Part Design Workbench</li>\n<li><img src=\"Workbench_Points.svg\">&nbsp;The Points Workbench</li>\n<li><img src=\"Workbench_Reverse_Engineering.svg\">&nbsp;The Reverse Engineering Workbench&nbsp;</li>\n<li><img src=\"Workbench_Robot.svg\">&nbsp;The Robot Workbench</li>\n<li><img src=\"Workbench_Sketcher.svg\">&nbsp;The Sketcher Workbench</li>\n<li><img src=\"Workbench_Spreadsheet.svg\">&nbsp;The Spreadsheet Workbench&nbsp;</li>\n<li><img src=\"Workbench_Surface.svg\">&nbsp;The Surface Workbench&nbsp;</li>\n<li><img src=\"Workbench_TechDraw.svg\">&nbsp;The TechDraw Workbench&nbsp;</li>\n<li><img src=\"Workbench_Test.svg\">&nbsp;The Test Framework Workbench</li>\n</ol>"
+      },
+      "modelName": "Basic+tag-on-front",
+      "tags": ["engineering::freecad"]
+    },
+    {
+      "fields": {
+        "Przód": "abstract Factory",
+        "Tył": "<br><div><img src=\"Absctract-Factory.png\"></div>"
+      },
+      "modelName": "Basic+tag-on-front",
+      "tags": ["design-pattern-diagram", "it::design-patterns"]
+    },
+    {
+      "fields": {
+        "Front": "Enter <i>privileged EXEC mode</i>:<div>Router&gt;[...]</div>",
+        "Back": "<b>enable</b>"
+      },
+      "modelName": "normal-ccna",
+      "tags": ["ccna"]
+    },
+    {
+      "fields": {
+        "Front": "<div>What does this symbol represent?</div><img src=\"router.JPG\"><br>",
+        "Back": "Router"
+      },
+      "modelName": "normal-ccna",
+      "tags": ["ccna"]
+    },
+    {
+      "fields": {
+        "Front": "Cl - chlor, ile war?&nbsp;{{c1::5}}",
+        "Back": "- <font color=\"#ff0000\"><b><i>I</i></b></font>, III, IV, V, VII<div>- 35,5</div>"
+      },
+      "modelName": "Luka",
+      "tags": ["chemia", "pierwiastek"]
+    }
+  ]
+}

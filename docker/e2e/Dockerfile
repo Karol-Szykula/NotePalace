@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
 
-ARG ANKI_CONNECT_SHA256=dac969b9dc65c4711966a85b3ad387b33a7cd8cf31943cd283eef74f9c782cce
-ARG ANKI_CONNECT_VERSION=23.10.29.0
+ARG ANKI_CONNECT_POINT=260903
+ARG ANKI_CONNECT_SHA256=cd7a3c7734b9e12375037106de2c2f80f0374abb4c25a45bdc9c2a1305fe07ff
 ARG ANKI_SHA256=d70e01971a7aa190b189927573ee643f2525ff840eafaecc7a8f8cde505650b3
 ARG ANKI_VERSION=26.09.3
 ARG OBSIDIAN_SHA256=e70b7cd63787e7f798a84fec453f5c446b91877bd3f612e8fb98e9b76cc81120
@@ -84,7 +84,7 @@ RUN curl -fsSL -o /tmp/anki.tar.zst \
  && rm /tmp/anki.tar.zst
 
 RUN curl -fsSL -o /tmp/ankiconnect.zip \
-      "https://github.com/FooSoft/anki-connect/releases/download/${ANKI_CONNECT_VERSION}/AnkiConnect.zip" \
+      "https://ankiweb.net/shared/download/2055492159?v=2.1&p=${ANKI_CONNECT_POINT}" \
  && echo "${ANKI_CONNECT_SHA256}  /tmp/ankiconnect.zip" | sha256sum -c - \
  && mkdir -p /opt/anki-connect \
  && unzip -q /tmp/ankiconnect.zip -d /opt/anki-connect \

@@ -5,12 +5,13 @@ import {
   type SyncDeckReport,
 } from "src/services/commands/sync/report";
 import {
-  recordBlockedModel,
+  mergeBlockedModels,
+  type PlannedBlockedNote,
   type PlannedEnrollment,
 } from "src/services/commands/sync/scan";
 
 export interface PlannedOperations {
-  blocked: Map<string, number>;
+  blocked: Map<string, PlannedBlockedNote[]>;
   decks: PlannedDeck[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
@@ -35,13 +36,7 @@ export function addDeckPlan(
   operations: PlannedOperations,
   plan: DeckPlan,
 ): void {
-  for (const blockedModel of plan.blockedModels) {
-    recordBlockedModel(
-      operations.blocked,
-      blockedModel.modelName,
-      blockedModel.count,
-    );
-  }
+  mergeBlockedModels(operations.blocked, plan.blockedModels);
   operations.decks.push(plan.planned);
   operations.enrollments.push(...plan.enrollments);
   operations.forgets.push(...plan.forgets);

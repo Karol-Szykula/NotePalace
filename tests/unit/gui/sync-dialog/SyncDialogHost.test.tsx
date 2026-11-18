@@ -62,7 +62,14 @@ const planWithConflicts: SyncPlan = {
   report: reportWithConflicts,
 };
 
-const blockedModel = { count: 2, modelName: "Exotic" };
+const blockedModel = {
+  count: 2,
+  modelName: "Exotic",
+  notes: [
+    { front: "Q", noteId: 901 },
+    { front: "R", noteId: 902 },
+  ],
+};
 
 const completeModel: SyncMappingModel = {
   count: 1,
@@ -74,7 +81,9 @@ const completeModel: SyncMappingModel = {
 
 const completePlan: SyncPlan = {
   ...emptyPlan,
-  blockedModels: [{ count: 1, modelName: "Fancy" }],
+  blockedModels: [
+    { count: 1, modelName: "Fancy", notes: [{ front: "Q", noteId: 903 }] },
+  ],
   report: {
     ...emptyReport,
     decks: [{ ...emptyDeckReport("Languages"), skippedUnmapped: 1 }],
@@ -382,6 +391,25 @@ describe("SyncDialogHost", () => {
     pending.resolve([exoticModel]);
     expect(await screen.findByText("Alpha")).toBeVisible();
     expect(screen.getByText("Beta")).toBeVisible();
+  });
+
+  test("given a plan naming blocked models when the group is expanded then the notes list under their model", async () => {
+    // given
+    const user = userEvent.setup();
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => Promise.resolve(blockedPlan),
+      saveMappings: async () => undefined,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByText("Exotic"));
+
+    // then
+    expect(await screen.findByText("Q")).toBeVisible();
+    expect(screen.getByText("R")).toBeVisible();
+    expect(screen.getAllByText("No pack")).toHaveLength(2);
   });
 
   test("given the mapping screen when Save is pressed then the review returns without a write", async () => {

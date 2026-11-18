@@ -3,6 +3,8 @@ import {
   copyFile,
   mkdir,
   mkdtemp,
+  readFile,
+  readdir,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -155,6 +157,46 @@ async function firstMissingPluginFile(
 
 export async function removeVault(vault: E2eVault): Promise<void> {
   await rm(vault.root, { force: true, recursive: true });
+}
+
+export async function readPacks(
+  vault: E2eVault,
+): Promise<Record<string, Record<string, string>>> {
+  const folder = path.join(
+    vault.path,
+    ".obsidian",
+    "plugins",
+    pluginId,
+    "packs",
+  );
+  const names = await readdir(folder).catch((error: unknown) => {
+    if (isMissingFile(error)) {
+      return [];
+    }
+    throw error;
+  });
+  const packs: Record<string, Record<string, string>> = {};
+  for (const name of names) {
+    if (!name.endsWith(".json")) {
+      continue;
+    }
+    const parsed = JSON.parse(
+      await readFile(path.join(folder, name), "utf8"),
+    ) as { mapping?: Record<string, string>; modelName?: string };
+    if (typeof parsed.modelName === "string" && parsed.mapping !== undefined) {
+      packs[parsed.modelName] = parsed.mapping;
+    }
+  }
+  return packs;
+}
+
+function isMissingFile(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
 }
 
 function writeJson(target: string, value: unknown): Promise<void> {

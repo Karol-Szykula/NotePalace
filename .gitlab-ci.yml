@@ -30,7 +30,7 @@ e2e:
     - .image-check
     - .test-suite
   image:
-    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-61dfaf4a
+    name: $CI_REGISTRY_IMAGE/e2e:1.14.4-2ac0edae
     entrypoint: [""]
   variables:
     IMAGE_KIND: e2e

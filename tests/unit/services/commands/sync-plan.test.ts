@@ -149,7 +149,75 @@ describe("planSync", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.blockedModels).toEqual([{ count: 2, modelName: "Exotic" }]);
+    expect(plan.blockedModels).toEqual([
+      {
+        count: 2,
+        modelName: "Exotic",
+        notes: [
+          { front: "Q", noteId: 1111111111111 },
+          { front: "R", noteId: 2222222222222 },
+        ],
+      },
+    ]);
+  });
+
+  test("given blocked notes with HTML in their fronts when planned then the fronts are plain text", async () => {
+    // given
+    const vault = vaultWith({});
+    const settings = await syncedSettings({});
+    respondWithDecks({
+      Languages: [exoticNote(1111111111111, "<p>R with <b>bold</b></p>")],
+    });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.blockedModels[0]?.notes).toEqual([
+      { front: "R with bold", noteId: 1111111111111 },
+    ]);
+  });
+
+  test("given a blocked note whose first field is empty when planned then the first non-empty field labels it", async () => {
+    // given
+    const vault = vaultWith({});
+    const settings = await syncedSettings({});
+    const note: AnkiNoteInfo = {
+      fields: { Back: { value: "<p>A</p>" }, Front: { value: "" } },
+      modelName: "Exotic",
+      noteId: 3333333333333,
+      tags: [],
+    };
+    respondWithDecks({ Languages: [note] });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.blockedModels[0]?.notes).toEqual([
+      { front: "A", noteId: 3333333333333 },
+    ]);
+  });
+
+  test("given a blocked note with every field empty when planned then the note id labels it", async () => {
+    // given
+    const vault = vaultWith({});
+    const settings = await syncedSettings({});
+    const note: AnkiNoteInfo = {
+      fields: { Back: { value: "" }, Front: { value: "" } },
+      modelName: "Exotic",
+      noteId: 4444444444444,
+      tags: [],
+    };
+    respondWithDecks({ Languages: [note] });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.blockedModels[0]?.notes).toEqual([
+      { front: "#4444444444444", noteId: 4444444444444 },
+    ]);
   });
 
   test("given two decks blocking the same model when planned then the plan merges their counts", async () => {
@@ -171,7 +239,16 @@ describe("planSync", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.blockedModels).toEqual([{ count: 2, modelName: "Exotic" }]);
+    expect(plan.blockedModels).toEqual([
+      {
+        count: 2,
+        modelName: "Exotic",
+        notes: [
+          { front: "Q", noteId: 101 },
+          { front: "Q", noteId: 201 },
+        ],
+      },
+    ]);
   });
 
   test("given a filled block and an Anki-deleted note when planned then both operations are listed", async () => {

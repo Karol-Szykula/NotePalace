@@ -3,6 +3,10 @@ import { pageWith, syncDialogSelector } from "../../fixtures/windows";
 
 const dialogTimeoutMs = 15_000;
 
+function exactText(value: string): RegExp {
+  return new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+}
+
 export class SyncDialog {
   private readonly appPage: Page;
 
@@ -38,6 +42,57 @@ export class SyncDialog {
     return (await this.root()).locator(
       ".notepalace-sync-dialog__summary--empty",
     );
+  }
+
+  async mapFields(): Promise<Locator> {
+    return (await this.root()).locator(".notepalace-sync-dialog__map-fields");
+  }
+
+  async mappingSection(modelName: string): Promise<Locator> {
+    return this.sectionTitled(modelName);
+  }
+
+  async targetFor(modelName: string, field: string): Promise<Locator> {
+    const page = await this.window();
+    const section = await this.mappingSection(modelName);
+    return section
+      .locator(".notepalace-shared__list-row")
+      .filter({ has: page.locator("strong", { hasText: exactText(field) }) })
+      .locator("select");
+  }
+
+  async save(): Promise<Locator> {
+    return (await this.window()).getByRole("button", { name: "Save" });
+  }
+
+  async categorySection(title: string): Promise<Locator> {
+    return this.sectionTitled(title);
+  }
+
+  async categoryCount(title: string): Promise<Locator> {
+    return (await this.categorySection(title)).locator(
+      "> summary > .notepalace-sync-dialog__section-count",
+    );
+  }
+
+  async blockedGroup(modelName: string): Promise<Locator> {
+    const page = await this.window();
+    return (await this.categorySection("Needs mapping"))
+      .locator(".notepalace-sync-dialog__section")
+      .filter({
+        has: page.locator(".notepalace-sync-dialog__section-title", {
+          hasText: exactText(modelName),
+        }),
+      });
+  }
+
+  private async sectionTitled(title: string): Promise<Locator> {
+    const page = await this.window();
+    return page.locator(".notepalace-sync-dialog__section").filter({
+      has: page.locator(".notepalace-sync-dialog__section-title", {
+        hasText: exactText(title),
+      }),
+    });
   }
 
   async retry(): Promise<Locator> {

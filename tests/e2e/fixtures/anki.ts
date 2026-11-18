@@ -30,7 +30,8 @@ const hostAnkiConnectDir = path.join(
   ankiConnectAddonId,
 );
 const pollMs = 250;
-const requirements = "Obsidian 1.14.4, Anki 26.09.3 and AnkiConnect 23.10.29.0";
+const requirements =
+  "Obsidian 1.14.4, Anki 26.09.3 and the AnkiWeb AnkiConnect for it";
 const startAttempts = 3;
 const startTimeoutMs = 60_000;
 const stopTimeoutMs = 5_000;

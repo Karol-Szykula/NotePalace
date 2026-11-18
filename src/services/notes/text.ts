@@ -91,7 +91,7 @@ function normalizePreCode(html: string): string {
   return container.innerHTML;
 }
 
-function plainText(html: string): string {
+export function plainText(html: string): string {
   return html
     .replace(htmlCommentPattern, "")
     .replace(htmlBreakPattern, "\n")
