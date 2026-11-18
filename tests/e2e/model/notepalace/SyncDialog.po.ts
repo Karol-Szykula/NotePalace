@@ -35,6 +35,12 @@ export class SyncDialog {
     return (await this.root()).locator(".notepalace-sync-dialog__failed");
   }
 
+  async empty(): Promise<Locator> {
+    return (await this.root()).locator(
+      ".notepalace-sync-dialog__summary--empty",
+    );
+  }
+
   async retry(): Promise<Locator> {
     return (await this.root()).getByRole("button", { name: "Retry" });
   }

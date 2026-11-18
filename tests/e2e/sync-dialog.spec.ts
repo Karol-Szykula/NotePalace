@@ -10,7 +10,7 @@ import { expect, test } from "./fixtures";
 const dialogTitle = "Sync with Anki";
 const syncCommandId = "notepalace:sync-with-anki";
 
-test("given the plugin loaded when the user runs the sync command then the dialog runs the real plan and reports the failure", async ({
+test("given the plugin loaded when the user runs the sync command then the dialog runs the real plan", async ({
   obsidian,
 }) => {
   // given
@@ -23,12 +23,11 @@ test("given the plugin loaded when the user runs the sync command then the dialo
   await step("the dialog is open", async () => {
     await expect(await app.syncDialog.root()).toBeVisible();
     await expect(await app.syncDialog.title()).toHaveText(dialogTitle);
-    await expect(await app.syncDialog.failed()).toBeVisible();
-    await expect(await app.syncDialog.retry()).toBeVisible();
+    await expect(await app.syncDialog.empty()).toBeVisible();
   });
 });
 
-test("given the plugin loaded when the user clicks the sync ribbon icon then the same dialog runs the real plan and reports the failure", async ({
+test("given the plugin loaded when the user clicks the sync ribbon icon then the same dialog runs the real plan", async ({
   obsidian,
 }) => {
   // given
@@ -41,8 +40,7 @@ test("given the plugin loaded when the user clicks the sync ribbon icon then the
   await step("the dialog is open", async () => {
     await expect(await app.syncDialog.root()).toBeVisible();
     await expect(await app.syncDialog.title()).toHaveText(dialogTitle);
-    await expect(await app.syncDialog.failed()).toBeVisible();
-    await expect(await app.syncDialog.retry()).toBeVisible();
+    await expect(await app.syncDialog.empty()).toBeVisible();
   });
 });
 

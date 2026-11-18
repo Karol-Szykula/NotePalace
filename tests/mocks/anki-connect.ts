@@ -46,6 +46,7 @@ export const supportedAnkiActions: ReadonlySet<string> = new Set([
 ]);
 
 const requests: AnkiConnectRequest[] = [];
+const urls: string[] = [];
 
 /**
  * What Anki answers for an action that returns a list: an empty list, never
@@ -80,6 +81,7 @@ class MockXMLHttpRequest {
   public send(body: string): void {
     const request = JSON.parse(body) as AnkiConnectRequest;
     requests.push(request);
+    urls.push(this.url);
     if (connectionDown) {
       this.dispatch("error");
       return;
@@ -109,6 +111,7 @@ export const AnkiConnectMock = {
   /** Clears recorded requests and restores the default responder. */
   reset(): void {
     requests.length = 0;
+    urls.length = 0;
     responder = (request) => ({
       result: defaultResult(request.action),
       error: null,
@@ -142,5 +145,10 @@ export const AnkiConnectMock = {
   /** All requests recorded since the last reset, in order. */
   get requests(): AnkiConnectRequest[] {
     return requests;
+  },
+
+  /** The URLs the recorded requests were sent to, in the same order. */
+  get urls(): readonly string[] {
+    return urls;
   },
 };

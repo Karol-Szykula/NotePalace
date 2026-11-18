@@ -1,7 +1,7 @@
 import type { CliFlags, CliHandler, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import { t } from "src/i18n";
-import { Anki } from "src/services/anki/anki";
+import type { Anki } from "src/services/anki/anki";
 import {
   createDecksCliHandler,
   decksCliFlags,
@@ -16,6 +16,7 @@ import {
 } from "src/services/commands/sync/cli";
 
 interface CliCommandHost {
+  anki: Anki;
   app: { vault: Vault };
   registerCliHandler(
     command: string,
@@ -36,7 +37,7 @@ interface CommandDeps {
 
 function commandDeps(host: CliCommandHost): CommandDeps {
   return {
-    anki: new Anki(),
+    anki: host.anki,
     save: () => host.saveData(host.settings),
     settings: host.settings,
     vault: host.app.vault,

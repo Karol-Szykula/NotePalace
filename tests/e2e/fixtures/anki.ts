@@ -179,7 +179,7 @@ async function writeAddonSettings(
           ignoreOriginList: [],
           webBindAddress: "127.0.0.1",
           webBindPort: port,
-          webCorsOriginList: ["http://localhost"],
+          webCorsOriginList: ["http://localhost", "app://obsidian.md"],
         },
       },
       null,

@@ -24,9 +24,8 @@ export const test = base.extend<{
       await running.stop();
     }
   },
-  // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
-  obsidian: async ({}, use, testInfo) => {
-    const vault = await prepareVault(process.cwd());
+  obsidian: async ({ anki }, use, testInfo) => {
+    const vault = await prepareVault(process.cwd(), anki.url);
     let running: RunningObsidian | null = null;
     try {
       running = await startObsidian(vault);

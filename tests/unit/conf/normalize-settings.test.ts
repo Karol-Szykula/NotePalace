@@ -11,11 +11,61 @@ describe("normalizeSettings", () => {
     // then
     expect(settings).toEqual({
       ankiConnectPermission: false,
+      ankiConnectUrl: "http://127.0.0.1:8765",
       fieldMappings: {},
       isImportNewNotesEnabled: true,
       noteLifecycle: {},
       rootFolder: "",
     });
+  });
+
+  test("given a stored AnkiConnect URL when normalized then it is kept", () => {
+    // given
+    const stored: unknown = { ankiConnectUrl: "http://10.0.0.5:9000" };
+
+    // when
+    const settings = normalizeSettings(stored);
+
+    // then
+    expect(settings.ankiConnectUrl).toBe("http://10.0.0.5:9000");
+  });
+
+  test("given a whitespace-padded AnkiConnect URL when normalized then it is trimmed", () => {
+    // given
+    const stored: unknown = { ankiConnectUrl: "  http://10.0.0.5:9000  " };
+
+    // when
+    const settings = normalizeSettings(stored);
+
+    // then
+    expect(settings.ankiConnectUrl).toBe("http://10.0.0.5:9000");
+  });
+
+  test("given a malformed AnkiConnect URL when normalized then the default is used", () => {
+    // given
+    const malformed = ["8765", "not a url", "ws://10.0.0.5:9000", "  "];
+
+    // when
+    const normalized = malformed.map(
+      (value) => normalizeSettings({ ankiConnectUrl: value }).ankiConnectUrl,
+    );
+
+    // then
+    expect(normalized).toEqual(malformed.map(() => "http://127.0.0.1:8765"));
+  });
+
+  test("given an empty or missing AnkiConnect URL when normalized then the default is used", () => {
+    // given
+    const emptyStored: unknown = { ankiConnectUrl: "" };
+    const missingStored: unknown = {};
+
+    // when
+    const empty = normalizeSettings(emptyStored);
+    const missing = normalizeSettings(missingStored);
+
+    // then
+    expect(empty.ankiConnectUrl).toBe("http://127.0.0.1:8765");
+    expect(missing.ankiConnectUrl).toBe("http://127.0.0.1:8765");
   });
 
   test("given stored records replaced by null when normalized then they become empty records", () => {

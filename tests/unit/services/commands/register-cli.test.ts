@@ -7,6 +7,7 @@
 import "obsidian-test-mocks/jest-setup";
 import type { CliFlags, CliHandler } from "obsidian";
 import { registerCliCommands } from "src/services/commands/register";
+import { Anki } from "src/services/anki/anki";
 import { createSettings } from "../../../helpers/settings";
 import { vaultWith } from "../../../helpers/vault-with";
 
@@ -21,6 +22,7 @@ function fakeHost() {
   const registrations: Registration[] = [];
   return {
     host: {
+      anki: new Anki(),
       app: { vault: vaultWith({}) },
       registerCliHandler: (
         command: string,

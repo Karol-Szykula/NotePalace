@@ -18,13 +18,21 @@ import { packsForModels, savePacks } from "src/services/notes/packs";
 import { watchNoteDeletions } from "src/services/vault/deletions";
 
 export default class NotePalace extends Plugin {
-  readonly anki = new Anki();
+  private ankiInstance: Anki | null = null;
   override settings!: ISettings;
+
+  get anki(): Anki {
+    if (this.ankiInstance === null) {
+      throw new Error("the Anki transport is read before the settings load");
+    }
+    return this.ankiInstance;
+  }
 
   override async onload() {
     addIcon("notepalace", notepalaceIcon);
 
     this.settings = normalizeSettings(await this.loadData());
+    this.ankiInstance = new Anki(this.settings.ankiConnectUrl);
 
     this.addSettingTab(new SettingsTab(this.app, this));
     this.addRibbonIcon(notepalaceIcon, t("syncDialog.title"), () => {

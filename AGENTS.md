@@ -189,6 +189,9 @@ unless it is a strictly technical question
   is updated and the next review is requested. When it comes back, every new
   finding is judged on its merit before anything is touched, the user picks
   again, and the loop repeats. A round the reviewer cannot see did not happen.
+- After every `/review` request, poll the merge request for the reviewer's
+  comments until the round's findings land; do not wait for the user to ask
+  what came back.
 
 
 ## Practice over invention

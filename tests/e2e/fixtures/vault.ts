@@ -100,7 +100,10 @@ export interface E2eVault {
   readonly userData: string;
 }
 
-export async function prepareVault(repoRoot: string): Promise<E2eVault> {
+export async function prepareVault(
+  repoRoot: string,
+  ankiConnectUrl: string,
+): Promise<E2eVault> {
   const missing = await firstMissingPluginFile(repoRoot);
   if (missing !== null) {
     throw new Error(`${missing} is missing; run pnpm run build first`);
@@ -122,6 +125,7 @@ export async function prepareVault(repoRoot: string): Promise<E2eVault> {
     ]);
     await writeJson(path.join(settingsPath, "appearance.json"), appearance);
     await writeJson(path.join(settingsPath, "workspace.json"), workspace);
+    await writeJson(path.join(pluginPath, "data.json"), { ankiConnectUrl });
     await writeFile(path.join(vaultPath, startNoteName), "");
     await writeFile(path.join(vaultPath, formNoteName), formNote);
     for (const file of pluginFiles) {

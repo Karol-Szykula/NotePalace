@@ -1,3 +1,4 @@
+import { defaultAnkiConnectUrl } from "src/conf/constants";
 import type { ISettings } from "src/conf/settings";
 import { defaultSettings } from "src/conf/defaults";
 import { isRecord } from "src/conf/guards";
@@ -8,6 +9,23 @@ import {
 
 function normalizedRecord<T>(value: unknown): Record<string, T> {
   return isRecord(value) ? (value as Record<string, T>) : {};
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function storedAnkiConnectUrl(stored: unknown): string {
+  if (typeof stored !== "string") {
+    return defaultAnkiConnectUrl;
+  }
+  const trimmed = stored.trim();
+  return isHttpUrl(trimmed) ? trimmed : defaultAnkiConnectUrl;
 }
 
 function isCurrentRecord(record: unknown): record is NoteLifecycleRecord {
@@ -42,6 +60,7 @@ export function normalizeSettings(stored: unknown): ISettings {
       typeof stored["ankiConnectPermission"] === "boolean"
         ? stored["ankiConnectPermission"]
         : defaultSettings().ankiConnectPermission,
+    ankiConnectUrl: storedAnkiConnectUrl(stored["ankiConnectUrl"]),
     fieldMappings: normalizedRecord<Record<string, string>>(
       stored["fieldMappings"],
     ),

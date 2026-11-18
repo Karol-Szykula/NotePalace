@@ -47,6 +47,7 @@ export function unwrapMultiResult(result: unknown, index: number): unknown {
 }
 
 export function invokeAnkiAction<T>(
+  url: string,
   action: string,
   version: number,
   params: Record<string, unknown>,
@@ -80,12 +81,13 @@ export function invokeAnkiAction<T>(
       }
     });
 
-    xhr.open("POST", "http://127.0.0.1:8765");
+    xhr.open("POST", url);
     xhr.send(JSON.stringify({ action, version, params }));
   });
 }
 
 export function invokeAnkiActionAllowPartial(
+  url: string,
   action: string,
   version: number,
   params: Record<string, unknown>,
@@ -102,7 +104,7 @@ export function invokeAnkiActionAllowPartial(
         reject(toError(error));
       }
     });
-    xhr.open("POST", "http://127.0.0.1:8765");
+    xhr.open("POST", url);
     xhr.send(JSON.stringify({ action, version, params }));
   });
 }

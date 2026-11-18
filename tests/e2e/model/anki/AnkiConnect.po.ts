@@ -7,7 +7,7 @@ interface RpcResponse<T> {
 }
 
 export class AnkiConnect {
-  private readonly url: string;
+  readonly url: string;
 
   constructor(url: string) {
     this.url = url;

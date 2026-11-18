@@ -1,4 +1,5 @@
 export const noticeTimeout = 15 * 1000;
+export const defaultAnkiConnectUrl = "http://127.0.0.1:8765";
 export const ankiFieldNames = {
   front: "Front",
   back: "Back",

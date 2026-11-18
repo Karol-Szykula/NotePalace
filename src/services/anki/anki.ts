@@ -3,6 +3,7 @@ import type {
   AnkiNoteInfo,
   AnkiNotePayload,
 } from "src/entities/anki-note";
+import { defaultAnkiConnectUrl } from "src/conf/constants";
 import { logger } from "src/services/logger";
 import {
   invokeAnkiAction,
@@ -31,6 +32,12 @@ export interface ModelSnapshot {
 }
 
 export class Anki {
+  readonly url: string;
+
+  constructor(url: string = defaultAnkiConnectUrl) {
+    this.url = url;
+  }
+
   public async createDeck(deckName: string): Promise<number> {
     return this.invoke<number>("createDeck", 6, { deck: deckName });
   }
@@ -100,7 +107,7 @@ export class Anki {
     version = 6,
     params: Record<string, unknown> = {},
   ): Promise<number[]> {
-    return invokeAnkiActionAllowPartial(action, version, params);
+    return invokeAnkiActionAllowPartial(this.url, action, version, params);
   }
 
   /**
@@ -269,7 +276,7 @@ export class Anki {
     version = 6,
     params: Record<string, unknown> = {},
   ): Promise<T> {
-    return invokeAnkiAction<T>(action, version, params);
+    return invokeAnkiAction<T>(this.url, action, version, params);
   }
 
   public async requestPermission() {
