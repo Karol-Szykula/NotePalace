@@ -7,7 +7,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { screenshotSession, screenshotClip } from "./obsidian";
-import { findPageWith, syncDialogSelector } from "./windows";
+import { cachedPageWith, syncDialogSelector } from "./windows";
 
 interface StepInput<T> {
   readonly index: number;
@@ -42,10 +42,8 @@ export function createStepRecorder(input: StepRecorderInput) {
     return created;
   };
 
-  const capturePage = async (): Promise<Page> => {
-    const dialog = await findPageWith(input.mainPage, syncDialogSelector);
-    return dialog ?? input.mainPage;
-  };
+  const capturePage = async (): Promise<Page> =>
+    cachedPageWith(input.mainPage, syncDialogSelector) ?? input.mainPage;
 
   return async function step<T>(
     name: string,
