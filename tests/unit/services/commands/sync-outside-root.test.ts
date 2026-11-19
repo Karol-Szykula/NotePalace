@@ -57,12 +57,12 @@ describe("planSync outside the root", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.decks[0]?.report).toMatchObject({
+    expect(plan.report.decks[0]).toMatchObject({
       awaitingImport: 0,
       upToDate: 1,
       pushed: 0,
     });
-    expect(plan.decks[0]?.pushes).toEqual([]);
+    expect(plan.pushes).toEqual([]);
   });
 
   test("given a record whose only file is outside the root when the note still exists then it is left alone", async () => {
@@ -81,7 +81,7 @@ describe("planSync outside the root", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.decks).toEqual([]);
+    expect(plan.pushes).toEqual([]);
     expect(plan.deletions).toEqual([]);
     expect(plan.forgets).toEqual([]);
     expect(Object.keys(settings.noteLifecycle)).toEqual(["101"]);

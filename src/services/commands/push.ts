@@ -256,11 +256,11 @@ export async function pushNotesToAnki(
   if (pushed.length === 0) {
     return;
   }
-  await uploadNoteMedia(
-    anki,
-    pushed.map((item) => item.note),
-  );
   for (const group of notesByDeck(pushed).values()) {
+    await uploadNoteMedia(
+      anki,
+      group.map((item) => item.note),
+    );
     await anki.updateNotes(group.map((item) => item.note));
   }
 }

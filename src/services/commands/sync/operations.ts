@@ -1,4 +1,5 @@
-import type { DeckPlan, PlannedDeck } from "src/services/commands/sync/decks";
+import type { DeckPlan } from "src/services/commands/sync/decks";
+import type { PushedNote } from "src/services/commands/push";
 import type { PlannedImport } from "src/services/commands/sync/import";
 import {
   emptyDeckReport,
@@ -12,22 +13,24 @@ import {
 
 export interface PlannedOperations {
   blocked: Map<string, PlannedBlockedNote[]>;
-  decks: PlannedDeck[];
+  deckReports: SyncDeckReport[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
   imports: PlannedImport[];
   purgedFromMissing: number;
+  pushes: PushedNote[];
   untrackedMedia: number[];
 }
 
 export function emptyOperations(): PlannedOperations {
   return {
     blocked: new Map(),
-    decks: [],
+    deckReports: [],
     enrollments: [],
     forgets: [],
     imports: [],
     purgedFromMissing: 0,
+    pushes: [],
     untrackedMedia: [],
   };
 }
@@ -37,7 +40,8 @@ export function addDeckPlan(
   plan: DeckPlan,
 ): void {
   mergeBlockedModels(operations.blocked, plan.blockedModels);
-  operations.decks.push(plan.planned);
+  operations.deckReports.push(plan.planned.report);
+  operations.pushes.push(...plan.planned.pushes);
   operations.enrollments.push(...plan.enrollments);
   operations.forgets.push(...plan.forgets);
   operations.purgedFromMissing += plan.purged;
@@ -48,11 +52,13 @@ export function importReportFor(
   operations: PlannedOperations,
   deckName: string,
 ): SyncDeckReport {
-  const existing = operations.decks.find((deck) => deck.deckName === deckName);
+  const existing = operations.deckReports.find(
+    (deck) => deck.deckName === deckName,
+  );
   if (existing !== undefined) {
-    return existing.report;
+    return existing;
   }
   const report = emptyDeckReport(deckName);
-  operations.decks.push({ deckName, pushes: [], report });
+  operations.deckReports.push(report);
   return report;
 }

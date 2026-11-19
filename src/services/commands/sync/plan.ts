@@ -203,7 +203,7 @@ function reportFor(inputs: SyncReportInputs): SyncReport {
   const { deletions, duplicates, invalidFiles, operations, outsideRoot } =
     inputs;
   return {
-    decks: operations.decks.map((deck) => deck.report),
+    decks: operations.deckReports,
     deleted: deletions.deletions.filter((item) => item.path !== null).length,
     duplicated: duplicates.length,
     duplicates,
@@ -253,11 +253,11 @@ export async function planSync(
   return {
     blockIdFills,
     blockedModels: blockedModelsFor(operations.blocked),
-    decks: operations.decks,
     deletions: deletions.deletions,
     enrollments: operations.enrollments,
     forgets: operations.forgets,
     imports: operations.imports,
+    pushes: operations.pushes,
     report: reportFor({
       deletions,
       duplicates: duplicateNoteIds(scope.scan.tracked),

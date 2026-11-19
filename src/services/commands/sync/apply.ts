@@ -2,7 +2,7 @@ import type { ISettings } from "src/conf/settings";
 import { applyAnkiDeletions } from "src/services/commands/sync/deletions";
 import { applyImports } from "src/services/commands/sync/import";
 import { applyBlockIdFills } from "src/services/commands/sync/fill";
-import { applyDeck } from "src/services/commands/sync/decks";
+import { applyPushes } from "src/services/commands/sync/decks";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { PlannedEnrollment } from "src/services/commands/sync/scan";
 import type { SyncApplyScope } from "src/services/commands/sync/scope";
@@ -29,15 +29,6 @@ function applyEnrollments(
   }
 }
 
-async function applyDecks(
-  scope: SyncApplyScope,
-  decks: SyncPlan["decks"],
-): Promise<void> {
-  for (const deck of decks) {
-    await applyDeck(scope, deck);
-  }
-}
-
 export async function applySync(
   scope: SyncApplyScope,
   plan: SyncPlan,
@@ -46,7 +37,7 @@ export async function applySync(
   await applyImports(scope, plan.imports);
   applyEnrollments(scope.settings, plan.enrollments);
   applyUntrackedMedia(scope.settings, plan.untrackedMedia);
-  await applyDecks(scope, plan.decks);
+  await applyPushes(scope, plan.pushes);
   const deleted = await applyAnkiDeletions(scope, plan.deletions, plan.forgets);
   return { ...plan.report, deleted };
 }

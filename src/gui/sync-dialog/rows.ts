@@ -29,15 +29,13 @@ function noteRow(
   } as const;
 }
 
-function pushedRows(decks: SyncPlan["decks"]) {
-  return decks.flatMap((deck) =>
-    deck.pushes.map((pushed: PushedNote) =>
-      noteRow(
-        pushed.source.noteId,
-        pushed.note.fields[ankiFieldNames.front] ?? pushed.file,
-        "overwrite",
-        "push",
-      ),
+function pushedRows(pushes: SyncPlan["pushes"]) {
+  return pushes.map((pushed: PushedNote) =>
+    noteRow(
+      pushed.source.noteId,
+      pushed.note.fields[ankiFieldNames.front] ?? pushed.file,
+      "overwrite",
+      "push",
     ),
   );
 }
@@ -55,7 +53,7 @@ export function rowsForPlan(plan: SyncPlan): SyncRows {
   const imports = plan.imports.map((planned) =>
     noteRow(planned.noteId, planned.fields.front, "create", "import"),
   );
-  const pushes = pushedRows(plan.decks);
+  const pushes = pushedRows(plan.pushes);
   const enrollments = plan.enrollments.map((enrollment) =>
     noteRow(enrollment.noteId, enrollment.front, "quiet", "enrollment"),
   );

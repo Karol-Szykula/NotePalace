@@ -1,4 +1,68 @@
+import { CustomMappedNote } from "src/entities/custom-mapped-note";
+import { Anki } from "src/services/anki/anki";
+import { pushNotesToAnki, type PushedNote } from "src/services/commands/push";
 import { mediaNameAllocator } from "src/services/vault/media";
+import { AnkiConnectMock } from "../../../mocks/anki-connect";
+
+AnkiConnectMock.install();
+
+function pushedNote(deckName: string, noteId: number): PushedNote {
+  const note = new CustomMappedNote({
+    deckName,
+    fields: { Front: "Q", Back: "A" },
+    modelName: "Basic",
+    noteId,
+    reversed: false,
+  });
+  note.mediaNames = ["image.png"];
+  note.mediaBase64Encoded = ["ZGF0YQ=="];
+  return {
+    file: `${deckName}/Q-${String(noteId)}.md`,
+    hash: "hash",
+    mediaHash: "media",
+    note,
+    source: { fields: {}, noteId, tags: [] },
+  };
+}
+
+describe("pushNotesToAnki", () => {
+  beforeEach(() => {
+    AnkiConnectMock.reset();
+    AnkiConnectMock.setResponder((request) => {
+      const actions = (request.params["actions"] ?? []) as Array<{
+        action: string;
+      }>;
+      return {
+        error: null,
+        result: actions.map(() => null),
+      };
+    });
+  });
+
+  test("given pushes in two decks with media when pushed then each deck keeps its own media request", async () => {
+    // given
+    const pushes = [pushedNote("Languages", 101), pushedNote("Medicine", 202)];
+
+    // when
+    await pushNotesToAnki(new Anki(), pushes);
+
+    // then
+    const mediaRequests = AnkiConnectMock.requests.filter((request) => {
+      if (request.action !== "multi") {
+        return false;
+      }
+      const actions = request.params["actions"] as Array<{ action: string }>;
+      return actions.some((action) => action.action === "storeMediaFile");
+    });
+    expect(mediaRequests).toHaveLength(2);
+    expect(
+      mediaRequests.map((request) => {
+        const actions = request.params["actions"] as Array<{ action: string }>;
+        return actions.length;
+      }),
+    ).toEqual([1, 1]);
+  });
+});
 
 describe("mediaNameAllocator", () => {
   test("given one source when allocated twice then it keeps a single name", () => {

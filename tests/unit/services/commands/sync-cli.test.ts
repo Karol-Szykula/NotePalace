@@ -183,7 +183,7 @@ describe("createSyncCliHandler", () => {
     expect(plan.deletions).toEqual([
       { noteId: 104, path: "Languages/Q-104.md" },
     ]);
-    expect(plan.decks[0]?.report.awaitingImport).toBe(1);
+    expect(plan.report.decks[0]?.awaitingImport).toBe(1);
     expect(plan.report).toMatchObject({ deleted: 1, purgedRecords: 1 });
     expect(modify).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();

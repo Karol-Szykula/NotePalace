@@ -33,11 +33,11 @@ const emptyReport: SyncReport = {
 const emptyPlan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
-  decks: [],
   deletions: [],
   enrollments: [],
   forgets: [],
   imports: [],
+  pushes: [],
   report: emptyReport,
   untrackedMedia: [],
 };
@@ -91,14 +91,6 @@ function pushedNoteWith(front: string, noteId: number): PushedNote {
   };
 }
 
-function deckWith(pushed: PushedNote): SyncPlan["decks"][number] {
-  return {
-    deckName: "Languages",
-    pushes: [pushed],
-    report: emptyDeckReport("Languages"),
-  };
-}
-
 test("given an import when the rows are built then the note lists under new in vault with a create chip", () => {
   // given
   const plan: SyncPlan = { ...emptyPlan, imports: [plannedImport] };
@@ -124,7 +116,7 @@ test("given an import when the rows are built then the note lists under new in v
 test("given a push when the rows are built then the note lists under updates pushed with an overwrite chip", () => {
   // given
   const pushed = pushedNoteWith("What is 2 + 2?", 101);
-  const plan: SyncPlan = { ...emptyPlan, decks: [deckWith(pushed)] };
+  const plan: SyncPlan = { ...emptyPlan, pushes: [pushed] };
 
   // when
   const rows = rowsForPlan(plan);
@@ -207,8 +199,8 @@ test("given a note that enrolls and pushes when the rows are built then it lists
   const pushed = pushedNoteWith("Osmosis", 303);
   const plan: SyncPlan = {
     ...emptyPlan,
-    decks: [deckWith(pushed)],
     enrollments: [enrollment],
+    pushes: [pushed],
   };
 
   // when
@@ -237,7 +229,7 @@ test("given a push without the front field when the rows are built then the titl
     note,
     source: { fields: {}, noteId, tags: [] },
   };
-  const plan: SyncPlan = { ...emptyPlan, decks: [deckWith(pushed)] };
+  const plan: SyncPlan = { ...emptyPlan, pushes: [pushed] };
 
   // when
   const rows = rowsForPlan(plan);
@@ -249,12 +241,15 @@ test("given a push without the front field when the rows are built then the titl
 
 test("given a plan that only counts when the rows are built then no rows are returned", () => {
   // given
-  const deck = {
-    deckName: "Languages",
-    pushes: [],
-    report: { ...emptyDeckReport("Languages"), awaitingImport: 1, upToDate: 2 },
+  const deckReport = {
+    ...emptyDeckReport("Languages"),
+    awaitingImport: 1,
+    upToDate: 2,
   };
-  const plan: SyncPlan = { ...emptyPlan, decks: [deck] };
+  const plan: SyncPlan = {
+    ...emptyPlan,
+    report: { ...emptyReport, decks: [deckReport] },
+  };
 
   // when
   const rows = rowsForPlan(plan);

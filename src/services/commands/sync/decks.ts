@@ -34,7 +34,7 @@ import {
   type VaultNoteIndex,
 } from "src/services/vault/vault";
 
-export interface PlannedDeck {
+interface PlannedDeck {
   deckName: string;
   pushes: PushedNote[];
   report: SyncDeckReport;
@@ -235,21 +235,10 @@ function baselinesFor(pushes: readonly PushedNote[]): PushedBaseline[] {
   }));
 }
 
-async function applyPushes(
+export async function applyPushes(
   scope: SyncApplyScope,
-  planned: PlannedDeck,
+  pushes: PushedNote[],
 ): Promise<void> {
-  await pushNotesToAnki(scope.anki, planned.pushes);
-  await recordSyncedBaselines(
-    scope.anki,
-    scope.settings,
-    baselinesFor(planned.pushes),
-  );
-}
-
-export async function applyDeck(
-  scope: SyncApplyScope,
-  planned: PlannedDeck,
-): Promise<void> {
-  await applyPushes(scope, planned);
+  await pushNotesToAnki(scope.anki, pushes);
+  await recordSyncedBaselines(scope.anki, scope.settings, baselinesFor(pushes));
 }

@@ -79,8 +79,8 @@ describe("planSync", () => {
     expect(JSON.parse(JSON.stringify(settings))).toEqual(settingsBefore);
     expect(mutatingRequests()).toEqual([]);
     expect(plan.enrollments).toHaveLength(1);
-    expect(plan.decks[0]?.pushes).toHaveLength(1);
-    expect(plan.decks[0]?.report).toMatchObject({
+    expect(plan.pushes).toHaveLength(1);
+    expect(plan.report.decks[0]).toMatchObject({
       awaitingImport: 1,
       pushed: 1,
     });
@@ -284,7 +284,7 @@ describe("planSync", () => {
       { noteId: 104, path: "Languages/Q-104.md" },
     ]);
     expect(plan.report).toMatchObject({ deleted: 1, purgedRecords: 1 });
-    expect(plan.decks[0]?.report).toMatchObject({ upToDate: 1 });
+    expect(plan.report.decks[0]).toMatchObject({ upToDate: 1 });
   });
 });
 

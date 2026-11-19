@@ -162,7 +162,7 @@ test("given a note whose media name has no file in the vault when planned twice 
   );
 
   // then
-  expect(second.decks[0]?.pushes).toHaveLength(0);
+  expect(second.pushes).toHaveLength(0);
 });
 
 test("given an enrolled note whose image was replaced when planned again then it is pushed", async () => {
@@ -191,6 +191,6 @@ test("given an enrolled note whose image was replaced when planned again then it
   );
 
   // then
-  expect(first.decks[0]?.pushes).toHaveLength(0);
-  expect(second.decks[0]?.pushes).toHaveLength(1);
+  expect(first.pushes).toHaveLength(0);
+  expect(second.pushes).toHaveLength(1);
 });

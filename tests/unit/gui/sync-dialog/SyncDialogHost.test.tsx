@@ -31,11 +31,11 @@ const emptyReport: SyncReport = {
 const emptyPlan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
-  decks: [],
   deletions: [],
   enrollments: [],
   forgets: [],
   imports: [],
+  pushes: [],
   report: emptyReport,
   untrackedMedia: [],
 };
@@ -272,8 +272,8 @@ describe("SyncDialogHost", () => {
       reversed: false,
     });
     const deckReport = { ...emptyDeckReport("Languages"), pushed: 1 };
-    const deck = {
-      deckName: "Languages",
+    const pushedPlan: SyncPlan = {
+      ...emptyPlan,
       pushes: [
         {
           file: "Languages/Q-101.md",
@@ -283,11 +283,6 @@ describe("SyncDialogHost", () => {
           source: { fields: {}, noteId, tags: [] },
         },
       ],
-      report: deckReport,
-    };
-    const pushedPlan: SyncPlan = {
-      ...emptyPlan,
-      decks: [deck],
       report: { ...emptyReport, decks: [deckReport] },
     };
     const pending = deferred<SyncPlan>();
