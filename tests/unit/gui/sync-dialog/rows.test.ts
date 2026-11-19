@@ -4,7 +4,7 @@
  * categories stay absent.
  */
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import { BasicNote } from "src/entities/basic-note";
+import { CustomMappedNote } from "src/entities/custom-mapped-note";
 import { ankiFieldNames } from "src/conf/constants";
 import { rowsForPlan } from "src/gui/sync-dialog/rows";
 import type { PushedNote } from "src/services/commands/push";
@@ -74,7 +74,8 @@ const pathlessDeletion: PlannedDeletion = {
 };
 
 function pushedNoteWith(front: string, noteId: number): PushedNote {
-  const note = new BasicNote({
+  const note = new CustomMappedNote({
+    modelName: "Basic",
     deckName: "Languages",
     fields: { [ankiFieldNames.front]: front },
     noteId,
@@ -222,7 +223,8 @@ test("given a push without the front field when the rows are built then the titl
   // given
   const noteId = 606;
   const file = "Languages/Q-606.md";
-  const note = new BasicNote({
+  const note = new CustomMappedNote({
+    modelName: "Basic",
     deckName: "Languages",
     fields: {},
     noteId,

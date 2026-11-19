@@ -7,7 +7,7 @@
 import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { BasicNote } from "src/entities/basic-note";
+import { CustomMappedNote } from "src/entities/custom-mapped-note";
 import { ankiFieldNames } from "src/conf/constants";
 import { SyncDialogHost } from "src/gui/sync-dialog/SyncDialogHost";
 import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappingList";
@@ -264,7 +264,8 @@ describe("SyncDialogHost", () => {
     const user = userEvent.setup();
     const title = "What is 2 + 2?";
     const noteId = 101;
-    const note = new BasicNote({
+    const note = new CustomMappedNote({
+      modelName: "Basic",
       deckName: "Languages",
       fields: { [ankiFieldNames.front]: title },
       noteId,

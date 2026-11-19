@@ -1,6 +1,6 @@
 import { Anki } from "src/services/anki/anki";
 import type { AnkiModelDefinition } from "src/services/anki/anki";
-import { BasicNote } from "src/entities/basic-note";
+import { CustomMappedNote } from "src/entities/custom-mapped-note";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import type { AnkiConnectRequest } from "../../../mocks/anki-connect";
 import { required } from "../../../helpers/required";
@@ -34,8 +34,9 @@ function multiSubActions(): SubAction[] {
   return subActionsOf(required(found[0], "request"));
 }
 
-function createNote(): BasicNote {
-  return new BasicNote({
+function createNote(): CustomMappedNote {
+  return new CustomMappedNote({
+    modelName: "Basic",
     cards: [50, 51],
     deckName: "Test deck",
     fields: { Front: "Question", Back: "Answer" },

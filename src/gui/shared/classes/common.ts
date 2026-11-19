@@ -1,10 +1,3 @@
-export const footerClasses = {
-  footer: "notepalace-shared__footer",
-  footerRight: "notepalace-shared__footer-right",
-  footerCenter: "notepalace-shared__footer-center",
-  pageIndicator: "notepalace-shared__footer-page-indicator",
-} as const;
-
 export const listClasses = {
   list: "notepalace-shared__list",
   listHeader: "notepalace-shared__list-header",
@@ -25,12 +18,6 @@ export const listClasses = {
   listToolbarBanner: "notepalace-shared__list-toolbar-banner",
   listToolbarSearch: "notepalace-shared__list-toolbar-search",
   listEmpty: "notepalace-shared__list-empty",
-} as const;
-
-export const searchBoxClasses = {
-  searchBox: "notepalace-shared__search",
-  searchInput: "notepalace-shared__search-input",
-  searchClear: "notepalace-shared__search-clear",
 } as const;
 
 export const chipClasses = {

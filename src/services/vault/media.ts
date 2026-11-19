@@ -18,19 +18,6 @@ export function deckAttachmentsFolder(deckName: string): string {
   return `${deckSegments(deckName).join("/")}/attachments`;
 }
 
-export function resolveMediaPath(
-  deckName: string,
-  filename: string,
-  takenPaths: Set<string>,
-): Promise<string> {
-  return uniquePath(
-    deckAttachmentsFolder(deckName),
-    filename,
-    takenPaths,
-    () => false,
-  );
-}
-
 async function matchesExisting(
   vault: Vault,
   path: string,

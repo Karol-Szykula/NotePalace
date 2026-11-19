@@ -9,12 +9,9 @@ import type { Vault as ObsidianVault } from "obsidian";
 import { t } from "src/i18n";
 import { Anki } from "src/services/anki/anki";
 import { computeContentHash } from "src/services/notes/content-hash";
-import {
-  executeSync,
-  fillMissingBlockIds,
-  formatSyncReport,
-  type SyncReport,
-} from "src/services/commands/sync";
+import { executeSync, type SyncReport } from "src/services/commands/sync";
+import { fillMissingBlockIds } from "src/services/commands/sync/fill";
+import { formatSyncReport } from "src/services/commands/sync/report";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import { collectStep, type PresentStep } from "src/services/commands/sync/scan";
 import {

@@ -9,7 +9,8 @@ import "obsidian-test-mocks/jest-setup";
 import type { CliData } from "obsidian";
 import { t, plural } from "src/i18n";
 import { Anki } from "src/services/anki/anki";
-import { formatSyncReport, type SyncReport } from "src/services/commands/sync";
+import type { SyncReport } from "src/services/commands/sync";
+import { formatSyncReport } from "src/services/commands/sync/report";
 import {
   createSyncCliHandler,
   syncCliFlags,

@@ -5,7 +5,7 @@
  * the notes that belong to it.
  */
 import "obsidian-test-mocks/jest-setup";
-import { BasicNote } from "src/entities/basic-note";
+import { CustomMappedNote } from "src/entities/custom-mapped-note";
 import { Anki } from "src/services/anki/anki";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 
@@ -20,8 +20,13 @@ interface SubAction {
   params: Record<string, unknown>;
 }
 
-function note(deckName: string, noteId: number, cards: number[]): BasicNote {
-  return new BasicNote({
+function note(
+  deckName: string,
+  noteId: number,
+  cards: number[],
+): CustomMappedNote {
+  return new CustomMappedNote({
+    modelName: "Basic",
     cards,
     deckName,
     fields: { Back: "A", Front: "Q" },

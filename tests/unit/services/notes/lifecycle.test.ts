@@ -5,16 +5,17 @@ import {
   NOTE_LIFECYCLE_EVENTS,
   NOTE_LIFECYCLE_STATUSES,
   classifyNoteLifecycle,
-  noteLifecycleMachine,
   noteLifecycleMermaid,
-  notePreviewStatusFor,
   resolveDeletedFile,
-  snapshotForStatus,
-  statusOfSnapshot,
   transitionNoteLifecycle,
   type NoteLifecycleEvent,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
+import {
+  noteLifecycleMachine,
+  snapshotForStatus,
+  statusOfSnapshot,
+} from "src/services/notes/lifecycle-machine";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
 
@@ -412,27 +413,6 @@ describe("resolveDeletedFile", () => {
   test("given no recorded deletion when resolved then purges", () => {
     expect(resolveDeletedFile(999, undefined)).toBe("PURGE");
   });
-});
-
-describe("notePreviewStatusFor", () => {
-  test.each([
-    ["ankiOnly.neverImported", "new"],
-    ["ankiOnly.fileDeleted", "noFile"],
-    ["linked.unenrolled", "new"],
-    ["vaultOnly.unenrolled", "new"],
-    ["vaultOnly.unexported", "new"],
-    ["vaultOnly.ankiDeleted", "new"],
-    ["orphaned", "new"],
-    ["synced.clean", "upToDate"],
-    ["synced.ankiNewer", "newerInAnki"],
-    ["synced.vaultNewer", "newerInVault"],
-    ["synced.diverged", "diverged"],
-  ] as Array<[NoteLifecycleStatus, string]>)(
-    "given %p when viewed in the wizard then shows %p",
-    (status, expected) => {
-      expect(notePreviewStatusFor(status)).toBe(expected);
-    },
-  );
 });
 
 describe("noteLifecycleMachine", () => {

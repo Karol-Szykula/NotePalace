@@ -1,63 +1,22 @@
-import { AnkiNote, noteFieldsMatch } from "src/entities/anki-note";
-import { BasicNote } from "src/entities/basic-note";
-import { ClozeNote } from "src/entities/cloze-note";
+import { AnkiNote } from "src/entities/anki-note";
 import { CustomMappedNote } from "src/entities/custom-mapped-note";
-import type { AnkiNoteInfo } from "src/entities/anki-note";
 
 function basicFields(): Record<string, string> {
   return { Front: "Q", Back: "A" };
 }
 
-function basicNote(): BasicNote {
-  return new BasicNote({
+function basicNote(): CustomMappedNote {
+  return new CustomMappedNote({
     deckName: "Deck",
     fields: basicFields(),
+    modelName: "Basic",
     noteId: 5,
     reversed: false,
     tags: ["tag"],
   });
 }
 
-function ankiNoteInfo(overrides: Partial<AnkiNoteInfo> = {}): AnkiNoteInfo {
-  return {
-    cards: [7],
-    fields: { Back: { value: "A" }, Front: { value: "Q" } },
-    noteId: 5,
-    tags: ["tag"],
-    ...overrides,
-  };
-}
-
-describe("BasicNote", () => {
-  test("given a forward note when built then uses the basic model", () => {
-    // when
-    const payload = basicNote().toPayload(false);
-
-    // then
-    expect(payload).toEqual({
-      deckName: "Deck",
-      fields: basicFields(),
-      modelName: "Basic",
-      tags: ["tag"],
-    });
-  });
-
-  test("given a reversed note when built then uses the reversed model", () => {
-    // given
-    const note = new BasicNote({
-      deckName: "Deck",
-      fields: basicFields(),
-      noteId: 5,
-      reversed: true,
-    });
-
-    // when
-    const payload = note.toPayload(false);
-
-    // then
-    expect(payload.modelName).toBe("Basic (and reversed card)");
-  });
-
+describe("AnkiNote", () => {
   test("given an update when built then includes the note id", () => {
     // when
     const payload = basicNote().toPayload(true);
@@ -77,25 +36,6 @@ describe("BasicNote", () => {
 
     // then
     expect(medias).toEqual([{ data: "ZGF0YQ==", filename: "a.png" }]);
-  });
-});
-
-describe("ClozeNote", () => {
-  test("given a cloze note when built then uses the cloze model", () => {
-    // given
-    const note = new ClozeNote({
-      deckName: "Deck",
-      fields: { Text: "t", Extra: "e" },
-      noteId: 6,
-      reversed: false,
-    });
-
-    // when
-    const payload = note.toPayload(false);
-
-    // then
-    expect(payload.modelName).toBe("Cloze");
-    expect(payload.fields).toEqual({ Text: "t", Extra: "e" });
   });
 });
 
@@ -130,9 +70,10 @@ describe("getFormTemplate", () => {
 
   test("given a cloze note when resolved then returns the cloze shape", () => {
     // given
-    const note = new ClozeNote({
+    const note = new CustomMappedNote({
       deckName: "Deck",
       fields: { Text: "t" },
+      modelName: "Cloze",
       noteId: 6,
       reversed: false,
     });
@@ -161,58 +102,5 @@ describe("getFormTemplate", () => {
     // then
     expect(template.layout).toBe("basic");
     expect(template.model).toBe("My Model");
-  });
-});
-
-describe("noteFieldsMatch", () => {
-  test("given equal fields and tags when matched then returns true", () => {
-    // when
-    const matched = noteFieldsMatch(basicNote(), ankiNoteInfo());
-
-    // then
-    expect(matched).toBe(true);
-  });
-
-  test("given a changed field when matched then returns false", () => {
-    // when
-    const matched = noteFieldsMatch(
-      basicNote(),
-      ankiNoteInfo({ fields: { Back: { value: "B" }, Front: { value: "Q" } } }),
-    );
-
-    // then
-    expect(matched).toBe(false);
-  });
-
-  test("given changed tags when matched then returns false", () => {
-    // when
-    const matched = noteFieldsMatch(
-      basicNote(),
-      ankiNoteInfo({ tags: ["other"] }),
-    );
-
-    // then
-    expect(matched).toBe(false);
-  });
-
-  test("given a model switch when matched then returns true", () => {
-    // given
-    const note = basicNote();
-    note.fields = { Only: "x" };
-
-    // when
-    const matched = noteFieldsMatch(
-      note,
-      ankiNoteInfo({
-        fields: {
-          Front: { value: "Q" },
-          Back: { value: "A" },
-          Third: { value: "T" },
-        },
-      }),
-    );
-
-    // then
-    expect(matched).toBe(true);
   });
 });

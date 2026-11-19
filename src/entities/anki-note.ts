@@ -84,39 +84,3 @@ export abstract class AnkiNote {
     return medias;
   }
 }
-
-export function noteFieldsMatch(
-  local: AnkiNote,
-  remote: AnkiNoteInfo,
-): boolean {
-  const fields: Array<[string, { value: string }]> = Object.entries(
-    remote.fields,
-  );
-  // This is the case of a switch from a model to another one. It cannot be handeled
-  if (fields.length !== Object.entries(local.fields).length) {
-    return true;
-  }
-
-  for (const field of fields) {
-    const fieldName = field[0];
-    if (field[1].value !== local.fields[fieldName]) {
-      return false;
-    }
-  }
-
-  return arraysEqual(remote.tags, local.tags);
-}
-
-function arraysEqual(a: string[], b: string[]): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-
-  const sortedFirst = [...a].sort((first, second) =>
-    first.localeCompare(second),
-  );
-  const sortedSecond = [...b].sort((first, second) =>
-    first.localeCompare(second),
-  );
-
-  return sortedFirst.every((value, index) => value === sortedSecond[index]);
-}

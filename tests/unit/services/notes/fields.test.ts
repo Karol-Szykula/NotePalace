@@ -4,12 +4,7 @@
  * sample values, and the mapping a known model starts with.
  */
 import { Anki } from "src/services/anki/anki";
-import {
-  buildYamlNoteFields,
-  discoverDeckModels,
-  discoverModel,
-  initialFieldMappingsFor,
-} from "src/services/notes/fields";
+import { buildYamlNoteFields, discoverModel } from "src/services/notes/fields";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 
 const notes: AnkiNoteInfo[] = [
@@ -143,27 +138,6 @@ describe("buildYamlNoteFields", () => {
   });
 });
 
-describe("discoverDeckModels", () => {
-  test("given notes of two models when discovered then each model carries its fields and samples", async () => {
-    // given
-    const anki = new Anki();
-    jest.spyOn(anki, "findNotes").mockResolvedValue([1, 2, 3]);
-    jest.spyOn(anki, "getNotes").mockResolvedValue(notes);
-
-    // when
-    const models = await discoverDeckModels(anki, "Default");
-
-    // then
-    expect(models.map((model) => model.modelName).sort()).toEqual([
-      "Basic",
-      "Cloze",
-    ]);
-    const basic = models.find((model) => model.modelName === "Basic");
-    expect(basic?.fields.sort()).toEqual(["Back", "Front"]);
-    expect(basic?.sampleValues["Front"]).toBe("The capital of France");
-  });
-});
-
 describe("discoverModel", () => {
   test("given notes of one model when discovered then the fields come from Anki's model and the samples from the notes", async () => {
     // given
@@ -227,24 +201,5 @@ describe("discoverModel", () => {
 
     // then
     await expect(discovery).rejects.toThrow("Model was not found.");
-  });
-});
-
-describe("initialFieldMappingsFor", () => {
-  test("given a known model without a saved mapping then the built-in pack preselects its targets", () => {
-    // given
-    const models = [
-      {
-        fields: ["Front", "Back"],
-        modelName: "Basic",
-        sampleValues: {},
-      },
-    ];
-
-    // when
-    const mappings = initialFieldMappingsFor(models, {});
-
-    // then
-    expect(mappings["Basic"]).toEqual({ Back: "Back", Front: "Front" });
   });
 });

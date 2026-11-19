@@ -1,45 +1,11 @@
 const en = {
-  wizard: {
-    next: "Next \u2192",
-    export: "Export",
-    import: "Import",
-    cancel: "Cancel",
-    back: "\u2190 Back",
-    ok: "OK",
-    finish: "Finish",
-    prevPage: "\u2190 Prev",
-    nextPage: "Next \u2192",
-  },
   report: {
-    created: "Created: {count}",
-    updated: "updated: {count}",
-    skipped: "skipped: {count}",
-    mediaFiles: "media files: {count}",
-    skippedUnmapped: "skipped without pack: {count}",
-    changedSincePreview: "{count} changed since the preview",
-    leftToSync: "left to Sync: {count}",
-    skippedDeleted: "skipped as deleted: {count}",
-    forced: "forced: {count}",
-    overwritten: "overwritten: {count}",
-    unchanged: "unchanged: {count}",
-    mediaNotImported: "media not imported: {count}",
-    vanishedFromDeck: "{count} no longer in the deck",
-    folders: "folders: {count}",
-    skippedNewerInVault: "skipped (newer in Obsidian): {count}",
-    skippedLeftToSync: "left to Sync (no file): {count}",
     duplicated: "duplicated: {count} ({details})",
     duplicateDetail: "{id}: {paths}",
     invalidFiles: "files holding more than one note: {count} ({details})",
     invalidFileDetail: "{path} ({blocks} blocks)",
-    cancelled: " (cancelled)",
-    exporting: "Exporting\u2026",
-    exportingProgress: "Exporting\u2026 {processed}/{total}",
-    importing: "Importing\u2026",
-    importingProgress: "Importing\u2026 {processed}/{total}",
   },
   notice: {
-    ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
-    syncFailed: "Sync failed: {error}",
     singleNotePerFile:
       "This file already holds a note-form block. A file can hold only one note.",
     permissionGranted: "Anki Connect permission granted",
@@ -48,13 +14,6 @@ const en = {
     ankiNotConnectedShort: "Anki is not connected",
     ankiError: "Something went wrong, is Anki open?",
     resetFailed: "Reset failed: {error}",
-    exportFailed: "Export failed: {error}",
-    importFailed: "Import failed: {error}",
-  },
-  errors: {
-    ankiNotConnected: "Error: Anki must be open with AnkiConnect installed.",
-    couldNotReadVault: "Error: could not read vault notes.",
-    couldNotLoadNotes: "Error: could not load notes.",
   },
   settings: {
     givePermission: "Give Permission",
@@ -71,112 +30,13 @@ const en = {
     rootFolderPlaceholder: "Notes",
   },
   preview: {
-    noteCount: {
-      one: "1 note",
-      other: "{count} notes",
-    },
-    recreatedWarning: {
-      one: "This re-creates 1 note you deleted in {location}.",
-      other: "This re-creates {count} notes you deleted in {location}.",
-    },
-    duplicateWarning: {
-      one: "Duplicated note id: {ids}. It is skipped until one copy is removed.",
-      other:
-        "Duplicated note ids: {ids}. They are skipped until one copy is removed.",
-    },
-    duplicatedRow: "duplicated note id: fix the vault copy first.",
-    invalidFilesWarning: {
-      one: "1 file holds more than one note and is skipped: {files}.",
-      other: "{count} files hold more than one note and are skipped: {files}.",
-    },
-    invalidFileDetail: "{path} ({blocks} blocks)",
-    invalidRow:
-      "this file holds more than one note-form block: remove the extra blocks.",
-    notesToImport: "Notes to import: {selected}/{total}.",
-    notesToExport: "Notes to export: {selected}/{total}.",
-    selectionNotice: "Nothing is selected yet: {reasons}. {action}",
-    actionAll:
-      "The force-all switch below takes Obsidian's version of every remaining note.",
-    actionAllAnki:
-      "The force-all switch below takes Anki's version of every remaining note.",
-    noNotes: "No notes to display.",
-    noDecks: "No decks found.",
-    loading: "Loading notes\u2026",
-    loadingProgress: "Loading notes\u2026 {current}/{total}",
-    error: "Error: could not load notes.",
-    alreadyUpToDate: "Both sides match: nothing to write.",
-    newerInAnki: "Newer in Anki: skipped, use Sync.",
-    newerInVault: "Newer in Obsidian: skipped, use Sync.",
-    editedInBoth: "edited in both places",
-    notExportedYet: "not exported yet",
-    alreadyUpToDateShort: "already up to date",
-    newerInAnkiShort: "with a newer version in Anki",
-    newerInVaultShort: "with newer Obsidian edits",
-    noFileShort: "with no file in Obsidian",
-    noReadableBlock:
-      "No file: no readable note-form block for this id, Sync decides.",
-    idNowhereInVault: "No file: this id is nowhere in the vault, Sync decides.",
-    notImportedYet: "not imported yet",
-    selectColumn: "Select",
-    forceColumn: "Force",
-    selectAllOnPage: "Select all notes on this page",
-    forceAllOnPage: "Force all notes on this page",
-    selectRow: "Select {summary}",
-    noteColumn: "Note",
-    expandRow: "Expand {summary}",
-    collapseRow: "Collapse {summary}",
-    expandAll: "Expand all",
-    collapseAll: "Collapse all",
-    searchLabel: "Search notes",
-    searchPlaceholder: "Search notes\u2026",
-    clearSearch: "Clear search",
-    noSearchMatches: "No notes match \u201c{query}\u201d.",
-    scopedNoMatch:
-      "This note isn\u2019t in \u201c{deck}\u201d. Clear the search to see all notes.",
-    scopeUnavailable:
-      "Opened without a note: the active note has no note-form block, or its deck could not be found.",
     detailsBack: "Back",
     detailsTags: "Tags",
     detailsModel: "Model",
     detailsPath: "File",
     detailsRationale: "Rationale",
-    outcome: {
-      create: "Create",
-      overwrite: "Overwrite",
-      skip: "Skip",
-      conflict: "Conflict",
-      quiet: "Up to date",
-      missing: "Missing",
-    },
-  },
-  deck: {
-    title: "Deck",
-    notesTitle: "Notes",
-    saveTitle: "Save",
-    fieldsTitle: "Fields",
-    selectPrompt: "Select a deck:",
-    connecting: "Connecting to Anki\u2026",
-    readingVault: "Reading vault\u2026",
-    noDecks: "No decks found.",
-    noDecksInAnki: "No decks found in Anki.",
-    noExportableNotes: "No exportable notes found in the vault.",
-    alreadyInObsidian: "Already in Obsidian",
-    alreadyInAnki: "Already in Anki",
-    selectImportPrompt: "Select a deck to import:",
-    selectExportPrompt: "Select a folder to export:",
-    alreadyInTarget: "Already in target",
-    emptyDeck: "Empty deck",
-    columns: {
-      deck: "Deck",
-      imported: "Imported",
-    },
   },
   fieldMapping: {
-    title: 'Map fields for deck "{deckName}":',
-    loading: "Loading note types\u2026",
-    noNotes: "No notes found in this deck.",
-    error: "Error: Anki must be open with AnkiConnect installed.",
-    recognized: "Recognized",
     columns: {
       field: "Field",
       sample: "Sample",
@@ -192,14 +52,15 @@ const en = {
   },
   banners: {
     diverged:
-      "Edited in both Anki and Obsidian \u2014 the next sync will ask which side wins.",
-    ankiDeleted:
-      "Deleted in Anki \u2014 sync will remove this note from the vault.",
+      "Edited in both Anki and Obsidian — the next sync will ask which side wins.",
+    ankiDeleted: "Deleted in Anki — sync will remove this note from the vault.",
   },
   decision: {
     ankiOnly: {
       neverImported: {
-        sync: { rationale: "Untracked Anki note: counted as needing import." },
+        sync: {
+          rationale: "Untracked Anki note: counted as needing import.",
+        },
       },
       fileDeleted: {
         sync: {
@@ -217,21 +78,31 @@ const en = {
     },
     synced: {
       clean: {
-        sync: { rationale: "Both sides match: nothing to do." },
+        sync: {
+          rationale: "Both sides match: nothing to do.",
+        },
       },
       ankiNewer: {
-        sync: { rationale: "Newer in Anki: refreshes the vault file." },
+        sync: {
+          rationale: "Newer in Anki: refreshes the vault file.",
+        },
       },
       vaultNewer: {
-        sync: { rationale: "Newer in Obsidian: pushes to Anki." },
+        sync: {
+          rationale: "Newer in Obsidian: pushes to Anki.",
+        },
       },
       diverged: {
-        sync: { rationale: "Edited in both: a sync asks which side wins." },
+        sync: {
+          rationale: "Edited in both: a sync asks which side wins.",
+        },
       },
     },
     vaultOnly: {
       unexported: {
-        sync: { rationale: "Vault only: a sync creates the Anki note." },
+        sync: {
+          rationale: "Vault only: a sync creates the Anki note.",
+        },
       },
       unenrolled: {
         sync: {
@@ -249,11 +120,6 @@ const en = {
         rationale: "Only a stale record left: the sync leaves it untouched.",
       },
     },
-  },
-  force: {
-    label: "Forced",
-    none: "no force",
-    outcome: "{force}: {outcome}",
   },
   noteForm: {
     back: "Back",
@@ -387,43 +253,6 @@ const en = {
       format: "Output format: text (default) or json",
       invalidFormat: "Unknown format: {format}. Use text or json.",
     },
-    export: {
-      deck: "Vault deck name",
-      description: "Export a vault folder or deck to Anki",
-      dryRun: "Preview the export plan without writing to Anki or the vault",
-      force: "Force Obsidian's version over notes skipped as out of scope",
-      format: "Output format: text (default) or json",
-      invalidFormat: "Unknown format: {format}. Use text or json.",
-      noBlocks: "No note-form blocks found for {scope}.",
-      path: "Vault folder path",
-      pathInvalid: "Path must name a vault folder: {path}.",
-      planScope: "Scope: {scope}",
-      planTitle: "Export plan (dry run)",
-      scopeConflict: "Pass either deck=<name> or path=<folder>, not both.",
-      scopeDeck: "deck={deck}",
-      scopeMissing: "Missing scope: pass deck=<name> or path=<folder>.",
-      scopePath: "path={path}",
-    },
-    import: {
-      deck: "Deck name",
-      deckMissing: "Missing deck: pass deck=<name>.",
-      deckNotFound: "Deck not found: {deck}.",
-      description: "Import a deck from Anki",
-      dryRun: "Preview the import plan without writing",
-      force: "Force Anki's version over notes skipped as out of scope",
-      format: "Output format: text (default) or json",
-      invalidFormat: "Unknown format: {format}. Use text or json.",
-      planFolders: {
-        one: "1 folder",
-        other: "{count} folders",
-      },
-      planNotes: {
-        one: "1 note",
-        other: "{count} notes",
-      },
-      planSummary: "Would import {notes} into {folders}",
-      planTitle: "Import plan (dry run)",
-    },
     status: {
       count: "{status}: {count}",
       description: "Report tracked lifecycle counts and decks",
@@ -442,10 +271,6 @@ const en = {
   },
   commandNames: {
     sync: "Sync with Anki",
-    importDeck: "Import deck from Anki",
-    exportDeck: "Export deck to Anki",
-    importNote: "Import current note from Anki",
-    exportNote: "Export current note to Anki",
     insertNoteForm: "Insert note form",
     newNoteFile: "New note file",
     newClozeNoteFile: "New cloze note file",

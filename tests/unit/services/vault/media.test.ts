@@ -12,7 +12,6 @@ import { mediaFilenamesIn } from "src/services/notes/media-hash";
 import {
   deckAttachmentsFolder,
   importDeckMedia,
-  resolveMediaPath,
 } from "src/services/vault/media";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 
@@ -72,63 +71,6 @@ describe("deckAttachmentsFolder", () => {
     expect(folder).toBe(
       "CCNA/Day 03 Flashcards - OSI Model, TCP-IP Suite/attachments",
     );
-  });
-});
-
-describe("resolveMediaPath", () => {
-  test("given a free filename when resolved then places it directly in attachments", async () => {
-    // given
-    const takenPaths = new Set<string>();
-
-    // when
-    const targetPath = await resolveMediaPath(
-      "Medicine",
-      "image.png",
-      takenPaths,
-    );
-
-    // then
-    expect(targetPath).toBe("Medicine/attachments/image.png");
-  });
-
-  test("given colliding filenames when resolved then suffixes them in order", async () => {
-    // given
-    const takenPaths = new Set<string>();
-
-    // when
-    const firstPath = await resolveMediaPath(
-      "Medicine",
-      "image.png",
-      takenPaths,
-    );
-    const secondPath = await resolveMediaPath(
-      "Medicine",
-      "image.png",
-      takenPaths,
-    );
-    const thirdPath = await resolveMediaPath(
-      "Medicine",
-      "image.png",
-      takenPaths,
-    );
-
-    // then
-    expect(firstPath).toBe("Medicine/attachments/image.png");
-    expect(secondPath).toBe("Medicine/attachments/image-1.png");
-    expect(thirdPath).toBe("Medicine/attachments/image-2.png");
-  });
-
-  test("given an extensionless filename when resolved then suffixes its stem", async () => {
-    // given
-    const takenPaths = new Set<string>();
-
-    // when
-    const firstPath = await resolveMediaPath("Medicine", "README", takenPaths);
-    const secondPath = await resolveMediaPath("Medicine", "README", takenPaths);
-
-    // then
-    expect(firstPath).toBe("Medicine/attachments/README");
-    expect(secondPath).toBe("Medicine/attachments/README-1");
   });
 });
 

@@ -1,7 +1,6 @@
 import type { FieldMapping } from "src/entities/field-mapping";
 import {
   assignFieldTarget,
-  mergeFieldMappings,
   presetFieldMapping,
   resolveFieldMapping,
 } from "src/entities/field-mapping";
@@ -94,21 +93,5 @@ describe("assignFieldTarget", () => {
 
     // then
     expect(next).toEqual({ Back: "Text", Front: "Front" });
-  });
-});
-
-describe("mergeFieldMappings", () => {
-  test("given incoming mappings when merged then keeps other models intact", async () => {
-    // when
-    const merged = mergeFieldMappings(
-      { Basic: { Front: "Front" }, Other: { A: "Skip" } },
-      { Basic: { Back: "Back" } },
-    );
-
-    // then
-    expect(merged).toEqual({
-      Basic: { Front: "Front", Back: "Back" },
-      Other: { A: "Skip" },
-    });
   });
 });

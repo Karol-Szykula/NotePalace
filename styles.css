@@ -51,7 +51,6 @@
   --notepalace-shared__page-view-margin-bottom: 0.5rem;
   --notepalace-shared__page-view-padding-right: 0.25rem;
 
-  --notepalace-shared__footer-gap: 0.5rem;
   --notepalace-shared__edge-gap:   0.75rem;
 
   --notepalace-shared__row-gap:     0.5rem;
@@ -87,76 +86,6 @@
 
 body {
   --notepalace-sync-dialog-divider: 0.0625rem solid var(--background-modifier-border);
-}
-
-.notepalace-switch {
-  -webkit-app-region: no-drag;
-  box-sizing:       border-box;
-  cursor:           pointer;
-  background-color: var(--background-modifier-border-hover);
-  border-radius:    var(--toggle-radius);
-  display:          inline-block;
-  flex-shrink:      0;
-  height:           calc(var(--toggle-thumb-height) + var(--toggle-border-width) * 2);
-  position:         relative;
-  user-select:      none;
-  width:            var(--toggle-width);
-  box-shadow:       inset 0 4px 10px rgba(0, 0, 0, 0.07),
-                    inset 0 0 1px rgba(0, 0, 0, 0.21);
-  transition:       box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out;
-  outline:          0 solid var(--background-modifier-border-focus);
-}
-
-.notepalace-switch:focus-visible {
-  outline: var(--toggle-border-width) solid var(--background-modifier-border-focus);
-}
-
-@media (hover: hover) {
-  .notepalace-switch:hover {
-    box-shadow: inset 0 6px 20px rgba(0, 0, 0, 0.14),
-                inset 0 0 1px rgba(0, 0, 0, 0.28);
-  }
-}
-
-.notepalace-switch[aria-checked="true"] {
-  background-color: var(--interactive-accent);
-}
-
-.notepalace-switch::after {
-  content:          '';
-  pointer-events:   none;
-  display:          block;
-  position:         absolute;
-  background-color: var(--toggle-thumb-color);
-  width:            var(--toggle-thumb-width);
-  height:           var(--toggle-thumb-height);
-  margin:           var(--toggle-border-width) 0 0 0;
-  border-radius:    var(--toggle-thumb-radius);
-  transition:       transform 0.15s ease-in-out;
-  left:             0;
-  transform:        translate3d(2px, 0, 0);
-  box-shadow:       0 1px 2px rgba(0, 0, 0, 0.15);
-}
-
-.notepalace-switch[aria-checked="true"]::after {
-  transform: translate3d(
-    calc(var(--toggle-width) - var(--toggle-thumb-width) - var(--toggle-border-width)),
-    0,
-    0
-  );
-}
-
-.notepalace-switch[aria-checked="mixed"]::after {
-  transform: translate3d(
-    calc((var(--toggle-width) - var(--toggle-thumb-width) - var(--toggle-border-width)) / 2),
-    0,
-    0
-  );
-}
-
-.notepalace-switch[aria-disabled="true"] {
-  cursor:  default;
-  opacity: 0.5;
 }
 
 .notepalace-sync-dialog-modal {
@@ -635,31 +564,6 @@ body {
   padding:    var(--notepalace-sync-dialog-body-padding);
 }
 
-.notepalace-shared__footer {
-  display:         flex;
-  flex-shrink:     0;
-  justify-content: space-between;
-  gap:             var(--notepalace-shared__footer-gap);
-  margin-top:      var(--notepalace-shared__edge-gap);
-  margin-bottom:   var(--notepalace-shared__edge-gap);
-}
-
-.notepalace-shared__footer-right {
-  display: flex;
-  gap:     var(--notepalace-shared__footer-gap);
-}
-
-.notepalace-shared__footer-center {
-  display: flex;
-  align-items: center;
-  gap:     var(--notepalace-shared__footer-gap);
-}
-
-.notepalace-shared__footer-page-indicator {
-  font-size: var(--notepalace-shared__page-indicator-font-size);
-  color:     var(--notepalace-shared__page-muted-text);
-}
-
 .notepalace-shared__list {
   display: grid;
 }
@@ -736,33 +640,6 @@ body {
 .notepalace-shared__list-empty {
   color:  var(--text-muted);
   margin: 0.5rem 0 0;
-}
-
-.notepalace-shared__search {
-  align-items: center;
-  display:     flex;
-  gap:         0.25rem;
-}
-
-.notepalace-shared__search-input {
-  background:    var(--background-modifier-form-field);
-  border:        1px solid var(--background-modifier-border);
-  border-radius: 0.375rem;
-  color:         var(--text-normal);
-  padding:       0.125rem 0.5rem;
-  width:         100%;
-}
-
-.notepalace-shared__search-clear {
-  background: transparent;
-  border:     none;
-  color:      var(--text-muted);
-  cursor:     pointer;
-  padding:    0 0.25rem;
-}
-
-.notepalace-shared__search-clear:hover {
-  color: var(--text-normal);
 }
 
 .notepalace-shared__list-toolbar-action {

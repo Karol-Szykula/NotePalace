@@ -68,14 +68,3 @@ function releasedTargetFor(
   const heldByAnother = heldTarget === claimedTarget && fieldName !== holder;
   return heldByAnother ? skippedTarget : heldTarget;
 }
-
-export function mergeFieldMappings(
-  stored: Record<string, Record<string, string>>,
-  incoming: Record<string, FieldMapping>,
-): Record<string, Record<string, string>> {
-  const merged: Record<string, Record<string, string>> = { ...stored };
-  for (const [modelName, mapping] of Object.entries(incoming)) {
-    merged[modelName] = { ...(merged[modelName] ?? {}), ...mapping };
-  }
-  return merged;
-}

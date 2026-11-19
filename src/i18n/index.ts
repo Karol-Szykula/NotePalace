@@ -25,5 +25,4 @@ export function plural(
   return resolvePlural(activeLocale(), baseKey, count, params);
 }
 
-export { resolveMessage, resolvePlural } from "./messages";
 export type { MessageKey } from "./messages";

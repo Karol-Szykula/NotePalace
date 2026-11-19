@@ -1,13 +1,9 @@
 export * from "./lifecycle-classify";
 export {
   lifecycleTransitions,
-  noteLifecycleMachine,
-  snapshotForStatus,
-  statusOfSnapshot,
   transitionNoteLifecycle,
 } from "./lifecycle-machine";
 export { noteLifecycleMermaid } from "./lifecycle-mermaid";
-export { notePreviewStatusFor } from "./lifecycle-preview";
 export {
   syncedCleanRecord,
   type NoteLifecycleRecord,

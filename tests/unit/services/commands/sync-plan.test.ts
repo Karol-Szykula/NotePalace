@@ -8,12 +8,12 @@ import "obsidian-test-mocks/jest-setup";
 import { TFile } from "obsidian-test-mocks/obsidian";
 import { Anki } from "src/services/anki/anki";
 import {
-  applySync,
   executeSync,
   planSync,
   type SyncPlan,
   type SyncReport,
 } from "src/services/commands/sync";
+import { applySync } from "src/services/commands/sync/apply";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
