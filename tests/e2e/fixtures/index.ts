@@ -17,8 +17,8 @@ export const test = base.extend<{
   obsidian: ObsidianSession;
 }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
-  anki: async ({}, use) => {
-    const running = await startAnki();
+  anki: async ({}, use, testInfo) => {
+    const running = await startAnki(testInfo.workerIndex);
     try {
       await use(new AnkiConnect(running.url));
     } finally {

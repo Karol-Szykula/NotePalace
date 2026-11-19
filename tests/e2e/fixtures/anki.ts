@@ -33,6 +33,16 @@ const pollMs = 250;
 const requirements =
   "Obsidian 1.14.4, Anki 26.09.3 and the AnkiWeb AnkiConnect for it";
 const startAttempts = 3;
+const ankiPortBase = 20_000;
+const ankiPortRange = 100;
+const ankiEnvironment = [
+  "home",
+  "config",
+  "data",
+  "cache",
+  "runtime",
+  "tmp",
+] as const;
 const startTimeoutMs = 60_000;
 const stopTimeoutMs = 5_000;
 
@@ -46,14 +56,14 @@ interface SpawnedAnki {
   readonly exited: Promise<never>;
 }
 
-export async function startAnki(): Promise<RunningAnki> {
+export async function startAnki(workerIndex: number): Promise<RunningAnki> {
   const [binary, connectDir] = await Promise.all([
     resolveAnkiBinary(),
     resolveAnkiConnectDir(),
   ]);
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await startWithFreePort(binary, connectDir);
+      return await startWithFreePort(binary, connectDir, workerIndex);
     } catch (error) {
       const isLastAttempt = attempt >= startAttempts;
       if (!(error instanceof AnkiNotReadyError) || isLastAttempt) {
@@ -68,8 +78,9 @@ class AnkiNotReadyError extends Error {}
 async function startWithFreePort(
   binary: string,
   connectDir: string,
+  workerIndex: number,
 ): Promise<RunningAnki> {
-  const port = await freePort();
+  const port = await freePortInRange(workerIndex);
   const base = await prepareProfile(connectDir, port);
   const url = `http://127.0.0.1:${String(port)}`;
   const { child, exited } = spawnAnki(binary, base);
@@ -85,19 +96,33 @@ async function startWithFreePort(
   };
 }
 
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
+async function freePortInRange(workerIndex: number): Promise<number> {
+  const base = Number(process.env["E2E_ANKI_PORT_BASE"] ?? ankiPortBase);
+  if (!Number.isInteger(base) || base <= 0 || base > 65_535) {
+    throw new Error(
+      `E2E_ANKI_PORT_BASE must be a positive port number, got ${String(base)}`,
+    );
+  }
+  const first = base + workerIndex * ankiPortRange;
+  for (let port = first; port < first + ankiPortRange; port += 1) {
+    if (port > 65_535) {
+      break;
+    }
+    if (await canListen(port)) {
+      return port;
+    }
+  }
+  throw new Error(
+    `no free AnkiConnect port for worker ${String(workerIndex)} in ${String(first)}-${String(first + ankiPortRange - 1)}; raise E2E_ANKI_PORT_BASE`,
+  );
+}
+
+function canListen(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
     const server = net.createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      server.close(() => {
-        if (typeof address === "object" && address !== null) {
-          resolve(address.port);
-          return;
-        }
-        reject(new Error("AnkiConnect could not reserve a port"));
-      });
+    server.once("error", () => resolve(false));
+    server.listen(port, "127.0.0.1", () => {
+      server.close(() => resolve(true));
     });
   });
 }
@@ -155,6 +180,12 @@ async function prepareProfile(
     await cp(connectDir, addonPath, {
       recursive: true,
     });
+    for (const directory of ankiEnvironment) {
+      await mkdir(path.join(base, directory), {
+        mode: 0o700,
+        recursive: true,
+      });
+    }
     await writeAddonSettings(addonPath, port);
     return base;
   } catch (error) {
@@ -222,8 +253,14 @@ function spawnAnki(binary: string, base: string): SpawnedAnki {
   const child = spawn(binary, ["-b", base], {
     env: {
       ...process.env,
+      HOME: path.join(base, "home"),
       LANG: "C.UTF-8",
       QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox",
+      TMPDIR: path.join(base, "tmp"),
+      XDG_CACHE_HOME: path.join(base, "cache"),
+      XDG_CONFIG_HOME: path.join(base, "config"),
+      XDG_DATA_HOME: path.join(base, "data"),
+      XDG_RUNTIME_DIR: path.join(base, "runtime"),
     },
     stdio: "ignore",
   });
