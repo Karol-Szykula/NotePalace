@@ -1,4 +1,4 @@
-import { test as base } from "@playwright/test";
+import { test as base, type TestInfo } from "@playwright/test";
 import { AnkiConnect } from "../model/anki/AnkiConnect.po";
 import { ObsidianApp } from "../model/obsidian/ObsidianApp.po";
 import { startAnki } from "./anki";
@@ -25,8 +25,9 @@ export const test = base.extend<{
       await running.stop();
     }
   },
-  obsidian: async ({ anki }, use, testInfo) => {
+  obsidian: async ({ anki, trace }, use, testInfo) => {
     const vault = await prepareVault(process.cwd(), anki.url);
+    const isTraceRecording = isTraceOn(trace);
     let running: RunningObsidian | null = null;
     try {
       running = await startObsidian(vault);
@@ -42,10 +43,41 @@ export const test = base.extend<{
         }),
       });
     } finally {
+      if (isTraceRecording && running !== null) {
+        await attachTrace(running, testInfo);
+      }
       await stopObsidian(running);
       await removeVault(vault);
     }
   },
 });
+
+async function attachTrace(
+  running: RunningObsidian,
+  testInfo: TestInfo,
+): Promise<void> {
+  const context = running.browser.contexts()[0];
+  if (context === undefined) {
+    return;
+  }
+  const tracePath = testInfo.outputPath("context-trace.zip");
+  await context.tracing.stop({ path: tracePath });
+  await testInfo.attach("trace", {
+    contentType: "application/zip",
+    path: tracePath,
+  });
+}
+
+function isTraceOn(value: unknown): boolean {
+  if (value === "on") {
+    return true;
+  }
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "mode" in value &&
+    value.mode === "on"
+  );
+}
 
 export { expect } from "@playwright/test";
