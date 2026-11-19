@@ -17,8 +17,10 @@ mark_failed() {
 }
 
 docker build --file "$repo_root/docker/e2e/Dockerfile" --tag "$image" "$repo_root" || exit 1
-docker create --name "$name" --volume "$repo_root:/src:ro" "$image" \
-  bash /src/docker/e2e/entrypoint.sh >/dev/null || exit 1
+docker create --name "$name" --volume "$repo_root:/src:ro" \
+  --env E2E_WORKERS \
+  --env E2E_ANKI_PORT_BASE \
+  "$image" bash /src/docker/e2e/entrypoint.sh >/dev/null || exit 1
 
 status=0
 docker start --attach "$name" || status=$?
