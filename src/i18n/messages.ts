@@ -162,6 +162,10 @@ const en = {
       other: "{count} changes",
     },
     chips: {
+      conflict: {
+        label: "Conflict",
+        tooltip: "Both sides changed since the last sync.",
+      },
       deletion: {
         label: "Delete",
         tooltip: "The vault file is gone; Anki loses the note.",

@@ -12,6 +12,7 @@ import { ankiFieldNames } from "src/conf/constants";
 import { SyncDialogHost } from "src/gui/sync-dialog/SyncDialogHost";
 import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappingList";
 import type { SyncPlan } from "src/services/commands/sync/contract";
+import type { PlannedConflict } from "src/services/commands/sync/scan";
 import { emptyDeckReport } from "src/services/commands/sync/report";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { logger } from "src/services/logger";
@@ -31,6 +32,7 @@ const emptyReport: SyncReport = {
 const emptyPlan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
+  conflicts: [],
   deletions: [],
   enrollments: [],
   forgets: [],
@@ -146,6 +148,57 @@ describe("SyncDialogHost", () => {
     expect(screen.getByText("Scanning… 0 notes")).toBeVisible();
     pending.resolve(planWithConflicts);
     expect(await screen.findByText("2 conflicts")).toBeVisible();
+  });
+
+  test("given a plan carrying a conflict when the review settles then it lists the conflict row", async () => {
+    // given
+    const user = userEvent.setup();
+    const conflict: PlannedConflict = {
+      block: {
+        back: "A",
+        extra: {},
+        front: "Mine",
+        id: 101,
+        model: "Basic",
+        tags: "math",
+      },
+      deckName: "Languages",
+      file: "Languages/Q-101.md",
+      note: {
+        fields: {
+          Back: { value: "<p>A2</p>" },
+          Front: { value: "<p>Q2</p>" },
+        },
+        modelName: "Basic",
+        noteId: 101,
+        tags: ["math"],
+      },
+      status: "synced.diverged",
+    };
+    const deckReport = { ...emptyDeckReport("Languages"), conflicts: 1 };
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      conflicts: [conflict],
+      report: { ...emptyReport, decks: [deckReport] },
+    };
+    const pending = deferred<SyncPlan>();
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => pending.promise,
+      saveMappings: async () => undefined,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    pending.resolve(plan);
+
+    // then
+    expect(await screen.findByText("Mine")).toBeVisible();
+    await user.click(screen.getByText("Mine"));
+    expect(screen.getByText("A")).toBeVisible();
+    expect(
+      screen.getByText("Edited in both: a sync asks which side wins."),
+    ).toBeVisible();
   });
 
   test("given a plan that reports progress when the host mounts then the counter advances", async () => {

@@ -6,6 +6,7 @@ import {
   syncedCleanRecord,
   transitionNoteLifecycle,
   type NoteLifecycleRecord,
+  type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
 import { syncActFor, syncDecisionFor } from "src/services/notes/decision-table";
 import { plainText } from "src/services/notes/text";
@@ -30,6 +31,7 @@ import type { SyncScope } from "src/services/commands/sync/scope";
 export type { SyncScope };
 
 export interface SyncContext extends SyncScope {
+  conflicts: PlannedConflict[];
   ledger: Record<number, NoteLifecycleRecord>;
   pushes: PushedNote[];
   untrackedMedia: number[];
@@ -54,6 +56,14 @@ export interface PlannedBlockedModel {
 export interface PlannedBlockedNote {
   front: string;
   noteId: number;
+}
+
+export interface PlannedConflict {
+  block: YamlNote;
+  deckName: string;
+  file: string;
+  note: AnkiNoteInfo;
+  status: NoteLifecycleStatus;
 }
 
 export function recordBlockedNote(
@@ -231,6 +241,13 @@ export async function stepForPresentNote(
   const act = syncActFor(status);
   transitionNoteLifecycle(status, act);
   if (row.kind === "conflict") {
+    context.conflicts.push({
+      block,
+      deckName: blockDeck,
+      file: file.path,
+      note,
+      status,
+    });
     return "conflict";
   }
   if (act === "PUSH") {

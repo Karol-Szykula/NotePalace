@@ -15,7 +15,10 @@ import {
   emptyDeckReport,
   type SyncReport,
 } from "src/services/commands/sync/report";
-import type { PlannedEnrollment } from "src/services/commands/sync/scan";
+import type {
+  PlannedConflict,
+  PlannedEnrollment,
+} from "src/services/commands/sync/scan";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 
 const emptyReport: SyncReport = {
@@ -33,6 +36,7 @@ const emptyReport: SyncReport = {
 const emptyPlan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
+  conflicts: [],
   deletions: [],
   enrollments: [],
   forgets: [],
@@ -132,6 +136,57 @@ test("given a push when the rows are built then the note lists under updates pus
       id: "note-101",
       kind: "note",
       title: "What is 2 + 2?",
+    },
+  ]);
+});
+
+test("given a conflict when the rows are built then the note lists with its details", () => {
+  // given
+  const conflict: PlannedConflict = {
+    block: {
+      back: "A",
+      extra: {},
+      front: "Mine",
+      id: 101,
+      model: "Basic",
+      tags: "math",
+    },
+    deckName: "Languages",
+    file: "Languages/Q-101.md",
+    note: {
+      fields: {
+        Back: { value: "<p>A2</p>" },
+        Front: { value: "<p>Q2</p>" },
+      },
+      modelName: "Basic",
+      noteId: 101,
+      tags: ["math"],
+    },
+    status: "synced.diverged",
+  };
+  const plan: SyncPlan = { ...emptyPlan, conflicts: [conflict] };
+
+  // when
+  const rows = rowsForPlan(plan);
+
+  // then
+  expect(rows.conflicts).toEqual([
+    {
+      chip: {
+        kind: "conflict",
+        label: "Conflict",
+        tooltip: "Both sides changed since the last sync.",
+      },
+      details: {
+        back: "A",
+        model: "Basic",
+        path: "Languages/Q-101.md",
+        rationale: "Edited in both: a sync asks which side wins.",
+        tags: "math",
+      },
+      id: "note-101",
+      kind: "note",
+      title: "Mine",
     },
   ]);
 });

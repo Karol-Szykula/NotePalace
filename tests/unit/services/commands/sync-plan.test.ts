@@ -44,6 +44,35 @@ beforeEach(() => {
 });
 
 describe("planSync", () => {
+  test("given a note changed on both sides when planned then the plan carries the conflict", async () => {
+    // given
+    const noteId = 101;
+    const path = "Languages/Q-101.md";
+    const vault = vaultWith({
+      [path]: `${formBlock("Mine", "A", noteId)}\n`,
+    });
+    const settings = await syncedSettings({
+      [noteId]: { back: "A", front: "Q", mod: 100 },
+    });
+    respondWithDecks({
+      Languages: [basicAnkiNote(noteId, 200, "Q2", "A2")],
+    });
+
+    // when
+    const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+    // then
+    expect(plan.conflicts).toHaveLength(1);
+    expect(plan.conflicts[0]).toMatchObject({
+      block: { back: "A", front: "Mine", id: noteId, tags: "math" },
+      deckName: "Languages",
+      file: path,
+      note: { modelName: "Basic", noteId },
+      status: "synced.diverged",
+    });
+    expect(plan.report.decks[0]?.conflicts).toBe(1);
+  });
+
   test("given an enrollment, a push and an import when planned then nothing is written", async () => {
     // given
     const vault = vaultWith({

@@ -18,6 +18,7 @@ import {
   stepForPresentNote,
   type PlannedBlockedModel,
   type PlannedBlockedNote,
+  type PlannedConflict,
   type PlannedEnrollment,
   type SyncContext,
   type SyncScope,
@@ -42,6 +43,7 @@ interface PlannedDeck {
 
 export interface DeckPlan {
   blockedModels: PlannedBlockedModel[];
+  conflicts: PlannedConflict[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
   planned: PlannedDeck;
@@ -63,6 +65,7 @@ function createDeckScan(scope: SyncScope, deckName: string): DeckScan {
     blocked: new Map(),
     context: {
       ...scope,
+      conflicts: [],
       ledger: { ...scope.settings.noteLifecycle },
       pushes: [],
       untrackedMedia: [],
@@ -186,6 +189,7 @@ function finishScan(scan: DeckScan): void {
 function deckPlanFor(scan: DeckScan): DeckPlan {
   return {
     blockedModels: blockedModelsFor(scan.blocked),
+    conflicts: scan.context.conflicts,
     enrollments: scan.enrollments,
     forgets: scan.forgetIds,
     planned: {

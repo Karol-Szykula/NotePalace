@@ -7,7 +7,7 @@
 ## Legend
 
 - **planned** - the target in this document; the implementation step has not landed.
-- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, Map fields listing the plan's blocked models with their real Anki fields, Save returning to the review, Close. Save writes nothing yet; the pack write and the re-plan are planned (#231).
+- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, conflict rows with their details and rationale, Map fields listing the plan's blocked models with their real Anki fields, Save returning to the review, Close. Save writes nothing yet; the pack write and the re-plan are planned (#231).
 - **view only** - built and storied, not reachable yet.
 
 The flow draws calls solid and returns dashed; `AnkiConnect` is its only Anki
@@ -105,7 +105,7 @@ sequenceDiagram
 
 Rendered: [`diagrams/sync-dialog-flow.svg`](diagrams/sync-dialog-flow.svg).
 
-**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries; a failure shows the reason and Retry; Close. The CLI runs the same plan and apply and gains no flag.
+**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries, including conflicts with their details and rationale; a failure shows the reason and Retry; Close. The CLI runs the same plan and apply and gains no flag.
 
 | Part | Source |
 | --- | --- |

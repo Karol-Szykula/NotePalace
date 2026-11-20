@@ -8,11 +8,13 @@ import {
 import {
   mergeBlockedModels,
   type PlannedBlockedNote,
+  type PlannedConflict,
   type PlannedEnrollment,
 } from "src/services/commands/sync/scan";
 
 export interface PlannedOperations {
   blocked: Map<string, PlannedBlockedNote[]>;
+  conflicts: PlannedConflict[];
   deckReports: SyncDeckReport[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
@@ -25,6 +27,7 @@ export interface PlannedOperations {
 export function emptyOperations(): PlannedOperations {
   return {
     blocked: new Map(),
+    conflicts: [],
     deckReports: [],
     enrollments: [],
     forgets: [],
@@ -40,6 +43,7 @@ export function addDeckPlan(
   plan: DeckPlan,
 ): void {
   mergeBlockedModels(operations.blocked, plan.blockedModels);
+  operations.conflicts.push(...plan.conflicts);
   operations.deckReports.push(plan.planned.report);
   operations.pushes.push(...plan.planned.pushes);
   operations.enrollments.push(...plan.enrollments);

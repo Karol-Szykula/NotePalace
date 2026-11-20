@@ -39,62 +39,64 @@ const appearance = {
   theme: "obsidian",
 };
 
-const workspace = {
-  active: "e2e-leaf",
-  lastOpenFiles: [],
-  left: {
-    children: [
-      {
-        children: [
-          {
-            id: "e2e-explorer",
-            state: {
-              icon: "lucide-folder-closed",
+function workspaceFor(activeFile: string) {
+  return {
+    active: "e2e-leaf",
+    lastOpenFiles: [],
+    left: {
+      children: [
+        {
+          children: [
+            {
+              id: "e2e-explorer",
               state: {
-                autoReveal: false,
-                searchQuery: "",
-                showSearch: false,
-                sortOrder: "alphabetical",
+                icon: "lucide-folder-closed",
+                state: {
+                  autoReveal: false,
+                  searchQuery: "",
+                  showSearch: false,
+                  sortOrder: "alphabetical",
+                },
+                title: "Files",
+                type: "file-explorer",
               },
-              title: "Files",
-              type: "file-explorer",
+              type: "leaf",
             },
-            type: "leaf",
-          },
-        ],
-        id: "e2e-left-tabs",
-        type: "tabs",
-      },
-    ],
-    direction: "horizontal" as const,
-    id: "e2e-left",
-    type: "split",
-    width: 240,
-  },
-  main: {
-    children: [
-      {
-        children: [
-          {
-            id: "e2e-leaf",
-            state: {
-              icon: "lucide-file",
-              state: { file: startNoteName, mode: "preview", source: false },
-              title: "Start",
-              type: "markdown",
+          ],
+          id: "e2e-left-tabs",
+          type: "tabs",
+        },
+      ],
+      direction: "horizontal" as const,
+      id: "e2e-left",
+      type: "split",
+      width: 240,
+    },
+    main: {
+      children: [
+        {
+          children: [
+            {
+              id: "e2e-leaf",
+              state: {
+                icon: "lucide-file",
+                state: { file: activeFile, mode: "preview", source: false },
+                title: activeFile.replace(/\.md$/, ""),
+                type: "markdown",
+              },
+              type: "leaf",
             },
-            type: "leaf",
-          },
-        ],
-        id: "e2e-tabs",
-        type: "tabs",
-      },
-    ],
-    direction: "vertical" as const,
-    id: "e2e-main",
-    type: "split",
-  },
-};
+          ],
+          id: "e2e-tabs",
+          type: "tabs",
+        },
+      ],
+      direction: "vertical" as const,
+      id: "e2e-main",
+      type: "split",
+    },
+  };
+}
 
 export interface E2eVault {
   readonly path: string;
@@ -102,9 +104,17 @@ export interface E2eVault {
   readonly userData: string;
 }
 
+export interface VaultSeed {
+  readonly activeFile?: string;
+  readonly files?: Readonly<Record<string, string>>;
+  readonly isFormNoteIncluded?: boolean;
+  readonly settings?: Readonly<Record<string, unknown>>;
+}
+
 export async function prepareVault(
   repoRoot: string,
   ankiConnectUrl: string,
+  seed: VaultSeed = {},
 ): Promise<E2eVault> {
   const missing = await firstMissingPluginFile(repoRoot);
   if (missing !== null) {
@@ -115,6 +125,7 @@ export async function prepareVault(
   const userData = path.join(root, "obsidian");
   const settingsPath = path.join(vaultPath, ".obsidian");
   const pluginPath = path.join(settingsPath, "plugins", pluginId);
+  const activeFile = seed.activeFile ?? startNoteName;
 
   try {
     await mkdir(pluginPath, { recursive: true });
@@ -126,10 +137,25 @@ export async function prepareVault(
       pluginId,
     ]);
     await writeJson(path.join(settingsPath, "appearance.json"), appearance);
-    await writeJson(path.join(settingsPath, "workspace.json"), workspace);
-    await writeJson(path.join(pluginPath, "data.json"), { ankiConnectUrl });
-    await writeFile(path.join(vaultPath, startNoteName), "");
-    await writeFile(path.join(vaultPath, formNoteName), formNote);
+    await writeJson(
+      path.join(settingsPath, "workspace.json"),
+      workspaceFor(activeFile),
+    );
+    await writeJson(path.join(pluginPath, "data.json"), {
+      ...seed.settings,
+      ankiConnectUrl,
+    });
+    if (activeFile === startNoteName) {
+      await writeFile(path.join(vaultPath, startNoteName), "");
+    }
+    if (seed.isFormNoteIncluded !== false) {
+      await writeFile(path.join(vaultPath, formNoteName), formNote);
+    }
+    for (const [filePath, content] of Object.entries(seed.files ?? {})) {
+      const target = path.join(vaultPath, filePath);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, content);
+    }
     for (const file of pluginFiles) {
       await copyFile(path.join(repoRoot, file), path.join(pluginPath, file));
     }

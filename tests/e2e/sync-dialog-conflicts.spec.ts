@@ -1,0 +1,93 @@
+/**
+ * The review names the conflicts the planner carries: one captured note per
+ * model gets a green "konflikt" on both sides and a stale ledger baseline.
+ */
+import { readdir } from "node:fs/promises";
+import { seedColoredConflicts } from "./fixtures/conflicts";
+import { expect, test as base, type VaultSeeder } from "./fixtures";
+
+const syncCommandId = "notepalace:sync-with-anki";
+
+const test = base.extend<{ vaultSeed: VaultSeeder }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
+  vaultSeed: async ({}, use) => {
+    await use(seedColoredConflicts);
+  },
+});
+
+test("given four notes changed on both sides when the sync command runs then the review lists four conflicts", async ({
+  obsidian,
+}) => {
+  // given
+  const { app, step, vault } = obsidian;
+  const expectedConflicts = 4;
+  const conflictMark = "konflikt";
+  const expectedNotes = [
+    "konflikt-Basic-tag-on-front.md",
+    "konflikt-Basic.md",
+    "konflikt-Luka.md",
+    "konflikt-normal-ccna.md",
+  ].sort();
+  await step("the vault holds only the conflict notes", async () => {
+    const entries = await readdir(vault.path, { withFileTypes: true });
+    const notes = entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+      .map((entry) => entry.name)
+      .sort();
+    expect(notes).toEqual(expectedNotes);
+    expect(entries.some((entry) => entry.name === "test")).toBe(false);
+  });
+
+  // when
+  await step("run the sync command", () => app.runCommand(syncCommandId));
+
+  // then
+  await step("the review names every conflict", async () => {
+    await expect(
+      await app.syncDialog.categorySection("Conflicts"),
+    ).toBeVisible();
+    await expect(await app.syncDialog.categoryCount("Conflicts")).toHaveText(
+      String(expectedConflicts),
+    );
+    const rows = await app.syncDialog.rowsIn("Conflicts");
+    await expect(rows).toHaveCount(expectedConflicts);
+    for (const row of await rows.all()) {
+      await expect(await app.syncDialog.rowTitle(row)).toContainText(
+        conflictMark,
+      );
+    }
+  });
+  await step("the review carries no other sections", async () => {
+    await expect(
+      await app.syncDialog.categorySection("Needs mapping"),
+    ).toHaveCount(0);
+    await expect(
+      await app.syncDialog.categorySection("New in vault"),
+    ).toHaveCount(0);
+  });
+});
+
+test("given a conflict row when the user expands it then the details name the other side", async ({
+  obsidian,
+}) => {
+  // given
+  const { app, step } = obsidian;
+  const expectedPath = "konflikt-Basic.md";
+  const expectedRationale = "Edited in both: a sync asks which side wins.";
+  const rowTitle = "Disaster Recovery";
+  await step("open the review", () => app.runCommand(syncCommandId));
+  const row = await app.syncDialog.rowWithTitle("Conflicts", rowTitle);
+
+  // when
+  await step("expand the conflict", async () => {
+    await (await app.syncDialog.rowTrigger(row)).click();
+  });
+
+  // then
+  await step("the details name the vault side and the reason", async () => {
+    const details = await app.syncDialog.rowDetails(row);
+    await expect(details).toBeVisible();
+    await expect(details).toContainText(expectedPath);
+    await expect(details).toContainText(expectedRationale);
+  });
+});

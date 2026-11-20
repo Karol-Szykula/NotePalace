@@ -253,6 +253,7 @@ export async function planSync(
   return {
     blockIdFills,
     blockedModels: blockedModelsFor(operations.blocked),
+    conflicts: operations.conflicts,
     deletions: deletions.deletions,
     enrollments: operations.enrollments,
     forgets: operations.forgets,

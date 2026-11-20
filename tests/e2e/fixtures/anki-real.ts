@@ -13,7 +13,7 @@ export interface RealFixtures {
   readonly notes: readonly RealNote[];
 }
 
-interface RealModel {
+export interface RealModel {
   readonly css: string;
   readonly fields: readonly string[];
   readonly isCloze: boolean;
@@ -67,27 +67,8 @@ export async function loadRealFixtures(): Promise<RealFixtures> {
 }
 
 export async function seedRealNotes(anki: AnkiConnect): Promise<void> {
-  const fixtures = await loadRealFixtures();
-  await anki.createDeck(fixtures.deck);
-  const existingModels = new Set(await anki.modelNames());
-  for (const model of fixtures.models) {
-    if (existingModels.has(model.modelName)) {
-      continue;
-    }
-    await anki.createModel({
-      cardTemplates: model.templates,
-      css: model.css,
-      inOrderFields: model.fields,
-      isCloze: model.isCloze,
-      modelName: model.modelName,
-    });
-  }
-  for (const name of fixtures.media) {
-    const data = await readFile(
-      path.join(process.cwd(), fixturesDirectory, mediaDirectory, name),
-    );
-    await anki.storeMediaFile(storedMediaName(name), data.toString("base64"));
-  }
+  const fixtures = await seedRealModelsAndDeck(anki);
+  await seedRealMedia(anki, fixtures);
   const clozeModels = new Set(
     fixtures.models
       .filter((model) => model.isCloze)
@@ -103,14 +84,47 @@ export async function seedRealNotes(anki: AnkiConnect): Promise<void> {
   }
 }
 
+export async function seedRealModelsAndDeck(
+  anki: AnkiConnect,
+): Promise<RealFixtures> {
+  const fixtures = await loadRealFixtures();
+  await anki.createDeck(fixtures.deck);
+  const existingModels = new Set(await anki.modelNames());
+  for (const model of fixtures.models) {
+    if (existingModels.has(model.modelName)) {
+      continue;
+    }
+    await anki.createModel({
+      cardTemplates: model.templates,
+      css: model.css,
+      inOrderFields: model.fields,
+      isCloze: model.isCloze,
+      modelName: model.modelName,
+    });
+  }
+  return fixtures;
+}
+
+async function seedRealMedia(
+  anki: AnkiConnect,
+  fixtures: RealFixtures,
+): Promise<void> {
+  for (const name of fixtures.media) {
+    const data = await readFile(
+      path.join(process.cwd(), fixturesDirectory, mediaDirectory, name),
+    );
+    await anki.storeMediaFile(storedMediaName(name), data.toString("base64"));
+  }
+}
+
 const clozeMarkerPattern = /\{\{c\d+::/;
 
-async function addNoteCopy(
+export async function addNoteCopy(
   anki: AnkiConnect,
   deck: string,
   note: RealNote,
   isClozeModel: boolean,
-): Promise<void> {
+): Promise<number> {
   const copy: NewNote = {
     deckName: deck,
     fields: note.fields,
@@ -119,10 +133,9 @@ async function addNoteCopy(
     tags: [...note.tags],
   };
   if (!isClozeModel && carriesClozeMarker(note.fields)) {
-    await addPlaceholderCopy(anki, copy, note);
-    return;
+    return await addPlaceholderCopy(anki, copy, note);
   }
-  await addFirst(anki, copy);
+  return await addFirst(anki, copy);
 }
 
 // Anki validates cloze syntax on note creation and refuses it on a basic
@@ -132,10 +145,11 @@ async function addPlaceholderCopy(
   anki: AnkiConnect,
   copy: NewNote,
   note: RealNote,
-): Promise<void> {
+): Promise<number> {
   const placeholder = { ...copy, fields: placeholderFields(note.fields) };
   const noteId = await addFirst(anki, placeholder);
   await anki.updateNoteFields({ fields: note.fields, id: noteId });
+  return noteId;
 }
 
 function carriesClozeMarker(fields: Record<string, string>): boolean {

@@ -4,7 +4,12 @@ import { ObsidianApp } from "../model/obsidian/ObsidianApp.po";
 import { startAnki } from "./anki";
 import { startObsidian, stopObsidian, type RunningObsidian } from "./obsidian";
 import { createStepRecorder } from "./steps";
-import { prepareVault, removeVault, type E2eVault } from "./vault";
+import {
+  prepareVault,
+  removeVault,
+  type E2eVault,
+  type VaultSeed,
+} from "./vault";
 
 export interface ObsidianSession {
   readonly app: ObsidianApp;
@@ -12,9 +17,14 @@ export interface ObsidianSession {
   readonly vault: E2eVault;
 }
 
+export type VaultSeeder = (anki: AnkiConnect) => Promise<VaultSeed>;
+
+const emptyVaultSeed: VaultSeeder = async () => ({});
+
 export const test = base.extend<{
   anki: AnkiConnect;
   obsidian: ObsidianSession;
+  vaultSeed: VaultSeeder;
 }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
   anki: async ({}, use, testInfo) => {
@@ -25,8 +35,9 @@ export const test = base.extend<{
       await running.stop();
     }
   },
-  obsidian: async ({ anki, trace }, use, testInfo) => {
-    const vault = await prepareVault(process.cwd(), anki.url);
+  obsidian: async ({ anki, trace, vaultSeed }, use, testInfo) => {
+    const seed = await vaultSeed(anki);
+    const vault = await prepareVault(process.cwd(), anki.url, seed);
     const isTraceRecording = isTraceOn(trace);
     let running: RunningObsidian | null = null;
     try {
@@ -49,6 +60,10 @@ export const test = base.extend<{
       await stopObsidian(running);
       await removeVault(vault);
     }
+  },
+  // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
+  vaultSeed: async ({}, use) => {
+    await use(emptyVaultSeed);
   },
 });
 

@@ -75,6 +75,33 @@ export class SyncDialog {
     );
   }
 
+  async rowsIn(title: string): Promise<Locator> {
+    return (await this.categorySection(title)).locator(
+      ".notepalace-sync-dialog__row",
+    );
+  }
+
+  async rowTitle(row: Locator): Promise<Locator> {
+    return row.locator(".notepalace-sync-dialog__row-title");
+  }
+
+  async rowWithTitle(title: string, text: string): Promise<Locator> {
+    const page = await this.window();
+    return (await this.rowsIn(title)).filter({
+      has: page.locator(".notepalace-sync-dialog__row-title", {
+        hasText: text,
+      }),
+    });
+  }
+
+  async rowTrigger(row: Locator): Promise<Locator> {
+    return row.locator(".notepalace-sync-dialog__row-trigger");
+  }
+
+  async rowDetails(row: Locator): Promise<Locator> {
+    return row.locator(".notepalace-sync-dialog__row-details");
+  }
+
   async blockedGroup(modelName: string): Promise<Locator> {
     const page = await this.window();
     return (await this.categorySection("Needs mapping"))

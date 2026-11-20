@@ -1,11 +1,14 @@
+import type { NoteDetailsData } from "@shared/components/NoteDetails";
 import type { StatusChipProps } from "@shared/components/StatusChip";
 import { ankiFieldNames } from "src/conf/constants";
 import { t } from "src/i18n";
+import { syncDecisionFor } from "src/services/notes/decision-table";
 import type { PushedNote } from "src/services/commands/push";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncRows } from "./components/SyncBody";
 
-type ChipKey = "deletion" | "enrollment" | "import" | "noPack" | "push";
+type ChipKey =
+  "conflict" | "deletion" | "enrollment" | "import" | "noPack" | "push";
 
 function chip(kind: StatusChipProps["kind"], key: ChipKey): StatusChipProps {
   return {
@@ -20,13 +23,15 @@ function noteRow(
   title: string,
   kind: StatusChipProps["kind"],
   key: ChipKey,
+  details?: NoteDetailsData,
 ) {
-  return {
+  const row = {
     chip: chip(kind, key),
     id: `note-${noteId}`,
     kind: "note",
     title,
   } as const;
+  return details === undefined ? row : { ...row, details };
 }
 
 function pushedRows(pushes: SyncPlan["pushes"]) {
@@ -36,6 +41,24 @@ function pushedRows(pushes: SyncPlan["pushes"]) {
       pushed.note.fields[ankiFieldNames.front] ?? pushed.file,
       "overwrite",
       "push",
+    ),
+  );
+}
+
+function conflictRows(conflicts: SyncPlan["conflicts"]) {
+  return conflicts.map((conflict) =>
+    noteRow(
+      conflict.note.noteId,
+      conflict.block.front,
+      "conflict",
+      "conflict",
+      {
+        back: conflict.block.back,
+        model: conflict.note.modelName ?? conflict.block.model,
+        path: conflict.file,
+        rationale: t(syncDecisionFor(conflict.status).rationaleKey),
+        tags: conflict.block.tags,
+      },
     ),
   );
 }
@@ -53,6 +76,7 @@ export function rowsForPlan(plan: SyncPlan): SyncRows {
   const imports = plan.imports.map((planned) =>
     noteRow(planned.noteId, planned.fields.front, "create", "import"),
   );
+  const conflicts = conflictRows(plan.conflicts);
   const pushes = pushedRows(plan.pushes);
   const enrollments = plan.enrollments.map((enrollment) =>
     noteRow(enrollment.noteId, enrollment.front, "quiet", "enrollment"),
@@ -67,6 +91,9 @@ export function rowsForPlan(plan: SyncPlan): SyncRows {
     ),
     title: model.modelName,
   }));
+  if (conflicts.length > 0) {
+    rows.conflicts = conflicts;
+  }
   if (imports.length > 0) {
     rows.newInVault = imports;
   }

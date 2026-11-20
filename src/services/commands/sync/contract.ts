@@ -5,12 +5,14 @@ import type { PlannedImport } from "src/services/commands/sync/import";
 import type {
   PlannedEnrollment,
   PlannedBlockedModel,
+  PlannedConflict,
 } from "src/services/commands/sync/scan";
 import type { SyncReport } from "src/services/commands/sync/report";
 
 export interface SyncPlan {
   blockedModels: PlannedBlockedModel[];
   blockIdFills: BlockIdFill[];
+  conflicts: PlannedConflict[];
   deletions: PlannedDeletion[];
   enrollments: PlannedEnrollment[];
   forgets: number[];
