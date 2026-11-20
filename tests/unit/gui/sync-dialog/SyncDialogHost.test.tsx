@@ -5,7 +5,7 @@
  * settles, and turns the result into review, empty or failed.
  */
 import "obsidian-test-mocks/jest-setup";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CustomMappedNote } from "src/entities/custom-mapped-note";
 import { ankiFieldNames } from "src/conf/constants";
@@ -63,6 +63,31 @@ const planWithConflicts: SyncPlan = {
   ...emptyPlan,
   report: reportWithConflicts,
 };
+
+function conflictWith(noteId: number, front: string): PlannedConflict {
+  return {
+    block: {
+      back: "A",
+      extra: {},
+      front,
+      id: noteId,
+      model: "Basic",
+      tags: "math",
+    },
+    deckName: "Languages",
+    file: `Languages/${front}-${String(noteId)}.md`,
+    note: {
+      fields: {
+        Back: { value: "A" },
+        Front: { value: front },
+      },
+      modelName: "Basic",
+      noteId,
+      tags: ["math"],
+    },
+    status: "synced.diverged",
+  };
+}
 
 const blockedModel = {
   count: 2,
@@ -199,6 +224,43 @@ describe("SyncDialogHost", () => {
     expect(
       screen.getByText("Edited in both: a sync asks which side wins."),
     ).toBeVisible();
+  });
+
+  test("given two conflicts when the reader picks Push on one then only that row keeps the choice", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      conflicts: [conflictWith(101, "Mine"), conflictWith(102, "Yours")],
+      report: {
+        ...emptyReport,
+        decks: [{ ...emptyDeckReport("Languages"), conflicts: 2 }],
+      },
+    };
+    const actions = {
+      mappingModels: async () => [],
+      plan: () => Promise.resolve(plan),
+      saveMappings: async () => undefined,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    const mine = (await screen.findByText("Mine")).closest<HTMLElement>(
+      ".notepalace-sync-dialog__row",
+    );
+    const yours = (await screen.findByText("Yours")).closest<HTMLElement>(
+      ".notepalace-sync-dialog__row",
+    );
+    if (mine === null || yours === null) {
+      throw new Error("the conflict rows did not render");
+    }
+    await user.click(within(mine).getByRole("radio", { name: "Push" }));
+
+    // then
+    expect(within(mine).getByRole("radio", { name: "Push" })).toBeChecked();
+    expect(
+      within(yours).getByRole("radio", { name: "Push" }),
+    ).not.toBeChecked();
   });
 
   test("given a plan that reports progress when the host mounts then the counter advances", async () => {

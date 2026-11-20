@@ -8,6 +8,9 @@ const conflictChip = {
   tooltip: "Both sides changed since the last sync",
 };
 
+export const longConflictTitle =
+  "What are the key components of a Disaster Recovery Plan and how do they work together in practice?";
+
 export const report: SyncReport = {
   decks: [
     {
@@ -46,9 +49,9 @@ export const rows: SyncRows = {
       choice: {},
       chip: conflictChip,
       details: { rationale: "Both sides changed since the last sync." },
-      id: "Mitochondria",
+      id: "long-conflict",
       kind: "note",
-      title: "Mitochondria",
+      title: longConflictTitle,
     },
   ],
   deletions: [

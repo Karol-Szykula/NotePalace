@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import type { ConflictChoice } from "src/entities/conflict-choice";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { hasSections, SyncBody, type SyncRows } from "../components/SyncBody";
 import { SyncEmpty } from "./SyncEmpty";
@@ -9,6 +10,8 @@ import {
 } from "../components/SyncSummary";
 
 export interface SyncReviewProps {
+  readonly onConflictChoice?:
+    ((noteId: number, choice: ConflictChoice) => void) | undefined;
   readonly onMapFields?: (() => void) | undefined;
   readonly report: SyncReport;
   readonly rows?: SyncRows | undefined;
@@ -16,6 +19,7 @@ export interface SyncReviewProps {
 }
 
 export function SyncReview({
+  onConflictChoice,
   onMapFields,
   report,
   rows,
@@ -28,7 +32,12 @@ export function SyncReview({
   return (
     <>
       <SyncSummary {...(summary ?? emptySummary)} />
-      <SyncBody onMapFields={onMapFields} report={report} rows={rows} />
+      <SyncBody
+        onConflictChoice={onConflictChoice}
+        onMapFields={onMapFields}
+        report={report}
+        rows={rows}
+      />
     </>
   );
 }

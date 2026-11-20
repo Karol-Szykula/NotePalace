@@ -1,6 +1,7 @@
 import type { NoteDetailsData } from "@shared/components/NoteDetails";
 import type { StatusChipProps } from "@shared/components/StatusChip";
 import { ankiFieldNames } from "src/conf/constants";
+import type { ConflictDecisions } from "src/entities/conflict-choice";
 import { t } from "src/i18n";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import type { PushedNote } from "src/services/commands/push";
@@ -45,22 +46,24 @@ function pushedRows(pushes: SyncPlan["pushes"]) {
   );
 }
 
-function conflictRows(conflicts: SyncPlan["conflicts"]) {
-  return conflicts.map((conflict) =>
-    noteRow(
-      conflict.note.noteId,
-      conflict.block.front,
-      "conflict",
-      "conflict",
-      {
+function conflictRows(
+  conflicts: SyncPlan["conflicts"],
+  decisions: ConflictDecisions,
+) {
+  return conflicts.map((conflict) => {
+    const noteId = conflict.note.noteId;
+    return {
+      ...noteRow(noteId, conflict.block.front, "conflict", "conflict", {
         back: conflict.block.back,
         model: conflict.note.modelName ?? conflict.block.model,
         path: conflict.file,
         rationale: t(syncDecisionFor(conflict.status).rationaleKey),
         tags: conflict.block.tags,
-      },
-    ),
-  );
+      }),
+      choice: { value: decisions[noteId] },
+      noteId,
+    };
+  });
 }
 
 function deletionRows(deletions: SyncPlan["deletions"]) {
@@ -71,12 +74,15 @@ function deletionRows(deletions: SyncPlan["deletions"]) {
   );
 }
 
-export function rowsForPlan(plan: SyncPlan): SyncRows {
+export function rowsForPlan(
+  plan: SyncPlan,
+  decisions: ConflictDecisions = {},
+): SyncRows {
   const rows: SyncRows = {};
   const imports = plan.imports.map((planned) =>
     noteRow(planned.noteId, planned.fields.front, "create", "import"),
   );
-  const conflicts = conflictRows(plan.conflicts);
+  const conflicts = conflictRows(plan.conflicts, decisions);
   const pushes = pushedRows(plan.pushes);
   const enrollments = plan.enrollments.map((enrollment) =>
     noteRow(enrollment.noteId, enrollment.front, "quiet", "enrollment"),

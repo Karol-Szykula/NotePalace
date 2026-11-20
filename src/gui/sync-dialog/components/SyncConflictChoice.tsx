@@ -1,9 +1,10 @@
 import { useId } from "react";
 import type { JSX } from "react";
+import type { ConflictChoice } from "src/entities/conflict-choice";
 import { t, type MessageKey } from "src/i18n";
 import { syncDialogClasses } from "../classes";
 
-export type ConflictChoice = "pull" | "push" | "skip";
+export type { ConflictChoice } from "src/entities/conflict-choice";
 
 export interface SyncConflictChoiceProps {
   readonly onChange: (choice: ConflictChoice) => void;

@@ -91,3 +91,34 @@ test("given a conflict row when the user expands it then the details name the ot
     await expect(details).toContainText(expectedRationale);
   });
 });
+
+test("given a conflict row when the user picks a side then only that row keeps the choice", async ({
+  obsidian,
+}) => {
+  // given
+  const { app, step } = obsidian;
+  const chosenTitle = "Disaster Recovery";
+  const otherTitle = "timer - wybranie trybu pracy";
+  await step("open the review", () => app.runCommand(syncCommandId));
+  const chosenRow = await app.syncDialog.rowWithTitle("Conflicts", chosenTitle);
+  const otherRow = await app.syncDialog.rowWithTitle("Conflicts", otherTitle);
+
+  // when
+  await step("pick Push on the conflict", async () => {
+    await (await app.syncDialog.choice(chosenRow, "Push")).check();
+  });
+
+  // then
+  await step("only that row keeps the choice", async () => {
+    await expect(await app.syncDialog.choice(chosenRow, "Push")).toBeChecked();
+    await expect(
+      await app.syncDialog.choice(otherRow, "Push"),
+    ).not.toBeChecked();
+    await expect(
+      await app.syncDialog.choice(otherRow, "Pull"),
+    ).not.toBeChecked();
+    await expect(
+      await app.syncDialog.choice(otherRow, "Skip"),
+    ).not.toBeChecked();
+  });
+});

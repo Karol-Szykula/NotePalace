@@ -35,7 +35,9 @@ export function SyncNoteRow({
   const line = (
     <>
       <span className={syncDialogClasses.rowLabel}>
-        <span className={syncDialogClasses.rowTitle}>{title}</span>
+        <span className={syncDialogClasses.rowTitle} title={title}>
+          {title}
+        </span>
       </span>
       <StatusChip {...chip} />
     </>

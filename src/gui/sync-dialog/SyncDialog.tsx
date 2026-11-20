@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import type { ConflictChoice } from "src/entities/conflict-choice";
 import { t } from "src/i18n";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "./classes";
@@ -33,6 +34,8 @@ export type SyncDialogPhase =
     }
   | {
       readonly kind: "review";
+      readonly onConflictChoice?:
+        ((noteId: number, choice: ConflictChoice) => void) | undefined;
       readonly onMapFields?: (() => void) | undefined;
       readonly report: SyncReport;
       readonly rows?: SyncRows | undefined;
@@ -84,6 +87,7 @@ function phaseContent(
     case "review":
       return (
         <SyncReview
+          onConflictChoice={phase.onConflictChoice}
           onMapFields={phase.onMapFields}
           report={phase.report}
           rows={phase.rows}

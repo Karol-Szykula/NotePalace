@@ -46,6 +46,31 @@ const emptyPlan: SyncPlan = {
   untrackedMedia: [],
 };
 
+function conflictWith(noteId: number, front: string): PlannedConflict {
+  return {
+    block: {
+      back: "A",
+      extra: {},
+      front,
+      id: noteId,
+      model: "Basic",
+      tags: "math",
+    },
+    deckName: "Languages",
+    file: `Languages/${front}-${String(noteId)}.md`,
+    note: {
+      fields: {
+        Back: { value: "A" },
+        Front: { value: front },
+      },
+      modelName: "Basic",
+      noteId,
+      tags: ["math"],
+    },
+    status: "synced.diverged",
+  };
+}
+
 const plannedImport: PlannedImport = {
   deckName: "Languages",
   fields: { back: "4", front: "The capital of France", tags: "geo" },
@@ -186,9 +211,28 @@ test("given a conflict when the rows are built then the note lists with its deta
       },
       id: "note-101",
       kind: "note",
+      noteId: 101,
+      choice: { value: undefined },
       title: "Mine",
     },
   ]);
+});
+
+test("given conflict decisions when the rows are built then only the chosen note carries a value", () => {
+  // given
+  const plan: SyncPlan = {
+    ...emptyPlan,
+    conflicts: [conflictWith(101, "Mine"), conflictWith(102, "Yours")],
+  };
+
+  // when
+  const rows = rowsForPlan(plan, { 101: "push" });
+
+  // then
+  const choices = (rows.conflicts ?? []).map((row) =>
+    row.kind === "note" ? row.choice : undefined,
+  );
+  expect(choices).toEqual([{ value: "push" }, { value: undefined }]);
 });
 
 test("given an enrollment when the rows are built then the note lists under enrolled with a quiet chip", () => {

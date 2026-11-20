@@ -102,6 +102,10 @@ export class SyncDialog {
     return row.locator(".notepalace-sync-dialog__row-details");
   }
 
+  async choice(row: Locator, label: string): Promise<Locator> {
+    return row.getByRole("radio", { name: label });
+  }
+
   async blockedGroup(modelName: string): Promise<Locator> {
     const page = await this.window();
     return (await this.categorySection("Needs mapping"))

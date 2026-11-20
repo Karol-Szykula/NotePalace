@@ -2,12 +2,13 @@ import type { JSX } from "react";
 import { Button } from "src/gui/components/Button";
 import type { NoteDetailsData } from "@shared/components/NoteDetails";
 import type { StatusChipProps } from "@shared/components/StatusChip";
+import type { ConflictChoice } from "src/entities/conflict-choice";
 import { plural, t, type MessageKey } from "src/i18n";
 import type {
   SyncDeckReport,
   SyncReport,
 } from "src/services/commands/sync/report";
-import { type ConflictChoice, SyncConflictChoice } from "./SyncConflictChoice";
+import { SyncConflictChoice } from "./SyncConflictChoice";
 import { syncDialogClasses } from "../classes";
 import { SyncNoteRow } from "./SyncNoteRow";
 import { SyncReferenceRow } from "./SyncReferenceRow";
@@ -34,6 +35,7 @@ interface SyncNoteRowData {
   readonly details?: NoteDetailsData | undefined;
   readonly id: string;
   readonly isExpandedByDefault?: boolean | undefined;
+  readonly noteId?: number | undefined;
   readonly title: string;
 }
 
@@ -58,6 +60,8 @@ type SyncRowData =
 export type SyncRows = Partial<Record<SyncCategoryId, readonly SyncRowData[]>>;
 
 export interface SyncBodyProps {
+  readonly onConflictChoice?:
+    ((noteId: number, choice: ConflictChoice) => void) | undefined;
   readonly onMapFields?: (() => void) | undefined;
   readonly report: SyncReport;
   readonly rows?: SyncRows | undefined;
@@ -200,15 +204,26 @@ function sectionAction(
   );
 }
 
-function rowElement(row: SyncRowData): JSX.Element {
+function rowElement(
+  row: SyncRowData,
+  onConflictChoice:
+    ((noteId: number, choice: ConflictChoice) => void) | undefined,
+): JSX.Element {
   switch (row.kind) {
-    case "note":
+    case "note": {
+      const noteId = row.noteId;
+      const onChange =
+        noteId === undefined || onConflictChoice === undefined
+          ? (): void => undefined
+          : (choice: ConflictChoice): void => {
+              onConflictChoice(noteId, choice);
+            };
       return (
         <SyncNoteRow
           action={
             row.choice === undefined ? undefined : (
               <SyncConflictChoice
-                onChange={() => undefined}
+                onChange={onChange}
                 value={row.choice.value}
               />
             )
@@ -220,6 +235,7 @@ function rowElement(row: SyncRowData): JSX.Element {
           title={row.title}
         />
       );
+    }
     case "reference":
       return (
         <SyncReferenceRow
@@ -231,13 +247,14 @@ function rowElement(row: SyncRowData): JSX.Element {
     case "group":
       return (
         <SyncSection count={row.count} key={row.id} title={row.title}>
-          {row.rows.map(rowElement)}
+          {row.rows.map((childRow) => rowElement(childRow, onConflictChoice))}
         </SyncSection>
       );
   }
 }
 
 export function SyncBody({
+  onConflictChoice,
   onMapFields,
   report,
   rows = {},
@@ -260,7 +277,7 @@ export function SyncBody({
             title={t(category.titleKey)}
           >
             {(rows[category.id] ?? reportRows(report, category.id)).map((row) =>
-              rowElement(row),
+              rowElement(row, onConflictChoice),
             )}
           </SyncSection>
         ))}

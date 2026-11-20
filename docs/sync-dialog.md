@@ -155,7 +155,7 @@ flowchart TB
   failed ==>|"onRetry"| host
   review -.->|"apply (#234)"| host
   body -.->|"onMapFields (#230)"| host
-  choice -.->|"onChange (#233)"| host
+  choice ==>|"onConflictChoice (#233)"| host
   mappingList -.->|"onMappingsChange (#230)"| host
   mapfooter -.->|"save / cancel (#231)"| host
   applying -.->|"stop (#235)"| host
@@ -166,4 +166,8 @@ flowchart TB
 
 Rendered: [`diagrams/sync-dialog-composite.svg`](diagrams/sync-dialog-composite.svg).
 
-The host passes no `view` today, so the mapping screen is `view only` (#182): its ports exist (`models`, `mappings`, `isDirty`, `onSave`, `onCancel`, `onMappingsChange`) and #230/#231 wire them. The review emits `onMapFields` (#230) and the rows emit `onChange` (#233); the applying phase will emit `stop` (#235).
+The mapping screen is wired through `view` (#230/#231): `models`, `mappings`,
+`isDirty`, `onSave`, `onCancel` and `onMappingsChange`. The review emits
+`onMapFields` (#230) and each conflict row emits `onConflictChoice` (#233); the
+choice stays in the dialog until #234 applies it. The applying phase will emit
+`stop` (#235).
