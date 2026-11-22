@@ -7,8 +7,8 @@
 ## Legend
 
 - **planned** - the target in this document; the implementation step has not landed.
-- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, conflict rows with their details and rationale, Map fields listing the plan's blocked models with their real Anki fields, Save returning to the review, Close. Save writes nothing yet; the pack write and the re-plan are planned (#231).
-- **view only** - built and storied, not reachable yet.
+- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, conflict rows with their details and rationale, Push/Pull/Skip, the destructive confirmations, Apply into applying, done or failed with Retry re-planning, Map fields listing the plan's blocked models with their real Anki fields, Save writing the packs and returning through a re-plan, Close.
+- **view only** - built and storied, not reachable yet: the stopped result (#235).
 
 The flow draws calls solid and returns dashed; `AnkiConnect` is its only Anki
 boundary and `Vault + settings` the Obsidian side. The composite draws props
@@ -105,7 +105,7 @@ sequenceDiagram
 
 Rendered: [`diagrams/sync-dialog-flow.svg`](diagrams/sync-dialog-flow.svg).
 
-**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries, including conflicts with their details and rationale; a failure shows the reason and Retry; Close. The CLI runs the same plan and apply and gains no flag.
+**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan` and `apply`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries, including conflicts with their details and rationale. Each conflict takes Push, Pull or Skip; a destructive plan asks for each destructive case to be confirmed; Apply waits for both, then shows applying, done or a failure whose Retry re-plans. The CLI runs the same plan and apply with no flag and no new confirmation.
 
 | Part | Source |
 | --- | --- |
@@ -131,14 +131,15 @@ flowchart TB
   dialog --> footer["SyncFooter"]
 
   dialog -->|"phase"| run["phaseContent(phase)"]
-  dialog -.->|"view (#230)"| screen["screenFor(view)"]
+  dialog ==>|"view (#230)"| screen["screenFor(view)"]
 
   run -->|"scanned"| scanning["SyncScanning"]
   run -->|"reason, Retry"| failed["SyncFailed"]
   run -->|"report, rows"| review["SyncReview"]
   run -->|"summary"| empty["SyncEmpty"]
-  run -.->|"applying"| applying["SyncApplying"]
-  run -.->|"done / stopped"| result["SyncResult"]
+  run -->|"applying"| applying["SyncApplying"]
+  run ==>|"done"| result["SyncResult"]
+  run -.->|"stopped (#235)"| result
 
   review -->|"summary ?? emptySummary"| summary["SyncSummary"]
   review -->|"rows ?? reportRows"| body["SyncBody"]
@@ -147,27 +148,25 @@ flowchart TB
   section --> reference["SyncReferenceRow"]
   note --> choice["SyncConflictChoice"]
 
-  screen -.->|"models, mappings"| mappingList["SyncMappingList"]
-  screen -.->|"isDirty, Save, Back"| mapfooter["SyncMappingFooter"]
+  screen -->|"models, mappings"| mappingList["SyncMappingList"]
+  screen -->|"isDirty, Save, Back"| mapfooter["SyncMappingFooter"]
   mappingList -->|"mapping"| fields["ModelFields<br/>mapping[field] ?? skippedTarget"]
 
   footer ==>|"onClose"| modal
   failed ==>|"onRetry"| host
-  review -.->|"apply (#234)"| host
-  body -.->|"onMapFields (#230)"| host
+  review ==>|"apply (#234)"| host
+  body ==>|"onMapFields (#230)"| host
   choice ==>|"onConflictChoice (#233)"| host
-  mappingList -.->|"onMappingsChange (#230)"| host
-  mapfooter -.->|"save / cancel (#231)"| host
+  mappingList ==>|"onMappingsChange (#230)"| host
+  mapfooter ==>|"save / cancel (#231)"| host
   applying -.->|"stop (#235)"| host
-
-  classDef viewOnly stroke-dasharray: 6 4
-  class applying,result,mappingList,mapfooter,fields viewOnly
 ```
 
 Rendered: [`diagrams/sync-dialog-composite.svg`](diagrams/sync-dialog-composite.svg).
 
 The mapping screen is wired through `view` (#230/#231): `models`, `mappings`,
 `isDirty`, `onSave`, `onCancel` and `onMappingsChange`. The review emits
-`onMapFields` (#230) and each conflict row emits `onConflictChoice` (#233); the
-choice stays in the dialog until #234 applies it. The applying phase will emit
+`onMapFields` (#230) and each conflict row emits `onConflictChoice` (#233);
+Apply (#234) passes the decisions and the destructive confirmations to the
+host, which settles on applying, done or failed. The applying phase will emit
 `stop` (#235).

@@ -28,7 +28,7 @@ export const report: SyncReport = {
   invalid: 0,
   invalidFiles: [],
   outsideRoot: 0,
-  purgedRecords: 0,
+  purgedRecords: 1,
 };
 
 export const rows: SyncRows = {

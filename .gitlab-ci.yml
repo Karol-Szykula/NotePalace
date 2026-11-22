@@ -33,6 +33,7 @@ e2e:
     name: $CI_REGISTRY_IMAGE/e2e:1.14.4-2ac0edae
     entrypoint: [""]
   variables:
+    E2E_WORKERS: "4"
     IMAGE_KIND: e2e
   script:
     - status=0

@@ -89,14 +89,14 @@ describe("SyncSummary", () => {
           upToDate: 0,
         },
       ],
-      deleted: 4,
+      deleted: 1,
       duplicated: 0,
       duplicates: [],
       enrolled: 0,
       invalid: 0,
       invalidFiles: [],
       outsideRoot: 0,
-      purgedRecords: 0,
+      purgedRecords: 4,
     };
 
     // when

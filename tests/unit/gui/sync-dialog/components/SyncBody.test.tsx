@@ -11,6 +11,7 @@ import {
   type SyncRows,
   SyncBody,
 } from "src/gui/sync-dialog/components/SyncBody";
+import type { DeletionConfirmation } from "src/gui/sync-dialog/components/SyncDeletionConfirmation";
 
 const emptyReport: SyncReport = {
   decks: [],
@@ -40,6 +41,7 @@ const twoSectionsReport: SyncReport = {
   ...emptyReport,
   decks: [{ ...quietDeck, conflicts: 3, upToDate: 0 }],
   deleted: 2,
+  purgedRecords: 2,
 };
 
 describe("SyncBody", () => {
@@ -158,6 +160,76 @@ describe("SyncBody", () => {
 
     // then
     expect(screen.getByText("Sample row")).toBeVisible();
+  });
+
+  test("given three destructive cases when rendered then each confirmation sits before the deletion rows", () => {
+    // given
+    const report: SyncReport = {
+      ...emptyReport,
+      deleted: 1,
+      purgedRecords: 3,
+    };
+    const rows: SyncRows = {
+      deletions: [
+        {
+          chip: {
+            kind: "missing",
+            label: "deleted",
+            tooltip: "The file is gone from the vault",
+          },
+          id: "old-vocabulary",
+          kind: "note",
+          title: "Old vocabulary",
+        },
+      ],
+    };
+    const labels = [
+      "Delete 1 note from the vault",
+      "Forget 1 record whose Anki note is gone",
+      "Forget 1 record whose vault file is gone",
+    ];
+    const confirmations: readonly DeletionConfirmation[] = [
+      {
+        count: 1,
+        isConfirmed: false,
+        kind: "delete",
+        onChange: () => undefined,
+      },
+      {
+        count: 1,
+        isConfirmed: false,
+        kind: "forgetAnkiGone",
+        onChange: () => undefined,
+      },
+      {
+        count: 1,
+        isConfirmed: false,
+        kind: "forgetVaultGone",
+        onChange: () => undefined,
+      },
+    ];
+
+    // when
+    render(
+      <SyncBody
+        deletionConfirmations={confirmations}
+        report={report}
+        rows={rows}
+      />,
+    );
+
+    // then
+    const deletions = screen.getByText("Deletions").closest("details");
+    if (deletions === null) {
+      throw new Error("the deletions section is missing");
+    }
+    const text = deletions.textContent ?? "";
+    for (const label of labels) {
+      expect(
+        within(deletions).getByRole("checkbox", { name: label }),
+      ).toBeVisible();
+      expect(text.indexOf(label)).toBeLessThan(text.indexOf("Old vocabulary"));
+    }
   });
 
   test("given rows for a category with a zero counter when rendered then nothing is shown", () => {

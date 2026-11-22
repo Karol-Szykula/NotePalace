@@ -140,6 +140,8 @@ const en = {
     anki: "Anki",
   },
   syncDialog: {
+    apply: "Apply",
+    applyFailed: "Apply failed",
     applying: "Applying {applied} of {total}",
     cancel: "Cancel",
     categories: {
@@ -197,6 +199,22 @@ const en = {
     conflicts: {
       one: "1 conflict",
       other: "{count} conflicts",
+    },
+    confirmDeletions: {
+      one: "Delete 1 note from the vault",
+      other: "Delete {count} notes from the vault",
+    },
+    confirmForgetAnkiGone: {
+      one: "Forget 1 record whose Anki note is gone",
+      other: "Forget {count} records whose Anki note is gone",
+    },
+    confirmForgetVaultGone: {
+      one: "Forget 1 record whose vault file is gone",
+      other: "Forget {count} records whose vault file is gone",
+    },
+    decisionsLeft: {
+      one: "1 decision left",
+      other: "{count} decisions left",
     },
     deletions: {
       one: "1 deletion",

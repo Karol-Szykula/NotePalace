@@ -1,9 +1,10 @@
 import type { JSX } from "react";
 import type { ConflictChoice } from "src/entities/conflict-choice";
-import { t } from "src/i18n";
+import { t, type MessageKey } from "src/i18n";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "./classes";
 import type { SyncRows } from "./components/SyncBody";
+import type { DeletionConfirmation } from "./components/SyncDeletionConfirmation";
 import { SyncFooter } from "./components/SyncFooter";
 import { SyncHeader } from "./components/SyncHeader";
 import { SyncMappingFooter } from "./components/SyncMappingFooter";
@@ -13,6 +14,7 @@ import {
 } from "./components/SyncMappingList";
 import type { FieldMapping } from "src/entities/field-mapping";
 import type { SyncSummaryCounts } from "./components/SyncSummary";
+import { SyncReviewFooter } from "./components/SyncReviewFooter";
 import { SyncApplying } from "./phases/SyncApplying";
 import { SyncEmpty } from "./phases/SyncEmpty";
 import { SyncFailed } from "./phases/SyncFailed";
@@ -31,9 +33,15 @@ export type SyncDialogPhase =
       readonly kind: "failed";
       readonly onRetry: () => void;
       readonly reason: string;
+      readonly titleKey?: MessageKey | undefined;
     }
   | {
+      readonly deletionConfirmations?:
+        readonly DeletionConfirmation[] | undefined;
+      readonly isApplyDisabled?: boolean | undefined;
       readonly kind: "review";
+      readonly missingDecisions?: number | undefined;
+      readonly onApply?: (() => void) | undefined;
       readonly onConflictChoice?:
         ((noteId: number, choice: ConflictChoice) => void) | undefined;
       readonly onMapFields?: (() => void) | undefined;
@@ -81,12 +89,19 @@ function phaseContent(
     case "done":
       return <SyncResult applied={phase.applied} outcome="done" />;
     case "failed":
-      return <SyncFailed onRetry={phase.onRetry} reason={phase.reason} />;
+      return (
+        <SyncFailed
+          onRetry={phase.onRetry}
+          reason={phase.reason}
+          titleKey={phase.titleKey}
+        />
+      );
     case "scanning":
       return <SyncScanning scanned={phase.scanned} />;
     case "review":
       return (
         <SyncReview
+          deletionConfirmations={phase.deletionConfirmations}
           onConflictChoice={phase.onConflictChoice}
           onMapFields={phase.onMapFields}
           report={phase.report}
@@ -142,9 +157,20 @@ function screenFor(
     };
   }
 
+  const isReviewWithApply =
+    phase?.kind === "review" && phase.onApply !== undefined;
   return {
     content: phaseContent(phase, summary),
-    footer: <SyncFooter onClose={onClose} />,
+    footer: isReviewWithApply ? (
+      <SyncReviewFooter
+        isApplyDisabled={phase.isApplyDisabled ?? false}
+        missingDecisions={phase.missingDecisions ?? 0}
+        onApply={phase.onApply}
+        onClose={onClose}
+      />
+    ) : (
+      <SyncFooter onClose={onClose} />
+    ),
     title: t("syncDialog.title"),
   };
 }

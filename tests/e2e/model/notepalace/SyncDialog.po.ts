@@ -65,6 +65,14 @@ export class SyncDialog {
     return (await this.window()).getByRole("button", { name: "Save" });
   }
 
+  async apply(): Promise<Locator> {
+    return (await this.root()).getByRole("button", { name: "Apply" });
+  }
+
+  async resultLine(): Promise<Locator> {
+    return (await this.root()).locator(".notepalace-sync-dialog__result-line");
+  }
+
   async categorySection(title: string): Promise<Locator> {
     return this.sectionTitled(title);
   }

@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { ConflictChoice } from "src/entities/conflict-choice";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { hasSections, SyncBody, type SyncRows } from "../components/SyncBody";
+import type { DeletionConfirmation } from "../components/SyncDeletionConfirmation";
 import { SyncEmpty } from "./SyncEmpty";
 import {
   emptySummary,
@@ -10,6 +11,7 @@ import {
 } from "../components/SyncSummary";
 
 export interface SyncReviewProps {
+  readonly deletionConfirmations?: readonly DeletionConfirmation[] | undefined;
   readonly onConflictChoice?:
     ((noteId: number, choice: ConflictChoice) => void) | undefined;
   readonly onMapFields?: (() => void) | undefined;
@@ -19,6 +21,7 @@ export interface SyncReviewProps {
 }
 
 export function SyncReview({
+  deletionConfirmations,
   onConflictChoice,
   onMapFields,
   report,
@@ -33,6 +36,7 @@ export function SyncReview({
     <>
       <SyncSummary {...(summary ?? emptySummary)} />
       <SyncBody
+        deletionConfirmations={deletionConfirmations}
         onConflictChoice={onConflictChoice}
         onMapFields={onMapFields}
         report={report}

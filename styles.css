@@ -188,6 +188,24 @@ body {
   z-index:    1;
 }
 
+.notepalace-sync-dialog__confirmation {
+  align-items: flex-start;
+  cursor:      pointer;
+  display:     flex;
+  gap:         var(--notepalace-sync-dialog-row-gap);
+}
+
+.notepalace-sync-dialog__confirmation-input {
+  flex:   none;
+  margin: 0;
+}
+
+.notepalace-sync-dialog__confirmation-label {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.125rem;
+}
+
 .notepalace-sync-dialog__reference {
   grid-column: 1 / -1;
   padding:     0.375rem var(--notepalace-sync-dialog-row-inset) 0.375rem calc(var(--notepalace-sync-dialog-chevron-size) + var(--notepalace-sync-dialog-row-gap));
@@ -330,6 +348,14 @@ body {
   color:      var(--text-muted);
 }
 
+.notepalace-sync-dialog__review-footer-prompt {
+  align-self:     center;
+  color:          var(--text-muted);
+  display:        flex;
+  flex-direction: column;
+  gap:            var(--notepalace-sync-dialog-footer-gap);
+}
+
 .notepalace-sync-dialog .notepalace-sync-dialog__wide-button {
   width: var(--notepalace-sync-dialog-wide-button-width);
 }
@@ -385,6 +411,14 @@ body {
 .notepalace-sync-dialog__section-rows > .notepalace-sync-dialog__section-action {
   grid-column: 3;
   padding:     var(--notepalace-sync-dialog-section-action-padding);
+}
+
+.notepalace-sync-dialog__section-rows > .notepalace-sync-dialog__section-confirmation {
+  display:        flex;
+  flex-direction: column;
+  gap:            var(--notepalace-sync-dialog-row-gap);
+  grid-column:    1 / -1;
+  padding:        var(--notepalace-sync-dialog-section-action-padding);
 }
 
 .notepalace-sync-dialog__section-rows {

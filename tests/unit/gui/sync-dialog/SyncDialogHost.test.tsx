@@ -263,6 +263,174 @@ describe("SyncDialogHost", () => {
     ).not.toBeChecked();
   });
 
+  test("given a conflict with no decision when the review settles then Apply waits for the choice", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      conflicts: [conflictWith(101, "Mine")],
+      report: {
+        ...emptyReport,
+        decks: [{ ...emptyDeckReport("Languages"), conflicts: 1 }],
+      },
+    };
+    const apply = jest.fn().mockResolvedValue(plan.report);
+    const actions = {
+      apply,
+      mappingModels: async () => [],
+      plan: () => Promise.resolve(plan),
+      saveMappings: async () => undefined,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    const applyButton = await screen.findByRole("button", { name: "Apply" });
+
+    // then
+    expect(applyButton).toBeDisabled();
+    expect(screen.getByText("1 decision left")).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "Push" }));
+    expect(applyButton).toBeEnabled();
+    await user.click(applyButton);
+    expect(apply).toHaveBeenCalledWith(plan, { 101: "push" }, true);
+    expect(
+      await screen.findByText("Sync finished. 1 note written."),
+    ).toBeVisible();
+  });
+
+  test("given planned deletions when the review settles then Apply waits for the confirmation", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      deletions: [{ noteId: 404, path: "Languages/Gone.md" }],
+      report: { ...emptyReport, deleted: 1, purgedRecords: 1 },
+    };
+    const apply = jest.fn().mockResolvedValue(plan.report);
+    const actions = {
+      apply,
+      mappingModels: async () => [],
+      plan: () => Promise.resolve(plan),
+      saveMappings: async () => undefined,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    const applyButton = await screen.findByRole("button", { name: "Apply" });
+    const confirmation = await screen.findByRole("checkbox", {
+      name: "Delete 1 note from the vault",
+    });
+
+    // then
+    expect(applyButton).toBeDisabled();
+    expect(screen.getByText("1 decision left")).toBeVisible();
+    await user.click(confirmation);
+    expect(applyButton).toBeEnabled();
+    await user.click(applyButton);
+    expect(apply).toHaveBeenCalledWith(plan, {}, true);
+  });
+
+  test("given only forgotten records when the review settles then the deletions section carries the confirmation", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      forgets: [404],
+      report: { ...emptyReport, purgedRecords: 1 },
+    };
+    const apply = jest.fn().mockResolvedValue(plan.report);
+    const actions = {
+      apply,
+      mappingModels: async () => [],
+      plan: () => Promise.resolve(plan),
+      saveMappings: async () => undefined,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    const applyButton = await screen.findByRole("button", { name: "Apply" });
+    const confirmation = await screen.findByRole("checkbox", {
+      name: "Forget 1 record whose vault file is gone",
+    });
+
+    // then
+    expect(applyButton).toBeDisabled();
+    await user.click(confirmation);
+    expect(applyButton).toBeEnabled();
+    await user.click(applyButton);
+    expect(apply).toHaveBeenCalledWith(plan, {}, true);
+  });
+
+  test("given every destructive case when all are confirmed then Apply writes the plan", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      deletions: [
+        { noteId: 401, path: "Languages/Gone.md" },
+        { noteId: 402, path: null },
+      ],
+      forgets: [403],
+      report: { ...emptyReport, deleted: 1, purgedRecords: 3 },
+    };
+    const apply = jest.fn().mockResolvedValue(plan.report);
+    const actions = {
+      apply,
+      mappingModels: async () => [],
+      plan: () => Promise.resolve(plan),
+      saveMappings: async () => undefined,
+    };
+    const labels = [
+      "Delete 1 note from the vault",
+      "Forget 1 record whose Anki note is gone",
+      "Forget 1 record whose vault file is gone",
+    ];
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    const applyButton = await screen.findByRole("button", { name: "Apply" });
+    for (const label of labels) {
+      await user.click(await screen.findByRole("checkbox", { name: label }));
+    }
+    await user.click(applyButton);
+
+    // then
+    expect(apply).toHaveBeenCalledWith(plan, {}, true);
+  });
+
+  test("given Apply fails when Retry is pressed then the plan is rebuilt and the apply is not repeated", async () => {
+    // given
+    jest.spyOn(logger, "error").mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      conflicts: [conflictWith(101, "Mine")],
+      report: {
+        ...emptyReport,
+        decks: [{ ...emptyDeckReport("Languages"), conflicts: 1 }],
+      },
+    };
+    const apply = jest.fn().mockRejectedValue(new Error("Anki write failed"));
+    const planAction = jest.fn().mockResolvedValue(plan);
+    const actions = {
+      apply,
+      mappingModels: async () => [],
+      plan: planAction,
+      saveMappings: async () => undefined,
+    };
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    await user.click(await screen.findByRole("radio", { name: "Push" }));
+    await user.click(await screen.findByRole("button", { name: "Apply" }));
+
+    // when
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
+
+    // then
+    expect(planAction).toHaveBeenCalledTimes(2);
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("button", { name: "Apply" })).toBeVisible();
+  });
+
   test("given a plan that reports progress when the host mounts then the counter advances", async () => {
     // given
     const reports = [3, 7];

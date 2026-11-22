@@ -23,6 +23,7 @@ const screens = [
   "sync-dialog/SyncDialog/Done",
   "sync-dialog/SyncDialog/Empty",
   "sync-dialog/SyncDialog/Failed",
+  "sync-dialog/SyncDialog/Flow",
   "sync-dialog/SyncDialog/Scanning",
   "sync-dialog/SyncDialog/Controls",
   "sync-dialog/SyncDialog/Mapping",

@@ -3,6 +3,8 @@ import type { Vault } from "obsidian";
 import {
   createNoteFencePattern,
   parseNoteSafely,
+  serializeYamlNote,
+  type YamlNote,
 } from "src/services/notes/document";
 import type { YamlEngine } from "src/services/yaml-engine";
 
@@ -103,5 +105,23 @@ export async function removeNoteFromFile(
     located.file,
     withoutFence(located.content, located.fence),
   );
+  return true;
+}
+
+export async function replaceNoteInFile(
+  vault: Vault,
+  path: string,
+  note: YamlNote,
+  yaml: YamlEngine,
+): Promise<boolean> {
+  const located = await locateFence(vault, path, note.id ?? -1, yaml);
+  if (located === null) {
+    return false;
+  }
+  const content =
+    located.content.slice(0, located.fence.start) +
+    serializeYamlNote(note, yaml) +
+    located.content.slice(located.fence.end);
+  await vault.modify(located.file, content);
   return true;
 }

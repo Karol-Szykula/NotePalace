@@ -21,5 +21,5 @@ export const maximalSyncReport: SyncReport = {
   invalid: 1,
   invalidFiles: [{ blocks: 2, path: "Broken.md" }],
   outsideRoot: 4,
-  purgedRecords: 1,
+  purgedRecords: 2,
 };

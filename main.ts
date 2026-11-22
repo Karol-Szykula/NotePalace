@@ -11,10 +11,12 @@ import { SyncDialogModal } from "src/gui/sync-dialog/SyncDialogModal";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
 import { planSync } from "src/services/commands/sync";
+import { applySync } from "src/services/commands/sync/apply";
 import { registerSyncCommands } from "src/services/commands/sync/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import { discoverModel } from "src/services/notes/fields";
 import { packsForModels, savePacks } from "src/services/notes/packs";
+import { obsidianYamlEngine } from "src/services/yaml-engine";
 import { watchNoteDeletions } from "src/services/vault/deletions";
 
 export default class NotePalace extends Plugin {
@@ -49,6 +51,20 @@ export default class NotePalace extends Plugin {
 
   openSyncDialog(): void {
     new SyncDialogModal(this.app, {
+      apply: async (plan, decisions, isDeletionConfirmed) => {
+        const report = await applySync(
+          {
+            anki: this.anki,
+            settings: this.settings,
+            vault: this.app.vault,
+            yaml: obsidianYamlEngine,
+          },
+          plan,
+          { decisions, isDeletionConfirmed },
+        );
+        await this.saveData(this.settings);
+        return report;
+      },
       mappingModels: async (blocked) =>
         Promise.all(
           blocked.map(async (blockedModel) => {

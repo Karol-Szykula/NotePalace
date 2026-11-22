@@ -32,7 +32,7 @@ export function summaryForReport(report: SyncReport): SyncSummaryCounts {
   return {
     changes: created + pushed,
     conflicts,
-    deletions: report.deleted,
+    deletions: report.purgedRecords,
   };
 }
 

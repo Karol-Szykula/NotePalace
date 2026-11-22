@@ -206,7 +206,30 @@ export function Flow(): JSX.Element {
       <SyncDialog
         onClose={() => undefined}
         phase={{
+          deletionConfirmations: [
+            {
+              count: 1,
+              isConfirmed: false,
+              kind: "delete",
+              onChange: () => undefined,
+            },
+            {
+              count: 1,
+              isConfirmed: false,
+              kind: "forgetAnkiGone",
+              onChange: () => undefined,
+            },
+            {
+              count: 1,
+              isConfirmed: false,
+              kind: "forgetVaultGone",
+              onChange: () => undefined,
+            },
+          ],
+          isApplyDisabled: true,
           kind: "review",
+          missingDecisions: 4,
+          onApply: () => undefined,
           onMapFields: () => setIsMapping(true),
           report: flowReport,
           rows: flowRows,

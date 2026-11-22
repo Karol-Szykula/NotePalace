@@ -9,6 +9,10 @@ import type {
   SyncReport,
 } from "src/services/commands/sync/report";
 import { SyncConflictChoice } from "./SyncConflictChoice";
+import {
+  SyncDeletionConfirmation,
+  type DeletionConfirmation,
+} from "./SyncDeletionConfirmation";
 import { syncDialogClasses } from "../classes";
 import { SyncNoteRow } from "./SyncNoteRow";
 import { SyncReferenceRow } from "./SyncReferenceRow";
@@ -39,6 +43,8 @@ interface SyncNoteRowData {
   readonly title: string;
 }
 
+type ConflictChoiceHandler = (noteId: number, choice: ConflictChoice) => void;
+
 interface SyncReferenceRowData {
   readonly id: string;
   readonly label: string;
@@ -60,8 +66,8 @@ type SyncRowData =
 export type SyncRows = Partial<Record<SyncCategoryId, readonly SyncRowData[]>>;
 
 export interface SyncBodyProps {
-  readonly onConflictChoice?:
-    ((noteId: number, choice: ConflictChoice) => void) | undefined;
+  readonly deletionConfirmations?: readonly DeletionConfirmation[] | undefined;
+  readonly onConflictChoice?: ConflictChoiceHandler | undefined;
   readonly onMapFields?: (() => void) | undefined;
   readonly report: SyncReport;
   readonly rows?: SyncRows | undefined;
@@ -107,7 +113,7 @@ const categories: readonly Category[] = [
     titleKey: "syncDialog.categories.outsideRoot",
   },
   {
-    count: (report) => report.deleted,
+    count: (report) => report.purgedRecords,
     isOpenByDefault: true,
     id: "deletions",
     titleKey: "syncDialog.categories.deletions",
@@ -204,20 +210,45 @@ function sectionAction(
   );
 }
 
+function sectionConfirmations(
+  category: Category,
+  deletionConfirmations: readonly DeletionConfirmation[] | undefined,
+): JSX.Element | undefined {
+  if (category.id !== "deletions" || !deletionConfirmations?.length) {
+    return undefined;
+  }
+  return (
+    <div className={syncDialogClasses.sectionConfirmation}>
+      {deletionConfirmations.map((confirmation) => (
+        <SyncDeletionConfirmation
+          confirmation={confirmation}
+          key={confirmation.kind}
+        />
+      ))}
+    </div>
+  );
+}
+
+function conflictChoiceHandler(
+  noteId: number | undefined,
+  onConflictChoice: ConflictChoiceHandler | undefined,
+): (choice: ConflictChoice) => void {
+  const isChoiceWired = noteId !== undefined && onConflictChoice !== undefined;
+  if (!isChoiceWired) {
+    return (): void => undefined;
+  }
+  return (choice: ConflictChoice): void => {
+    onConflictChoice(noteId, choice);
+  };
+}
+
 function rowElement(
   row: SyncRowData,
-  onConflictChoice:
-    ((noteId: number, choice: ConflictChoice) => void) | undefined,
+  onConflictChoice: ConflictChoiceHandler | undefined,
 ): JSX.Element {
   switch (row.kind) {
     case "note": {
-      const noteId = row.noteId;
-      const onChange =
-        noteId === undefined || onConflictChoice === undefined
-          ? (): void => undefined
-          : (choice: ConflictChoice): void => {
-              onConflictChoice(noteId, choice);
-            };
+      const onChange = conflictChoiceHandler(row.noteId, onConflictChoice);
       return (
         <SyncNoteRow
           action={
@@ -254,6 +285,7 @@ function rowElement(
 }
 
 export function SyncBody({
+  deletionConfirmations,
   onConflictChoice,
   onMapFields,
   report,
@@ -276,6 +308,7 @@ export function SyncBody({
             key={category.id}
             title={t(category.titleKey)}
           >
+            {sectionConfirmations(category, deletionConfirmations)}
             {(rows[category.id] ?? reportRows(report, category.id)).map((row) =>
               rowElement(row, onConflictChoice),
             )}

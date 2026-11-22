@@ -122,3 +122,28 @@ test("given a conflict row when the user picks a side then only that row keeps t
     ).not.toBeChecked();
   });
 });
+
+test("given every conflict is skipped when Apply is pressed then the dialog finishes without writing", async ({
+  obsidian,
+}) => {
+  // given
+  const { app, step } = obsidian;
+  await step("open the review", () => app.runCommand(syncCommandId));
+  const rows = await app.syncDialog.rowsIn("Conflicts");
+  const apply = await app.syncDialog.apply();
+  await expect(apply).toBeDisabled();
+
+  // when
+  await step("skip every conflict", async () => {
+    for (const row of await rows.all()) {
+      await (await app.syncDialog.choice(row, "Skip")).check();
+    }
+    await expect(apply).toBeEnabled();
+    await apply.click();
+  });
+
+  // then
+  await expect(await app.syncDialog.resultLine()).toHaveText(
+    "Sync finished. 0 notes written.",
+  );
+});
