@@ -14,6 +14,7 @@ import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappin
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { PlannedConflict } from "src/services/commands/sync/scan";
 import { emptyDeckReport } from "src/services/commands/sync/report";
+import type { SyncApplyResult } from "src/services/commands/sync/apply";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { logger } from "src/services/logger";
 
@@ -28,6 +29,25 @@ const emptyReport: SyncReport = {
   outsideRoot: 0,
   purgedRecords: 0,
 };
+
+function appliedResult(
+  report: SyncReport,
+  appliedCount: number,
+): SyncApplyResult {
+  return {
+    applied: {
+      deletions: [],
+      enrollments: [],
+      forgets: [],
+      imports: [],
+      pulls: [],
+      pushes: [],
+    },
+    appliedCount,
+    isStopped: false,
+    report,
+  };
+}
 
 const emptyPlan: SyncPlan = {
   blockIdFills: [],
@@ -274,7 +294,7 @@ describe("SyncDialogHost", () => {
         decks: [{ ...emptyDeckReport("Languages"), conflicts: 1 }],
       },
     };
-    const apply = jest.fn().mockResolvedValue(plan.report);
+    const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 1));
     const actions = {
       apply,
       mappingModels: async () => [],
@@ -292,10 +312,13 @@ describe("SyncDialogHost", () => {
     await user.click(screen.getByRole("radio", { name: "Push" }));
     expect(applyButton).toBeEnabled();
     await user.click(applyButton);
-    expect(apply).toHaveBeenCalledWith(plan, { 101: "push" }, true);
-    expect(
-      await screen.findByText("Sync finished. 1 note written."),
-    ).toBeVisible();
+    expect(apply).toHaveBeenCalledWith(
+      plan,
+      { 101: "push" },
+      true,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    expect(await screen.findByText("Sync finished. 1 change.")).toBeVisible();
   });
 
   test("given planned deletions when the review settles then Apply waits for the confirmation", async () => {
@@ -306,7 +329,7 @@ describe("SyncDialogHost", () => {
       deletions: [{ noteId: 404, path: "Languages/Gone.md" }],
       report: { ...emptyReport, deleted: 1, purgedRecords: 1 },
     };
-    const apply = jest.fn().mockResolvedValue(plan.report);
+    const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 1));
     const actions = {
       apply,
       mappingModels: async () => [],
@@ -327,7 +350,12 @@ describe("SyncDialogHost", () => {
     await user.click(confirmation);
     expect(applyButton).toBeEnabled();
     await user.click(applyButton);
-    expect(apply).toHaveBeenCalledWith(plan, {}, true);
+    expect(apply).toHaveBeenCalledWith(
+      plan,
+      {},
+      true,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 
   test("given only forgotten records when the review settles then the deletions section carries the confirmation", async () => {
@@ -338,7 +366,7 @@ describe("SyncDialogHost", () => {
       forgets: [404],
       report: { ...emptyReport, purgedRecords: 1 },
     };
-    const apply = jest.fn().mockResolvedValue(plan.report);
+    const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 1));
     const actions = {
       apply,
       mappingModels: async () => [],
@@ -358,7 +386,12 @@ describe("SyncDialogHost", () => {
     await user.click(confirmation);
     expect(applyButton).toBeEnabled();
     await user.click(applyButton);
-    expect(apply).toHaveBeenCalledWith(plan, {}, true);
+    expect(apply).toHaveBeenCalledWith(
+      plan,
+      {},
+      true,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 
   test("given every destructive case when all are confirmed then Apply writes the plan", async () => {
@@ -373,7 +406,7 @@ describe("SyncDialogHost", () => {
       forgets: [403],
       report: { ...emptyReport, deleted: 1, purgedRecords: 3 },
     };
-    const apply = jest.fn().mockResolvedValue(plan.report);
+    const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 3));
     const actions = {
       apply,
       mappingModels: async () => [],
@@ -395,7 +428,12 @@ describe("SyncDialogHost", () => {
     await user.click(applyButton);
 
     // then
-    expect(apply).toHaveBeenCalledWith(plan, {}, true);
+    expect(apply).toHaveBeenCalledWith(
+      plan,
+      {},
+      true,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 
   test("given Apply fails when Retry is pressed then the plan is rebuilt and the apply is not repeated", async () => {

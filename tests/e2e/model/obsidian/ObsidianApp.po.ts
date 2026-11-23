@@ -27,6 +27,10 @@ export class ObsidianApp {
     return this.page.locator(".workspace-tab-header.mod-active");
   }
 
+  get syncStatus(): Locator {
+    return this.page.locator(".notepalace-sync-status");
+  }
+
   get readingView(): Locator {
     return this.page.locator(".markdown-preview-view");
   }

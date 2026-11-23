@@ -113,7 +113,7 @@ describe("SyncDialog", () => {
     );
 
     // then
-    expect(screen.getByText("Sync finished. 12 notes written.")).toBeVisible();
+    expect(screen.getByText("Sync finished. 12 changes.")).toBeVisible();
     expect(
       container.querySelector(".notepalace-sync-dialog__summary"),
     ).not.toBeInTheDocument();

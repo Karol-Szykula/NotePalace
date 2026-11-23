@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { JSX } from "react";
+import { appliedRun } from "../../fixtures/sync-applied";
 import {
   type SyncDialogView,
   SyncDialog,
@@ -155,7 +156,13 @@ export function Applying(): JSX.Element {
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
         onClose={() => undefined}
-        phase={{ applied: 12, kind: "applying", total: 30 }}
+        phase={{
+          applied: 12,
+          current: "The capital of France",
+          kind: "applying",
+          onStop: () => undefined,
+          total: 30,
+        }}
       />
     </div>
   );
@@ -166,7 +173,7 @@ export function Done(): JSX.Element {
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
         onClose={() => undefined}
-        phase={{ applied: 12, kind: "done" }}
+        phase={{ applied: 8, data: appliedRun, kind: "done" }}
       />
     </div>
   );
@@ -177,7 +184,7 @@ export function Stopped(): JSX.Element {
     <div className="gallery__surface gallery__dialog-window">
       <SyncDialog
         onClose={() => undefined}
-        phase={{ applied: 12, kind: "stopped", total: 30 }}
+        phase={{ applied: 8, data: appliedRun, kind: "stopped", total: 30 }}
       />
     </div>
   );

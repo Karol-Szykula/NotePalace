@@ -7,8 +7,8 @@
 ## Legend
 
 - **planned** - the target in this document; the implementation step has not landed.
-- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, conflict rows with their details and rationale, Push/Pull/Skip, the destructive confirmations, Apply into applying, done or failed with Retry re-planning, Map fields listing the plan's blocked models with their real Anki fields, Save writing the packs and returning through a re-plan, Close.
-- **view only** - built and storied, not reachable yet: the stopped result (#235).
+- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, conflict rows with their details and rationale, Push/Pull/Skip, the destructive confirmations, Apply with live progress and Stop, close during a write guarded by a stop question, done or stopped with a grouped report and Copy, the status bar's last-run summary and report reopening, Map fields listing the plan's blocked models with their real Anki fields, Save writing the packs and returning through a re-plan, Close.
+- **view only** - built and storied, not reachable yet: nothing.
 
 The flow draws calls solid and returns dashed; `AnkiConnect` is its only Anki
 boundary and `Vault + settings` the Obsidian side. The composite draws props
@@ -73,24 +73,36 @@ sequenceDiagram
   alt Apply
     User->>UI: Apply
     UI->>Plugin: onApply
-    Plugin->>Sync: apply()
+    Plugin->>Sync: apply(control)
     Sync->>Vault: write files, settings, ledger
     Sync->>Conn: add / update / delete / media
     Conn->>Anki: HTTP request
-    Sync-->>Plugin: progress + report
-    Plugin-->>UI: applying -> done
+    Sync-->>Plugin: progress + applied subset
+    Plugin-->>UI: applying with live progress -> done / stopped
   else Stop
     User->>UI: Stop
     UI->>Plugin: onStop
     Plugin->>Sync: stop()
-    Sync-->>Plugin: stopped
-    Plugin-->>UI: applying -> stopped
+    Sync-->>Plugin: stopped + applied subset
+    Plugin-->>UI: stopped + grouped report
   end
 
-  User->>UI: Close
-  UI->>Plugin: close
-  Plugin->>Sync: stop if running
+  alt Close during write
+    User->>UI: Close
+    UI->>Plugin: requestClose
+    alt confirm stop
+      Plugin->>Sync: stop()
+      Sync-->>Plugin: stopped + applied subset
+    end
+    Plugin-->>UI: done / stopped / failed
+  else Close after done
+    User->>UI: Close
+    UI->>Plugin: close
+  end
   Plugin-->>UI: status bar
+  User->>UI: click status bar
+  UI->>Plugin: open last report
+  Plugin-->>UI: report, without a new plan
 
   opt CLI
     CLI->>Sync: same actions/service (no new flags)
@@ -105,7 +117,7 @@ sequenceDiagram
 
 Rendered: [`diagrams/sync-dialog-flow.svg`](diagrams/sync-dialog-flow.svg).
 
-**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan` and `apply`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries, including conflicts with their details and rationale. Each conflict takes Push, Pull or Skip; a destructive plan asks for each destructive case to be confirmed; Apply waits for both, then shows applying, done or a failure whose Retry re-plans. The CLI runs the same plan and apply with no flag and no new confirmation.
+**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan` and `apply`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries, including conflicts with their details and rationale. Each conflict takes Push, Pull or Skip; a destructive plan asks for each destructive case to be confirmed; Apply waits for both, then shows applying with live progress and Stop, done or stopped with a grouped report and Copy, or a failure whose Retry re-plans. Close during a write asks whether to stop; the status bar keeps the run summary and reopens the last report without a new plan. The CLI runs the same plan and apply with no flag and no new confirmation.
 
 | Part | Source |
 | --- | --- |
@@ -138,8 +150,7 @@ flowchart TB
   run -->|"report, rows"| review["SyncReview"]
   run -->|"summary"| empty["SyncEmpty"]
   run -->|"applying"| applying["SyncApplying"]
-  run ==>|"done"| result["SyncResult"]
-  run -.->|"stopped (#235)"| result
+  run ==>|"done / stopped"| result["SyncResult"]
 
   review -->|"summary ?? emptySummary"| summary["SyncSummary"]
   review -->|"rows ?? reportRows"| body["SyncBody"]
@@ -152,14 +163,16 @@ flowchart TB
   screen -->|"isDirty, Save, Back"| mapfooter["SyncMappingFooter"]
   mappingList -->|"mapping"| fields["ModelFields<br/>mapping[field] ?? skippedTarget"]
 
-  footer ==>|"onClose"| modal
+  footer ==>|"onClose"| host
   failed ==>|"onRetry"| host
   review ==>|"apply (#234)"| host
   body ==>|"onMapFields (#230)"| host
   choice ==>|"onConflictChoice (#233)"| host
   mappingList ==>|"onMappingsChange (#230)"| host
   mapfooter ==>|"save / cancel (#231)"| host
-  applying -.->|"stop (#235)"| host
+  applying ==>|"stop"| host
+  main -->|"progress / last report"| status["Status bar item"]
+  status -->|"open report"| modal
 ```
 
 Rendered: [`diagrams/sync-dialog-composite.svg`](diagrams/sync-dialog-composite.svg).
@@ -168,5 +181,7 @@ The mapping screen is wired through `view` (#230/#231): `models`, `mappings`,
 `isDirty`, `onSave`, `onCancel` and `onMappingsChange`. The review emits
 `onMapFields` (#230) and each conflict row emits `onConflictChoice` (#233);
 Apply (#234) passes the decisions and the destructive confirmations to the
-host, which settles on applying, done or failed. The applying phase will emit
-`stop` (#235).
+host, which settles on applying with live progress, done with a grouped report
+and Copy, stopped, or failed. Close during a write asks whether to stop; a run
+that settles first shows its result. The status bar opens the last report
+without re-planning (#251).

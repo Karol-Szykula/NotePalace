@@ -27,10 +27,7 @@ function FailureFooter(
         {t("syncDialog.saveFailed", { reason: props.reason })}
       </span>
       <div className={syncDialogClasses.footerActions}>
-        <Button
-          className={syncDialogClasses.wideButton}
-          onClick={props.onDismissSaveFailure}
-        >
+        <Button onClick={props.onDismissSaveFailure}>
           {t("syncDialog.keepEditing")}
         </Button>
         <Button disabled={props.isSaving} onClick={props.onSave}>
@@ -69,10 +66,7 @@ export function SyncMappingFooter({
           {t("syncDialog.discardChanges")}
         </span>
         <div className={syncDialogClasses.footerActions}>
-          <Button
-            className={syncDialogClasses.wideButton}
-            onClick={() => setIsConfirming(false)}
-          >
+          <Button onClick={() => setIsConfirming(false)}>
             {t("syncDialog.keepEditing")}
           </Button>
           <Button onClick={onCancel}>{t("syncDialog.discard")}</Button>

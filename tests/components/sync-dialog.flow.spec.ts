@@ -46,6 +46,27 @@ test("given a long conflict front when the flow is mounted then the row ellipsiz
   expect(sizes.scrollWidth).toBeGreaterThan(sizes.clientWidth);
 });
 
+test("given the review footer when mounted then Close and Apply share a width", async ({
+  mount,
+}) => {
+  // given
+  const storyId = "sync-dialog/SyncDialog/Flow";
+  const root = await mount(storyId);
+  const dialog = syncDialog(root);
+  const close = dialog.close();
+  const apply = dialog.apply();
+
+  // when
+  const closeBox = await close.boundingBox();
+  const applyBox = await apply.boundingBox();
+
+  // then
+  expect(closeBox).not.toBeNull();
+  expect(applyBox).not.toBeNull();
+  expect(closeBox?.width).toBe(applyBox?.width);
+  expect(closeBox?.width).toBeGreaterThan(0);
+});
+
 test("given the review when Map fields is pressed then the mapping screen lists the models", async ({
   mount,
 }) => {

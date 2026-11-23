@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 
 export function syncDialog(root: Locator) {
   return {
+    apply: () => root.getByRole("button", { name: "Apply" }),
     cancel: () => root.getByRole("button", { name: "Cancel" }),
     close: () => root.getByRole("button", { name: "Close" }),
     mapFields: () => root.getByRole("button", { name: "Map fields" }),

@@ -18,7 +18,7 @@ import {
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { createSettings } from "../../../helpers/settings";
-import { errorText, parseSuccess } from "../../../helpers/cli";
+import { errorText, parseFailure, parseSuccess } from "../../../helpers/cli";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
 import {
@@ -86,6 +86,45 @@ describe("createSyncCliHandler", () => {
     expect(report.decks[0]).toMatchObject({ pushed: 1, awaitingImport: 1 });
     expect(save).toHaveBeenCalledTimes(1);
     expect(mutatingRequests()).not.toEqual([]);
+  });
+
+  test("given the second import fails when run then the ledger of the first import is saved", async () => {
+    // given
+    const vault = vaultWith({});
+    const settings = await syncedSettings({});
+    respondWithDecks({
+      Languages: [
+        basicAnkiNote(101, 100, "Bonjour", "Hello"),
+        basicAnkiNote(102, 100, "Merci", "Thank you"),
+      ],
+    });
+    const originalCreate = vault.create.bind(vault);
+    let creates = 0;
+    jest.spyOn(vault, "create").mockImplementation(async (path, data) => {
+      creates += 1;
+      if (creates === 2) {
+        throw new Error("the disk is full");
+      }
+      return await originalCreate(path, data);
+    });
+    const save = jest.fn(async () => {});
+    const handler = createSyncCliHandler({
+      anki: new Anki(),
+      save,
+      settings,
+      vault,
+      yaml: jsonEngine,
+    });
+
+    // when
+    const output = await handler({ format: "json" });
+
+    // then
+    const failure = parseFailure(output);
+    expect(failure.error.message).toContain("the disk is full");
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(settings.noteLifecycle[101]).toBeDefined();
+    expect(settings.noteLifecycle[102]).toBeUndefined();
   });
 
   test("given an unchanged note when run without format then returns the text report and saves", async () => {

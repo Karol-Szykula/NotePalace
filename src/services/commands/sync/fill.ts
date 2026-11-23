@@ -226,9 +226,13 @@ export async function applyBlockIdFills(
   vault: Vault,
   fills: readonly BlockIdFill[],
   yaml: YamlEngine = obsidianYamlEngine,
+  signal?: AbortSignal,
 ): Promise<number> {
   let filled = 0;
   for (const fill of fills) {
+    if (signal?.aborted === true) {
+      break;
+    }
     filled += await applyFill(vault, fill, yaml);
   }
   return filled;

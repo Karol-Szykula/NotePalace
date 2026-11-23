@@ -1,19 +1,72 @@
 import type { ISettings } from "src/conf/settings";
 import type { ConflictDecisions } from "src/entities/conflict-choice";
-import { applyAnkiDeletions } from "src/services/commands/sync/deletions";
-import { applyImports } from "src/services/commands/sync/import";
-import { applyBlockIdFills } from "src/services/commands/sync/fill";
-import { applyPushes } from "src/services/commands/sync/decks";
+import type { PushedNote } from "src/services/commands/push";
+import { pushedNoteTitle } from "src/services/commands/push-title";
+import {
+  isStopRequested,
+  type SyncApplyControl,
+  type SyncApplyStepKind,
+} from "src/services/commands/sync/apply-control";
 import { applyConflictDecisions } from "src/services/commands/sync/conflicts";
-import { hasDestructiveActions } from "src/services/commands/sync/decisions";
 import type { SyncPlan } from "src/services/commands/sync/contract";
-import type { PlannedEnrollment } from "src/services/commands/sync/scan";
+import { applyPushedNote } from "src/services/commands/sync/decks";
+import {
+  applyTotalFor,
+  hasDestructiveActions,
+} from "src/services/commands/sync/decisions";
+import {
+  applyAnkiDeletions,
+  type PlannedDeletion,
+} from "src/services/commands/sync/deletions";
+import { applyBlockIdFills } from "src/services/commands/sync/fill";
+import {
+  applyImports,
+  type PlannedImport,
+} from "src/services/commands/sync/import";
+import type {
+  PlannedConflict,
+  PlannedEnrollment,
+} from "src/services/commands/sync/scan";
 import type { SyncApplyScope } from "src/services/commands/sync/scope";
 import type { SyncReport } from "src/services/commands/sync/report";
 
 export interface SyncApplyOptions {
+  readonly control?: SyncApplyControl | undefined;
   readonly decisions: ConflictDecisions;
   readonly isDeletionConfirmed: boolean;
+}
+
+export interface SyncApplied {
+  readonly deletions: readonly PlannedDeletion[];
+  readonly enrollments: readonly PlannedEnrollment[];
+  readonly forgets: readonly number[];
+  readonly imports: readonly PlannedImport[];
+  readonly pulls: readonly PlannedConflict[];
+  readonly pushes: readonly PushedNote[];
+}
+
+export interface SyncApplyResult {
+  readonly applied: SyncApplied;
+  readonly appliedCount: number;
+  readonly isStopped: boolean;
+  readonly report: SyncReport;
+}
+
+interface MutableApplied {
+  deletions: PlannedDeletion[];
+  enrollments: PlannedEnrollment[];
+  forgets: number[];
+  imports: PlannedImport[];
+  pulls: PlannedConflict[];
+  pushes: PushedNote[];
+}
+
+interface RunState {
+  readonly applied: MutableApplied;
+  appliedCount: number;
+  readonly control: SyncApplyControl | undefined;
+  deleted: number;
+  readonly total: number;
 }
 
 const defaultSyncApplyOptions: SyncApplyOptions = {
@@ -42,13 +95,181 @@ function applyUntrackedMedia(
   }
 }
 
-function applyEnrollments(
+function applyEnrollment(
+  settings: ISettings,
+  enrollment: PlannedEnrollment,
+): void {
+  settings.noteLifecycle[enrollment.noteId] = enrollment.record;
+}
+
+function emptyApplied(): MutableApplied {
+  return {
+    deletions: [],
+    enrollments: [],
+    forgets: [],
+    imports: [],
+    pulls: [],
+    pushes: [],
+  };
+}
+
+function createRunState(plan: SyncPlan, options: SyncApplyOptions): RunState {
+  return {
+    applied: emptyApplied(),
+    appliedCount: 0,
+    control: options.control,
+    deleted: 0,
+    total: applyTotalFor(plan, options.decisions, options.isDeletionConfirmed),
+  };
+}
+
+function step(state: RunState, kind: SyncApplyStepKind, current: string): void {
+  state.appliedCount += 1;
+  state.control?.onProgress?.({
+    applied: state.appliedCount,
+    current,
+    kind,
+    total: state.total,
+  });
+}
+
+function resultFor(plan: SyncPlan, state: RunState): SyncApplyResult {
+  return {
+    applied: state.applied,
+    appliedCount: state.appliedCount,
+    isStopped:
+      isStopRequested(state.control) && state.appliedCount < state.total,
+    report: { ...plan.report, deleted: state.deleted },
+  };
+}
+
+async function applyImportPhase(
+  scope: SyncApplyScope,
+  plan: SyncPlan,
+  state: RunState,
+): Promise<boolean> {
+  await applyImports(scope, plan.imports, state.control?.signal, (item) => {
+    state.applied.imports.push(item);
+    step(state, "import", item.fields.front);
+  });
+  return isStopRequested(state.control);
+}
+
+function applyEnrollmentPhase(
   settings: ISettings,
   enrollments: readonly PlannedEnrollment[],
-): void {
+  state: RunState,
+): boolean {
   for (const enrollment of enrollments) {
-    settings.noteLifecycle[enrollment.noteId] = enrollment.record;
+    if (isStopRequested(state.control)) {
+      return true;
+    }
+    applyEnrollment(settings, enrollment);
+    state.applied.enrollments.push(enrollment);
+    step(state, "enroll", enrollment.front);
   }
+  return false;
+}
+
+async function applyPushPhase(
+  scope: SyncApplyScope,
+  pushes: readonly PushedNote[],
+  state: RunState,
+): Promise<boolean> {
+  for (const pushed of pushes) {
+    if (isStopRequested(state.control)) {
+      return true;
+    }
+    await applyPushedNote(scope, pushed);
+    state.applied.pushes.push(pushed);
+    step(state, "push", pushedNoteTitle(pushed));
+  }
+  return false;
+}
+
+async function applyConflictPhase(
+  scope: SyncApplyScope,
+  plan: SyncPlan,
+  decisions: ConflictDecisions,
+  state: RunState,
+): Promise<boolean> {
+  const conflicts = await applyConflictDecisions(
+    scope,
+    plan.conflicts,
+    decisions,
+    state.control?.signal,
+  );
+  for (const appliedConflict of conflicts) {
+    if (appliedConflict.kind === "pull") {
+      state.applied.pulls.push(appliedConflict.conflict);
+    } else if (appliedConflict.pushed !== undefined) {
+      state.applied.pushes.push(appliedConflict.pushed);
+    }
+    step(state, appliedConflict.kind, appliedConflict.conflict.block.front);
+  }
+  return isStopRequested(state.control);
+}
+
+async function applyDeletionPhase(
+  scope: SyncApplyScope,
+  plan: SyncPlan,
+  state: RunState,
+): Promise<void> {
+  const result = await applyAnkiDeletions(
+    scope,
+    plan.deletions,
+    plan.forgets,
+    state.control?.signal,
+  );
+  state.deleted = result.deleted;
+  for (const deletion of result.deletions) {
+    state.applied.deletions.push(deletion);
+    step(
+      state,
+      deletion.path === null ? "forget" : "delete",
+      deletion.path ?? String(deletion.noteId),
+    );
+  }
+  for (const noteId of result.forgets) {
+    state.applied.forgets.push(noteId);
+    step(state, "forget", String(noteId));
+  }
+}
+
+export async function applySyncRun(
+  scope: SyncApplyScope,
+  plan: SyncPlan,
+  options: SyncApplyOptions = defaultSyncApplyOptions,
+): Promise<SyncApplyResult> {
+  assertDestructiveConfirmed(plan, options);
+  const state = createRunState(plan, options);
+  if (isStopRequested(state.control)) {
+    return resultFor(plan, state);
+  }
+  await applyBlockIdFills(
+    scope.vault,
+    plan.blockIdFills,
+    scope.yaml,
+    state.control?.signal,
+  );
+  if (isStopRequested(state.control)) {
+    return resultFor(plan, state);
+  }
+  if (await applyImportPhase(scope, plan, state)) {
+    return resultFor(plan, state);
+  }
+  if (applyEnrollmentPhase(scope.settings, plan.enrollments, state)) {
+    return resultFor(plan, state);
+  }
+  applyUntrackedMedia(scope.settings, plan.untrackedMedia);
+  if (await applyPushPhase(scope, plan.pushes, state)) {
+    return resultFor(plan, state);
+  }
+  if (await applyConflictPhase(scope, plan, options.decisions, state)) {
+    return resultFor(plan, state);
+  }
+  await applyDeletionPhase(scope, plan, state);
+  return resultFor(plan, state);
 }
 
 export async function applySync(
@@ -56,13 +277,5 @@ export async function applySync(
   plan: SyncPlan,
   options: SyncApplyOptions = defaultSyncApplyOptions,
 ): Promise<SyncReport> {
-  assertDestructiveConfirmed(plan, options);
-  await applyBlockIdFills(scope.vault, plan.blockIdFills, scope.yaml);
-  await applyImports(scope, plan.imports);
-  applyEnrollments(scope.settings, plan.enrollments);
-  applyUntrackedMedia(scope.settings, plan.untrackedMedia);
-  await applyPushes(scope, plan.pushes);
-  await applyConflictDecisions(scope, plan.conflicts, options.decisions);
-  const deleted = await applyAnkiDeletions(scope, plan.deletions, plan.forgets);
-  return { ...plan.report, deleted };
+  return (await applySyncRun(scope, plan, options)).report;
 }

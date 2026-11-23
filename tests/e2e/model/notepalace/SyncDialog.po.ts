@@ -69,6 +69,22 @@ export class SyncDialog {
     return (await this.root()).getByRole("button", { name: "Apply" });
   }
 
+  async applying(): Promise<Locator> {
+    return (await this.root()).locator(".notepalace-sync-dialog__applying");
+  }
+
+  async closePrompt(): Promise<Locator> {
+    return (await this.root()).getByText("Stop the run and close?");
+  }
+
+  async stop(): Promise<Locator> {
+    return (await this.root()).getByRole("button", { name: "Stop" });
+  }
+
+  async stopAndClose(): Promise<Locator> {
+    return (await this.root()).getByRole("button", { name: "Stop and close" });
+  }
+
   async resultLine(): Promise<Locator> {
     return (await this.root()).locator(".notepalace-sync-dialog__result-line");
   }

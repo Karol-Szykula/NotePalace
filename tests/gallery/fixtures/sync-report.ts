@@ -6,7 +6,7 @@ export const maximalSyncReport: SyncReport = {
       awaitingImport: 2,
       conflicts: 3,
       created: 4,
-      deckName: "Default",
+      deckName: "Languages::French",
       missing: 5,
       pushed: 6,
       skippedImport: 1,
@@ -16,10 +16,16 @@ export const maximalSyncReport: SyncReport = {
   ],
   deleted: 2,
   duplicated: 1,
-  duplicates: [{ noteId: 42, occurrences: 2, paths: ["a.md", "b.md"] }],
+  duplicates: [
+    {
+      noteId: 42,
+      occurrences: 2,
+      paths: ["Languages/French/Verbs.md", "Archive/French/Verbs.md"],
+    },
+  ],
   enrolled: 3,
   invalid: 1,
-  invalidFiles: [{ blocks: 2, path: "Broken.md" }],
+  invalidFiles: [{ blocks: 2, path: "Archive/Broken note.md" }],
   outsideRoot: 4,
   purgedRecords: 2,
 };

@@ -1,7 +1,7 @@
 import { TFile } from "obsidian";
 import type { ConflictDecisions } from "src/entities/conflict-choice";
 import { buildPushedNote, type PushedNote } from "src/services/commands/push";
-import { applyPushes } from "src/services/commands/sync/decks";
+import { applyPushedNote } from "src/services/commands/sync/decks";
 import type { PlannedConflict } from "src/services/commands/sync/scan";
 import type { SyncApplyScope } from "src/services/commands/sync/scope";
 import { buildYamlNoteFields } from "src/services/notes/fields";
@@ -97,15 +97,24 @@ async function applyPush(
   );
 }
 
+export interface AppliedConflict {
+  readonly conflict: PlannedConflict;
+  readonly kind: "pull" | "push";
+  readonly pushed?: PushedNote | undefined;
+}
+
 export async function applyConflictDecisions(
   scope: SyncApplyScope,
   conflicts: readonly PlannedConflict[],
   decisions: ConflictDecisions,
-): Promise<number> {
-  const pushes: PushedNote[] = [];
+  signal?: AbortSignal,
+): Promise<readonly AppliedConflict[]> {
+  const applied: AppliedConflict[] = [];
   const allocator = mediaNameAllocator();
-  let applied = 0;
   for (const conflict of conflicts) {
+    if (signal?.aborted === true) {
+      break;
+    }
     const choice = decisions[conflict.note.noteId];
     if (choice === undefined || choice === "skip") {
       continue;
@@ -116,12 +125,13 @@ export async function applyConflictDecisions(
       throw new Error(`the conflict model ${modelName} has no pack`);
     }
     if (choice === "push") {
-      pushes.push(await applyPush(scope, conflict, pack, allocator));
+      const pushed = await applyPush(scope, conflict, pack, allocator);
+      await applyPushedNote(scope, pushed);
+      applied.push({ conflict, kind: "push", pushed });
     } else {
       await applyPull(scope, conflict, pack);
+      applied.push({ conflict, kind: "pull" });
     }
-    applied += 1;
   }
-  await applyPushes(scope, pushes);
   return applied;
 }

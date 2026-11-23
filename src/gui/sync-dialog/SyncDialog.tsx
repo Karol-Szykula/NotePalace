@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import type { ConflictChoice } from "src/entities/conflict-choice";
 import { t, type MessageKey } from "src/i18n";
+import type { SyncApplied } from "src/services/commands/sync/apply";
 import type { SyncReport } from "src/services/commands/sync/report";
 import { syncDialogClasses } from "./classes";
 import type { SyncRows } from "./components/SyncBody";
@@ -24,11 +25,21 @@ import { SyncScanning } from "./phases/SyncScanning";
 
 export type SyncDialogPhase =
   | {
-      readonly kind: "applying";
       readonly applied: number;
+      readonly current?: string | undefined;
+      readonly isCloseRequested?: boolean | undefined;
+      readonly isStopping?: boolean | undefined;
+      readonly kind: "applying";
+      readonly onCancelClose?: (() => void) | undefined;
+      readonly onConfirmClose?: (() => void) | undefined;
+      readonly onStop?: (() => void) | undefined;
       readonly total: number;
     }
-  | { readonly kind: "done"; readonly applied: number }
+  | {
+      readonly applied: number;
+      readonly data?: SyncApplied | undefined;
+      readonly kind: "done";
+    }
   | {
       readonly kind: "failed";
       readonly onRetry: () => void;
@@ -50,8 +61,9 @@ export type SyncDialogPhase =
     }
   | { readonly kind: "scanning"; readonly scanned: number }
   | {
-      readonly kind: "stopped";
       readonly applied: number;
+      readonly data?: SyncApplied | undefined;
+      readonly kind: "stopped";
       readonly total: number;
     };
 
@@ -85,9 +97,22 @@ function phaseContent(
 ): JSX.Element {
   switch (phase?.kind) {
     case "applying":
-      return <SyncApplying applied={phase.applied} total={phase.total} />;
+      return (
+        <SyncApplying
+          applied={phase.applied}
+          current={phase.current}
+          isCloseRequested={phase.isCloseRequested}
+          isStopping={phase.isStopping}
+          onCancelClose={phase.onCancelClose}
+          onConfirmClose={phase.onConfirmClose}
+          onStop={phase.onStop}
+          total={phase.total}
+        />
+      );
     case "done":
-      return <SyncResult applied={phase.applied} outcome="done" />;
+      return (
+        <SyncResult applied={phase.applied} data={phase.data} outcome="done" />
+      );
     case "failed":
       return (
         <SyncFailed
@@ -113,6 +138,7 @@ function phaseContent(
       return (
         <SyncResult
           applied={phase.applied}
+          data={phase.data}
           outcome="stopped"
           total={phase.total}
         />

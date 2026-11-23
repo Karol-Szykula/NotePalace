@@ -190,37 +190,41 @@ async function removePlannedFile(
   );
 }
 
-async function removePlannedFiles(
-  scope: DeletionApplyScope,
-  deletions: readonly PlannedDeletion[],
-): Promise<number> {
-  let deleted = 0;
-  for (const deletion of deletions) {
-    if (await removePlannedFile(scope, deletion)) {
-      deleted += 1;
-    }
-  }
-  return deleted;
-}
-
-function plannedNoteIds(deletions: readonly PlannedDeletion[]): number[] {
-  return deletions.map((item) => item.noteId);
-}
-
-function forgetPlannedRecords(
-  settings: ISettings,
-  deletions: readonly PlannedDeletion[],
-  forgotten: readonly number[],
-): void {
-  forgetRecords(settings, [...plannedNoteIds(deletions), ...forgotten]);
+export interface AppliedDeletions {
+  readonly deleted: number;
+  readonly deletions: readonly PlannedDeletion[];
+  readonly forgets: readonly number[];
 }
 
 export async function applyAnkiDeletions(
   scope: DeletionApplyScope,
   deletions: readonly PlannedDeletion[],
   forgotten: readonly number[],
-): Promise<number> {
-  const deleted = await removePlannedFiles(scope, deletions);
-  forgetPlannedRecords(scope.settings, deletions, forgotten);
-  return deleted;
+  signal?: AbortSignal,
+): Promise<AppliedDeletions> {
+  const appliedDeletions: PlannedDeletion[] = [];
+  const appliedForgets: number[] = [];
+  let deleted = 0;
+  for (const deletion of deletions) {
+    if (signal?.aborted === true) {
+      break;
+    }
+    if (await removePlannedFile(scope, deletion)) {
+      deleted += 1;
+    }
+    forgetRecords(scope.settings, [deletion.noteId]);
+    appliedDeletions.push(deletion);
+  }
+  for (const noteId of forgotten) {
+    if (signal?.aborted === true) {
+      break;
+    }
+    forgetRecords(scope.settings, [noteId]);
+    appliedForgets.push(noteId);
+  }
+  return {
+    deleted,
+    deletions: appliedDeletions,
+    forgets: appliedForgets,
+  };
 }

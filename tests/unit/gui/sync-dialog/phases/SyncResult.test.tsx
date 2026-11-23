@@ -9,7 +9,7 @@ import { render, screen } from "@testing-library/react";
 import { SyncResult } from "src/gui/sync-dialog/phases/SyncResult";
 
 describe("SyncResult", () => {
-  test("given a finished run when rendered then the line names how many notes were written", () => {
+  test("given a finished run when rendered then the line names how many changes were applied", () => {
     // given
     const applied = 12;
 
@@ -17,10 +17,10 @@ describe("SyncResult", () => {
     render(<SyncResult applied={applied} outcome="done" />);
 
     // then
-    expect(screen.getByText("Sync finished. 12 notes written.")).toBeVisible();
+    expect(screen.getByText("Sync finished. 12 changes.")).toBeVisible();
   });
 
-  test("given one written note when rendered then the line is singular", () => {
+  test("given one change when rendered then the line is singular", () => {
     // given
     const applied = 1;
 
@@ -28,10 +28,10 @@ describe("SyncResult", () => {
     render(<SyncResult applied={applied} outcome="done" />);
 
     // then
-    expect(screen.getByText("Sync finished. 1 note written.")).toBeVisible();
+    expect(screen.getByText("Sync finished. 1 change.")).toBeVisible();
   });
 
-  test("given a stopped run when rendered then the line carries what was written and the total", () => {
+  test("given a stopped run when rendered then the line carries what was applied and the total", () => {
     // given
     const applied = 12;
     const total = 30;
@@ -40,7 +40,7 @@ describe("SyncResult", () => {
     render(<SyncResult applied={applied} outcome="stopped" total={total} />);
 
     // then
-    expect(screen.getByText("Stopped after 12 of 30 notes.")).toBeVisible();
+    expect(screen.getByText("Stopped after 12 of 30 changes.")).toBeVisible();
   });
 
   test("given either outcome when rendered then it is announced once", () => {
@@ -52,7 +52,7 @@ describe("SyncResult", () => {
 
     // then
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Sync finished. 12 notes written.",
+      "Sync finished. 12 changes.",
     );
   });
 });

@@ -114,9 +114,18 @@ async function writeImport(
 export async function applyImports(
   scope: ImportWriteScope,
   imports: readonly PlannedImport[],
-): Promise<void> {
+  signal?: AbortSignal,
+  onApplied?: (item: PlannedImport) => void,
+): Promise<readonly PlannedImport[]> {
   const taken = new Set<string>();
+  const applied: PlannedImport[] = [];
   for (const item of imports) {
+    if (signal?.aborted === true) {
+      break;
+    }
     await writeImport(scope, item, taken);
+    applied.push(item);
+    onApplied?.(item);
   }
+  return applied;
 }

@@ -68,8 +68,11 @@ export function createSyncCliHandler(deps: SyncCliDeps): CliHandler {
       vault: deps.vault,
       yaml,
     };
-    const report = await applySync(scope, plan);
-    await deps.save();
-    return renderReport(report, format);
+    try {
+      const report = await applySync(scope, plan);
+      return renderReport(report, format);
+    } finally {
+      await deps.save();
+    }
   });
 }

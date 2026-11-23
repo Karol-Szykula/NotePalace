@@ -144,6 +144,6 @@ test("given every conflict is skipped when Apply is pressed then the dialog fini
 
   // then
   await expect(await app.syncDialog.resultLine()).toHaveText(
-    "Sync finished. 0 notes written.",
+    "Sync finished. 0 changes.",
   );
 });

@@ -1,5 +1,6 @@
-import { addIcon, MarkdownRenderer, Plugin } from "obsidian";
+import { addIcon, MarkdownRenderer, Notice, Plugin } from "obsidian";
 import type { ISettings } from "src/conf/settings";
+import type { ConflictDecisions } from "src/entities/conflict-choice";
 import { normalizeSettings } from "src/conf/normalize-settings";
 import { t } from "src/i18n";
 import { SettingsTab } from "src/gui/settings-tab";
@@ -11,16 +12,34 @@ import { SyncDialogModal } from "src/gui/sync-dialog/SyncDialogModal";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
 import { planSync } from "src/services/commands/sync";
-import { applySync } from "src/services/commands/sync/apply";
+import {
+  applySyncRun,
+  type SyncApplyResult,
+} from "src/services/commands/sync/apply";
+import type { SyncApplyControl } from "src/services/commands/sync/apply-control";
+import { applyTotalFor } from "src/services/commands/sync/decisions";
+import { syncResultText } from "src/services/commands/sync/status-text";
+import type { SyncDialogActions } from "src/gui/sync-dialog/SyncDialogHost";
+import type { SyncPlan } from "src/services/commands/sync/contract";
 import { registerSyncCommands } from "src/services/commands/sync/commands";
 import { registerNoteFormCommands } from "src/gui/note-form/commands";
 import { discoverModel } from "src/services/notes/fields";
 import { packsForModels, savePacks } from "src/services/notes/packs";
 import { obsidianYamlEngine } from "src/services/yaml-engine";
 import { watchNoteDeletions } from "src/services/vault/deletions";
+import { describeError } from "src/utils";
+
+const syncStatusClass = "notepalace-sync-status";
 
 export default class NotePalace extends Plugin {
   private ankiInstance: Anki | null = null;
+  private lastRun: {
+    readonly result: SyncApplyResult;
+    readonly total: number;
+  } | null = null;
+  private lastRunFailed = false;
+  private syncDialog: SyncDialogModal | null = null;
+  private syncStatusItem: HTMLElement | null = null;
   override settings!: ISettings;
 
   get anki(): Anki {
@@ -47,24 +66,49 @@ export default class NotePalace extends Plugin {
     registerCliCommands(this);
     registerNoteFormCommands(this);
     this.startAnkiStatusPolling(this.anki, this.addStatusBarItem());
+    this.syncStatusItem = this.addStatusBarItem();
+    this.syncStatusItem.classList.add(syncStatusClass);
+    this.registerDomEvent(this.syncStatusItem, "click", () => {
+      this.openLastRunReport();
+    });
   }
 
   openSyncDialog(): void {
-    new SyncDialogModal(this.app, {
-      apply: async (plan, decisions, isDeletionConfirmed) => {
-        const report = await applySync(
-          {
-            anki: this.anki,
-            settings: this.settings,
-            vault: this.app.vault,
-            yaml: obsidianYamlEngine,
-          },
-          plan,
-          { decisions, isDeletionConfirmed },
-        );
-        await this.saveData(this.settings);
-        return report;
+    const modal = new SyncDialogModal(this.app, this.syncDialogActions(), {
+      onClosed: () => {
+        this.syncDialog = null;
       },
+    });
+    this.syncDialog = modal;
+    modal.open();
+  }
+
+  private openLastRunReport(): void {
+    if (this.syncDialog !== null) {
+      return;
+    }
+    if (this.lastRunFailed) {
+      this.openSyncDialog();
+      return;
+    }
+    const lastRun = this.lastRun;
+    if (lastRun === null) {
+      return;
+    }
+    const modal = new SyncDialogModal(this.app, this.syncDialogActions(), {
+      onClosed: () => {
+        this.syncDialog = null;
+      },
+      report: lastRun,
+    });
+    this.syncDialog = modal;
+    modal.open();
+  }
+
+  private syncDialogActions(): SyncDialogActions {
+    return {
+      apply: (plan, decisions, isDeletionConfirmed, control) =>
+        this.applySyncDialog(plan, decisions, isDeletionConfirmed, control),
       mappingModels: async (blocked) =>
         Promise.all(
           blocked.map(async (blockedModel) => {
@@ -92,7 +136,56 @@ export default class NotePalace extends Plugin {
       saveMappings: async (models, mappings) => {
         await savePacks(this.app.vault, packsForModels(models, mappings));
       },
-    }).open();
+    };
+  }
+
+  private async applySyncDialog(
+    plan: SyncPlan,
+    decisions: ConflictDecisions,
+    isDeletionConfirmed: boolean,
+    control: SyncApplyControl,
+  ): Promise<SyncApplyResult> {
+    const total = applyTotalFor(plan, decisions, isDeletionConfirmed);
+    const applyControl: SyncApplyControl = {
+      ...control,
+      onProgress: (progress) => {
+        this.syncStatusItem?.setText(
+          t("syncDialog.syncing", {
+            applied: progress.applied,
+            total: progress.total,
+          }),
+        );
+        control.onProgress?.(progress);
+      },
+    };
+    try {
+      const result: SyncApplyResult = await applySyncRun(
+        {
+          anki: this.anki,
+          settings: this.settings,
+          vault: this.app.vault,
+          yaml: obsidianYamlEngine,
+        },
+        plan,
+        { control: applyControl, decisions, isDeletionConfirmed },
+      );
+      this.lastRun = { result, total };
+      this.lastRunFailed = false;
+      this.syncStatusItem?.setText(syncResultText(result, total));
+      return result;
+    } catch (error) {
+      this.lastRun = null;
+      this.lastRunFailed = true;
+      this.syncStatusItem?.setText(t("syncDialog.applyFailed"));
+      throw error;
+    } finally {
+      await this.saveData(this.settings).catch((error: unknown) => {
+        logger.error("saving settings after sync failed", error);
+        new Notice(
+          t("notice.settingsSaveFailed", { reason: describeError(error) }),
+        );
+      });
+    }
   }
 
   private registerNoteFormRendering(): void {

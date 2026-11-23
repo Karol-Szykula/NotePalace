@@ -27,11 +27,7 @@ export function SyncReviewFooter({
         <Button className={syncDialogClasses.close} onClick={onClose}>
           {t("syncDialog.close")}
         </Button>
-        <Button
-          className={syncDialogClasses.wideButton}
-          disabled={isApplyDisabled}
-          onClick={onApply}
-        >
+        <Button disabled={isApplyDisabled} onClick={onApply}>
           {t("syncDialog.apply")}
         </Button>
       </div>

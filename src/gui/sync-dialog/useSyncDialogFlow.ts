@@ -4,9 +4,10 @@ import type {
   ConflictDecisions,
 } from "src/entities/conflict-choice";
 import type { FieldMapping } from "src/entities/field-mapping";
+import type { SyncApplyControl } from "src/services/commands/sync/apply-control";
+import type { SyncApplyResult } from "src/services/commands/sync/apply";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import { pendingDecisionCount } from "src/services/commands/sync/decisions";
-import type { SyncReport } from "src/services/commands/sync/report";
 import type { PlannedBlockedModel } from "src/services/commands/sync/scan";
 import type { SyncMappingModel } from "./components/SyncMappingList";
 import type { DeletionConfirmation } from "./components/SyncDeletionConfirmation";
@@ -17,7 +18,7 @@ import {
 import { rowsForPlan } from "./rows";
 import type { SyncDialogPhase } from "./SyncDialog";
 import type { SyncDialogView } from "./SyncDialog";
-import { useApplyFlow } from "./useApplyFlow";
+import { useApplyFlow, type ApplyFlow } from "./useApplyFlow";
 import { useDeletionConfirmations } from "./useDeletionConfirmations";
 import { useMappingScreen } from "./useMappingScreen";
 import { usePlanLoader } from "./usePlanLoader";
@@ -28,7 +29,8 @@ export interface SyncDialogActions {
         plan: SyncPlan,
         decisions: ConflictDecisions,
         isDeletionConfirmed: boolean,
-      ) => Promise<SyncReport>)
+        control: SyncApplyControl,
+      ) => Promise<SyncApplyResult>)
     | undefined;
   readonly mappingModels: (
     blocked: readonly PlannedBlockedModel[],
@@ -66,6 +68,7 @@ interface MappingFlow {
 }
 
 export interface SyncDialogFlow {
+  readonly onClose: () => void;
   readonly phase: SyncDialogPhase;
   readonly summary: SyncSummaryCounts | undefined;
   readonly view: SyncDialogView | undefined;
@@ -187,7 +190,45 @@ function useMappingFlow(
   };
 }
 
-export function useSyncDialogFlow(actions: SyncDialogActions): SyncDialogFlow {
+interface FlowPhaseInput {
+  readonly applyFlow: ApplyFlow;
+  readonly decisions: ConflictDecisions;
+  readonly loader: ReturnType<typeof usePlanLoader>;
+  readonly mapping: MappingFlow;
+  readonly retryPlan: () => void;
+  readonly reviewState: ReviewState;
+  readonly select: (noteId: number, choice: ConflictChoice) => void;
+}
+
+function flowPhase(input: FlowPhaseInput): SyncDialogPhase {
+  const {
+    applyFlow,
+    decisions,
+    loader,
+    mapping,
+    reviewState,
+    retryPlan,
+    select,
+  } = input;
+  return (
+    applyFlow.phase ??
+    phaseFor({
+      ...reviewState,
+      decisions,
+      failure: loader.failure,
+      onConflictChoice: select,
+      onMapFields: mapping.onMapFields,
+      onRetry: retryPlan,
+      plan: loader.plan,
+      scanned: loader.scanned,
+    })
+  );
+}
+
+export function useSyncDialogFlow(
+  actions: SyncDialogActions,
+  onClose: () => void,
+): SyncDialogFlow {
   const loader = usePlanLoader(actions.plan);
   const { decisions, reset, select } = useReviewDecisions();
   const deletion = useDeletionConfirmations(loader.plan);
@@ -202,7 +243,7 @@ export function useSyncDialogFlow(actions: SyncDialogActions): SyncDialogFlow {
     loader.plan,
     decisions,
     deletion.unconfirmed,
-    retryPlan,
+    { onClose, retryPlan },
   );
   const resetReview = useCallback((): void => {
     reset();
@@ -226,20 +267,17 @@ export function useSyncDialogFlow(actions: SyncDialogActions): SyncDialogFlow {
     deletion.unconfirmed,
     actions.apply === undefined ? undefined : applyFlow.start,
   );
-  const phase =
-    applyFlow.phase ??
-    phaseFor({
-      ...reviewState,
-      decisions,
-      failure: loader.failure,
-      onConflictChoice: select,
-      onMapFields: mapping.onMapFields,
-      onRetry: retryPlan,
-      plan: loader.plan,
-      scanned: loader.scanned,
-    });
   return {
-    phase,
+    onClose: applyFlow.requestClose,
+    phase: flowPhase({
+      applyFlow,
+      decisions,
+      loader,
+      mapping,
+      reviewState,
+      retryPlan,
+      select,
+    }),
     summary: summaryForPlan(loader.plan),
     view: mapping.view,
   };

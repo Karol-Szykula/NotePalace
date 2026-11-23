@@ -1,6 +1,7 @@
 import { CustomMappedNote } from "src/entities/custom-mapped-note";
 import { Anki } from "src/services/anki/anki";
 import { pushNotesToAnki, type PushedNote } from "src/services/commands/push";
+import { pushedNoteTitle } from "src/services/commands/push-title";
 import { mediaNameAllocator } from "src/services/vault/media";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 
@@ -61,6 +62,43 @@ describe("pushNotesToAnki", () => {
         return actions.length;
       }),
     ).toEqual([1, 1]);
+  });
+});
+
+describe("pushedNoteTitle", () => {
+  test("given a pushed note with a front field then the front names it", () => {
+    // given
+    const pushed = pushedNote("Languages", 101);
+
+    // when
+    const title = pushedNoteTitle(pushed);
+
+    // then
+    expect(title).toBe("Q");
+  });
+
+  test("given a pushed note without a front field then the file names it", () => {
+    // given
+    const note = new CustomMappedNote({
+      deckName: "Languages",
+      fields: {},
+      modelName: "Basic",
+      noteId: 101,
+      reversed: false,
+    });
+    const pushed: PushedNote = {
+      file: "Languages/Note.md",
+      hash: "hash",
+      mediaHash: "",
+      note,
+      source: { fields: {}, noteId: 101, tags: [] },
+    };
+
+    // when
+    const title = pushedNoteTitle(pushed);
+
+    // then
+    expect(title).toBe("Languages/Note.md");
   });
 });
 

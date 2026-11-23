@@ -239,10 +239,14 @@ function baselinesFor(pushes: readonly PushedNote[]): PushedBaseline[] {
   }));
 }
 
-export async function applyPushes(
+export async function applyPushedNote(
   scope: SyncApplyScope,
-  pushes: PushedNote[],
+  pushed: PushedNote,
 ): Promise<void> {
-  await pushNotesToAnki(scope.anki, pushes);
-  await recordSyncedBaselines(scope.anki, scope.settings, baselinesFor(pushes));
+  await pushNotesToAnki(scope.anki, [pushed]);
+  await recordSyncedBaselines(
+    scope.anki,
+    scope.settings,
+    baselinesFor([pushed]),
+  );
 }
