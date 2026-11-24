@@ -1,6 +1,6 @@
 /**
  * The sync dialog: one window, opened by the command and by the ribbon icon.
- * For now it carries its header and nothing else.
+ * It shows the real plan and closes; the journey spec proves the full path.
  *
  * Obsidian 1.14 renders a modal in its own window, so the assertions run
  * against the page that holds the dialog, not the vault window.

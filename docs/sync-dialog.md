@@ -1,19 +1,11 @@
 # Sync Dialog
 
-> Hand-written target for the sync dialog. The plan leg is wired today; the rest
-> lands step by step. Each step updates the status labels; the last step closes
-> the flow.
-
-## Legend
-
-- **planned** - the target in this document; the implementation step has not landed.
-- **wired** - the plugin drives it today through `main.ts`: open, plan, scanning, review or empty, failed and Retry, the review's rows, conflict rows with their details and rationale, Push/Pull/Skip, the destructive confirmations, Apply with live progress and Stop, close during a write guarded by a stop question, done or stopped with a grouped report and Copy, the status bar's last-run summary and report reopening, Map fields listing the plan's blocked models with their real Anki fields, Save writing the packs and returning through a re-plan, Close.
-- **view only** - built and storied, not reachable yet: nothing.
+> The sync dialog's wired path: open, scan, review, map, decide, apply, report
+> and close. The browser suite pins it end to end.
 
 The flow draws calls solid and returns dashed; `AnkiConnect` is its only Anki
 boundary and `Vault + settings` the Obsidian side. The composite draws props
-thin, wired actions thick, and an action or screen the host does not reach yet
-dashed; a dashed outline marks a view-only part (#182).
+thin and wired actions thick.
 
 ## 1. Sync flow
 
@@ -112,12 +104,20 @@ sequenceDiagram
   Note over Anki: the collection behind AnkiConnect
   Note over Vault: vault, settings and ledger stay on the Obsidian side
   Note over Plugin: the dialog asks the plugin, no direct vault or Anki access
-  Note over Sync: target flow, plan wired today
+  Note over Sync: wired flow, pinned end to end
 ```
 
 Rendered: [`diagrams/sync-dialog-flow.svg`](diagrams/sync-dialog-flow.svg).
 
-**Wired today:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan` and `apply`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries, including conflicts with their details and rationale. Each conflict takes Push, Pull or Skip; a destructive plan asks for each destructive case to be confirmed; Apply waits for both, then shows applying with live progress and Stop, done or stopped with a grouped report and Copy, or a failure whose Retry re-plans. Close during a write asks whether to stop; the status bar keeps the run summary and reopens the last report without a new plan. The CLI runs the same plan and apply with no flag and no new confirmation.
+**Wired path:** the ribbon and the `sync-with-anki` command open the dialog, `main.ts` builds `SyncDialogActions` with `plan` and `apply`, `SyncDialogHost` runs `planSync` and the dialog shows scanning, then review or empty; the review shows the rows the plan carries, including conflicts with their details and rationale. Each conflict takes Push, Pull or Skip; a destructive plan asks for each destructive case to be confirmed; Apply waits for both, then shows applying with live progress and Stop, done or stopped with a grouped report and Copy, or a failure whose Retry re-plans. Close during a write asks whether to stop; the status bar keeps the run summary for the plugin session and reopens the last report without a new plan. The CLI runs the same plan and apply with no flag and no new confirmation.
+
+**Proof:** the browser suite pins the path:
+
+- [`sync-dialog.spec.ts`](../tests/e2e/sync-dialog.spec.ts) opens the dialog from the command and the ribbon, then closes it with the button and Escape.
+- [`sync-dialog-save.spec.ts`](../tests/e2e/sync-dialog-save.spec.ts) maps, saves and re-plans.
+- [`sync-dialog-conflicts.spec.ts`](../tests/e2e/sync-dialog-conflicts.spec.ts) chooses a side per conflict.
+- [`sync-dialog-run.spec.ts`](../tests/e2e/sync-dialog-run.spec.ts) stops a writing run, keeps the status bar and reopens the report.
+- [`sync-dialog-journey.spec.ts`](../tests/e2e/sync-dialog-journey.spec.ts) runs the whole path from the ribbon to the imported files and packs.
 
 | Part | Source |
 | --- | --- |

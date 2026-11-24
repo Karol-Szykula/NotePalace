@@ -89,6 +89,23 @@ export class SyncDialog {
     return (await this.root()).locator(".notepalace-sync-dialog__result-line");
   }
 
+  async reportGroup(title: string): Promise<Locator> {
+    const page = await this.window();
+    return page
+      .locator(".notepalace-sync-dialog__result-report section")
+      .filter({
+        has: page.locator(".notepalace-sync-dialog__report-group-title", {
+          hasText: exactText(title),
+        }),
+      });
+  }
+
+  async reportNotesIn(title: string): Promise<Locator> {
+    return (await this.reportGroup(title)).locator(
+      ".notepalace-sync-dialog__report-notes li",
+    );
+  }
+
   async categorySection(title: string): Promise<Locator> {
     return this.sectionTitled(title);
   }
