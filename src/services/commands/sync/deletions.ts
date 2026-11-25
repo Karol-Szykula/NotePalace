@@ -14,6 +14,7 @@ import {
   isNoteSkipped,
   type SyncScope,
 } from "src/services/commands/sync/scope";
+import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
 import {
   fileHasNoteFence,
   removeNoteFromFile,
@@ -161,6 +162,12 @@ export async function planAnkiDeletions(
     }
     if (
       !isUnforgottenMissingRecord(record, noteId, existingIds, alreadyForgotten)
+    ) {
+      continue;
+    }
+    if (
+      scope.deckScope !== null &&
+      !isDeckNameInScope(record.lastDeck, scope.deckScope.name)
     ) {
       continue;
     }

@@ -1,6 +1,8 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
+import { normalizeDeckName } from "src/conf/normalize-settings";
+import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
 import { blockContentHash } from "src/services/notes/content-hash";
 import {
   createNoteFencePattern,
@@ -32,7 +34,11 @@ interface FilledContent {
 
 function hashCandidates(settings: ISettings): Map<string, number[]> {
   const candidates = new Map<string, number[]>();
+  const selectedDeck = normalizeDeckName(settings.ankiDeck);
   for (const [id, record] of Object.entries(settings.noteLifecycle)) {
+    if (!isDeckNameInScope(record.lastDeck, selectedDeck)) {
+      continue;
+    }
     const queue = candidates.get(record.lastHash) ?? [];
     queue.push(Number(id));
     candidates.set(record.lastHash, queue);

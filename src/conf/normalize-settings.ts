@@ -28,6 +28,17 @@ function storedAnkiConnectUrl(stored: unknown): string {
   return isHttpUrl(trimmed) ? trimmed : defaultAnkiConnectUrl;
 }
 
+export function normalizeDeckName(stored: unknown): string {
+  if (typeof stored !== "string") {
+    return "";
+  }
+  return stored
+    .split("::")
+    .map((segment) => segment.trim())
+    .filter((segment) => segment !== "")
+    .join("::");
+}
+
 function isCurrentRecord(record: unknown): record is NoteLifecycleRecord {
   return (
     isRecord(record) &&
@@ -61,6 +72,7 @@ export function normalizeSettings(stored: unknown): ISettings {
         ? stored["ankiConnectPermission"]
         : defaultSettings().ankiConnectPermission,
     ankiConnectUrl: storedAnkiConnectUrl(stored["ankiConnectUrl"]),
+    ankiDeck: normalizeDeckName(stored["ankiDeck"]),
     fieldMappings: normalizedRecord<Record<string, string>>(
       stored["fieldMappings"],
     ),
@@ -71,7 +83,7 @@ export function normalizeSettings(stored: unknown): ISettings {
     noteLifecycle: currentRecords(stored["noteLifecycle"]),
     rootFolder:
       typeof stored["rootFolder"] === "string"
-        ? stored["rootFolder"]
+        ? stored["rootFolder"].trim()
         : defaultSettings().rootFolder,
   };
 }

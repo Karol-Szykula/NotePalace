@@ -80,10 +80,14 @@ function notesInDeck(
   decks: Record<string, AnkiNoteInfo[]>,
   query: string,
 ): AnkiNoteInfo[] {
-  const deckName = Object.keys(decks).find((name) =>
-    query.includes(`"${name}"`),
-  );
-  return (deckName === undefined ? undefined : decks[deckName]) ?? [];
+  const match = /deck:"((?:[^"\\]|\\.)*)"/.exec(query);
+  if (match === null) {
+    return [];
+  }
+  const selected = (match[1] ?? "").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+  return Object.entries(decks)
+    .filter(([name]) => name === selected || name.startsWith(`${selected}::`))
+    .flatMap(([, notes]) => notes);
 }
 
 function findNotesResponse(

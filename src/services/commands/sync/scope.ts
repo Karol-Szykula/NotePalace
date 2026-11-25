@@ -1,6 +1,8 @@
 import type { TFile, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
+import { normalizeDeckName } from "src/conf/normalize-settings";
 import type { Anki } from "src/services/anki/anki";
+import { deckSearchQuery } from "src/services/anki/read";
 import { cachedPackResolver, type NotePack } from "src/services/notes/packs";
 import { deckNameIndex, type DeckNameIndex } from "src/services/vault/paths";
 import {
@@ -16,11 +18,16 @@ import {
   mediaNameAllocator,
   type MediaNameAllocator,
 } from "src/services/vault/media";
+import {
+  isDeckNameInScope,
+  type DeckScope,
+} from "src/services/commands/sync/deck-scope";
 
 export interface SyncScope {
   anki: Anki;
   contentReader?: ((file: TFile) => Promise<string>) | undefined;
   deckIndex: DeckNameIndex;
+  deckScope: DeckScope | null;
   mediaAllocator: MediaNameAllocator;
   mediaCache: MediaCache;
   mediaDigests: { anki: Map<string, string>; vault: Map<string, string> };
@@ -42,6 +49,7 @@ export interface SyncApplyScope {
 export type SyncScopeInput = Omit<
   SyncScope,
   | "deckIndex"
+  | "deckScope"
   | "mediaAllocator"
   | "mediaCache"
   | "mediaDigests"
@@ -72,7 +80,8 @@ export async function createSyncScope(
   deps: SyncScopeInput,
 ): Promise<SyncScope> {
   const { onScanned, ...rest } = deps;
-  const [deckNames, scan] = await Promise.all([
+  const selectedDeck = normalizeDeckName(deps.settings.ankiDeck);
+  const [deckNames, scan, selectedDeckIds] = await Promise.all([
     deps.anki.getDeckNames(),
     collectVaultScan(
       deps.vault,
@@ -80,10 +89,23 @@ export async function createSyncScope(
       deps.contentReader,
       onScanned,
     ),
+    selectedDeck === ""
+      ? Promise.resolve<number[] | null>(null)
+      : deps.anki.findNotes(deckSearchQuery(selectedDeck)),
   ]);
+  if (
+    selectedDeck !== "" &&
+    !deckNames.some((deckName) => isDeckNameInScope(deckName, selectedDeck))
+  ) {
+    throw new Error(`The Anki deck "${selectedDeck}" does not exist.`);
+  }
   return {
     ...rest,
     deckIndex: deckNameIndex(deckNames),
+    deckScope:
+      selectedDeck === ""
+        ? null
+        : { name: selectedDeck, noteIds: new Set(selectedDeckIds ?? []) },
     mediaAllocator: mediaNameAllocator(),
     mediaCache: new Map(),
     mediaDigests: { anki: new Map(), vault: new Map() },

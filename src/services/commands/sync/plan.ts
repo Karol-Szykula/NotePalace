@@ -5,13 +5,13 @@ import type { Anki } from "src/services/anki/anki";
 import {
   deckSearchQuery,
   fetchNotesByIds,
-  fetchNotesByIdMap,
   withDeckNames,
 } from "src/services/anki/read";
 import {
   createSyncScope,
   type SyncScope,
 } from "src/services/commands/sync/scope";
+import { isNoteInDeckScope } from "src/services/commands/sync/deck-scope";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import {
   planAnkiDeletions,
@@ -53,24 +53,44 @@ function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
     filled.get(file.path) ?? (await vault.read(file));
 }
 
+async function noteIdsInAllDecks(anki: Anki): Promise<number[]> {
+  const deckNames = await anki.getDeckNames();
+  const notesByDeck = await Promise.all(
+    deckNames.map((deckName) => anki.findNotes(deckSearchQuery(deckName))),
+  );
+  return notesByDeck.flat();
+}
+
+async function noteIdsInScope(scope: SyncScope): Promise<ReadonlySet<number>> {
+  if (scope.deckScope !== null) {
+    return scope.deckScope.noteIds;
+  }
+  return new Set(await noteIdsInAllDecks(scope.anki));
+}
+
+function unknownNoteIds(
+  noteIds: Iterable<number>,
+  known: ReadonlySet<number>,
+): number[] {
+  return [...noteIds].filter((noteId) => !known.has(noteId));
+}
+
+async function loadNotesByIds(
+  anki: Anki,
+  noteIds: readonly number[],
+): Promise<AnkiNoteInfo[]> {
+  if (noteIds.length === 0) {
+    return [];
+  }
+  return await withDeckNames(anki, await fetchNotesByIds(anki, [...noteIds]));
+}
+
 async function notesWithoutVaultEntry(
   scope: SyncScope,
   known: ReadonlySet<number>,
 ): Promise<AnkiNoteInfo[]> {
-  const candidate = new Set<number>();
-  for (const deckName of await scope.anki.getDeckNames()) {
-    const found = await scope.anki.findNotes(deckSearchQuery(deckName));
-    for (const noteId of found.filter((id) => !known.has(id))) {
-      candidate.add(noteId);
-    }
-  }
-  if (candidate.size === 0) {
-    return [];
-  }
-  return await withDeckNames(
-    scope.anki,
-    await fetchNotesByIds(scope.anki, [...candidate]),
-  );
+  const noteIds = await noteIdsInScope(scope);
+  return await loadNotesByIds(scope.anki, unknownNoteIds(noteIds, known));
 }
 
 function plannedImportFor(note: AnkiNoteInfo, pack: NotePack): PlannedImport {
@@ -118,6 +138,9 @@ function plannedNoteIds(scope: SyncScope, settings: ISettings): number[] {
 function trackedIdsByDeck(scope: SyncScope): Map<string, number[]> {
   const byDeck = new Map<string, number[]>();
   for (const [noteId, entry] of scope.scan.tracked) {
+    if (!isNoteInDeckScope(scope.deckScope, noteId)) {
+      continue;
+    }
     const path = entry.paths[0];
     if (path === undefined) {
       continue;
@@ -146,6 +169,9 @@ async function planMissingFiles(
     }
     const note = notesById.get(noteId);
     if (note === undefined) {
+      continue;
+    }
+    if (!isNoteInDeckScope(scope.deckScope, noteId)) {
       continue;
     }
     if (decideMissingFile(note, record) === "RESURRECT") {
@@ -231,10 +257,11 @@ export async function planSync(
     vault,
     yaml,
   });
-  const notesById = await fetchNotesByIdMap(
-    scope.anki,
-    plannedNoteIds(scope, settings),
-  );
+  const plannedIds = plannedNoteIds(scope, settings);
+  const notes = await fetchNotesByIds(scope.anki, plannedIds);
+  const notesWithDecks =
+    scope.deckScope === null ? notes : await withDeckNames(scope.anki, notes);
+  const notesById = new Map(notesWithDecks.map((note) => [note.noteId, note]));
   const missing = await planMissingFiles(scope, notesById);
   const operations = emptyOperations();
   await planPlannedDecks(scope, notesById, missing, operations);

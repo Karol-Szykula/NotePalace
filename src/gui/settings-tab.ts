@@ -15,10 +15,14 @@ export class SettingsTab extends PluginSettingTab {
 
   override display(): void {
     const { containerEl } = this;
-    const plugin = this.plugin;
-
     containerEl.empty();
+    this.addPermissionSetting(containerEl);
+    this.addTestAnkiSetting(containerEl);
+    this.addScopeSettings(containerEl);
+  }
 
+  private addPermissionSetting(containerEl: HTMLElement): void {
+    const plugin = this.plugin;
     const description = createFragment();
     description.append(
       t("settings.permissionDesc"),
@@ -48,7 +52,9 @@ export class SettingsTab extends PluginSettingTab {
             });
         });
       });
+  }
 
+  private addTestAnkiSetting(containerEl: HTMLElement): void {
     new Setting(containerEl)
       .setName(t("settings.testAnki"))
       .setDesc(t("settings.testDesc"))
@@ -60,6 +66,11 @@ export class SettingsTab extends PluginSettingTab {
             .catch(() => new Notice(t("notice.ankiNotConnectedShort")));
         });
       });
+  }
+
+  private addScopeSettings(containerEl: HTMLElement): void {
+    const plugin = this.plugin;
+    new Setting(containerEl).setName(t("settings.syncScope")).setHeading();
 
     new Setting(containerEl)
       .setName(t("settings.rootFolder"))
@@ -70,6 +81,19 @@ export class SettingsTab extends PluginSettingTab {
           .setPlaceholder(t("settings.rootFolderPlaceholder"))
           .onChange((value) => {
             plugin.settings.rootFolder = value;
+            void plugin.saveData(plugin.settings);
+          });
+      });
+
+    new Setting(containerEl)
+      .setName(t("settings.ankiDeck"))
+      .setDesc(t("settings.ankiDeckDesc"))
+      .addText((text) => {
+        text
+          .setValue(plugin.settings.ankiDeck)
+          .setPlaceholder(t("settings.ankiDeckPlaceholder"))
+          .onChange((value) => {
+            plugin.settings.ankiDeck = value;
             void plugin.saveData(plugin.settings);
           });
       });
