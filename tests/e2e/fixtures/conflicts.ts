@@ -17,7 +17,7 @@ import { trimDashes } from "../../../src/utils";
 import type { AnkiConnect } from "../model/anki/AnkiConnect.po";
 import {
   addNoteCopy,
-  seedRealModelsAndDeck,
+  seedRealModels,
   seededNote,
   type RealFixtures,
   type RealModel,
@@ -205,7 +205,7 @@ async function seedConflictForModel(
 export async function seedColoredConflicts(
   anki: AnkiConnect,
 ): Promise<VaultSeed> {
-  const fixtures = await seedRealModelsAndDeck(anki);
+  const fixtures = await seedRealModels(anki);
   await anki.createDeck(conflictDeck);
   const clozeModels = new Set(
     fixtures.models

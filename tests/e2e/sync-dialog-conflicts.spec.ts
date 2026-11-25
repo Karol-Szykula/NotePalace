@@ -16,18 +16,24 @@ const test = base.extend<{ vaultSeed: VaultSeeder }>({
 });
 
 test("given four notes changed on both sides when the sync command runs then the review lists four conflicts", async ({
+  anki,
   obsidian,
 }) => {
   // given
   const { app, step, vault } = obsidian;
   const expectedConflicts = 4;
   const conflictMark = "konflikt";
+  const expectedDecks = ["Default"];
   const expectedNotes = [
     "konflikt-Basic-tag-on-front.md",
     "konflikt-Basic.md",
     "konflikt-Luka.md",
     "konflikt-normal-ccna.md",
   ].sort();
+  await step("Anki holds only the default deck", async () => {
+    const deckNames = await anki.deckNames();
+    expect(deckNames).toEqual(expectedDecks);
+  });
   await step("the vault holds only the conflict notes", async () => {
     const entries = await readdir(vault.path, { withFileTypes: true });
     const notes = entries

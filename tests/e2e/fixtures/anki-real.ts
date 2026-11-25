@@ -84,11 +84,10 @@ export async function seedRealNotes(anki: AnkiConnect): Promise<void> {
   }
 }
 
-export async function seedRealModelsAndDeck(
+async function seedModels(
   anki: AnkiConnect,
+  fixtures: RealFixtures,
 ): Promise<RealFixtures> {
-  const fixtures = await loadRealFixtures();
-  await anki.createDeck(fixtures.deck);
   const existingModels = new Set(await anki.modelNames());
   for (const model of fixtures.models) {
     if (existingModels.has(model.modelName)) {
@@ -103,6 +102,17 @@ export async function seedRealModelsAndDeck(
     });
   }
   return fixtures;
+}
+
+export async function seedRealModels(anki: AnkiConnect): Promise<RealFixtures> {
+  const fixtures = await loadRealFixtures();
+  return await seedModels(anki, fixtures);
+}
+
+async function seedRealModelsAndDeck(anki: AnkiConnect): Promise<RealFixtures> {
+  const fixtures = await loadRealFixtures();
+  await anki.createDeck(fixtures.deck);
+  return await seedModels(anki, fixtures);
 }
 
 async function seedRealMedia(
