@@ -5,7 +5,8 @@
     "src/dev/print-*.ts",
     "tests/**/*.{test,spec}.{ts,tsx}",
     "tests/gallery/main.tsx",
-    "tests/**/*.story.tsx"
+    "tests/**/*.story.tsx",
+    "tests/manual/*.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"]
 }

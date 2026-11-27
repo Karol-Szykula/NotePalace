@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "rootFolder": "manual",
+  "defaultDeck": "Manual 01 - First sync",
+  "scenarios": [
+    {
+      "id": "01",
+      "scoped": {
+        "deck": "Manual 01 - First sync"
+      },
+      "reference": {
+        "deck": "Manual 01 - Reference"
+      },
+      "notes": []
+    },
+    {
+      "id": "02",
+      "scoped": {
+        "deck": "Manual 02 - Conflicts"
+      },
+      "reference": {
+        "deck": "Manual 02 - Reference"
+      },
+      "notes": []
+    },
+    {
+      "id": "03",
+      "scoped": {
+        "deck": "Manual 03 - Mapping"
+      },
+      "reference": {
+        "deck": "Manual 03 - Reference"
+      },
+      "notes": []
+    },
+    {
+      "id": "04",
+      "scoped": {
+        "deck": "Manual 04 - Destructive"
+      },
+      "reference": {
+        "deck": "Manual 04 - Reference"
+      },
+      "notes": []
+    },
+    {
+      "id": "05",
+      "scoped": {
+        "deck": "Manual 05 - Scope"
+      },
+      "reference": {
+        "deck": "Manual 05 - Reference"
+      },
+      "outside": {
+        "root": "outside",
+        "folder": "Manual 05 - Reference",
+        "deck": "Manual 05 - Outside Reference"
+      },
+      "notes": []
+    }
+  ],
+  "models": [],
+  "media": []
+}
