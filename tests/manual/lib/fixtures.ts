@@ -26,13 +26,17 @@ export interface ManualTarget {
 }
 
 type ManualNoteTarget = "outside" | "reference" | "scoped";
-type ManualLedger = "clean" | "dirty" | "none";
+
+const manualDeckPrefix = "Manual ";
+
+export function isManualDeckName(name: string): boolean {
+  return name.startsWith(manualDeckPrefix);
+}
 
 export interface ManualNote {
   anki?: ManualAnkiSide | false;
   content: ManualNoteContent;
   key: string;
-  ledger: ManualLedger;
   media?: readonly string[];
   model: string;
   target: ManualNoteTarget;
@@ -70,9 +74,13 @@ export interface ManualFixtures {
   version: number;
 }
 
-interface ManualNoteSource extends Omit<ManualNote, "ledger" | "target"> {
-  ledger?: string;
+interface ManualNoteSource extends Omit<
+  ManualNote,
+  "anki" | "target" | "vault"
+> {
+  anki?: ManualAnkiSide | boolean;
   target: string;
+  vault?: ManualNoteContent | boolean;
 }
 
 interface ManualScenarioSource extends Omit<ManualScenario, "notes"> {
@@ -110,11 +118,19 @@ function toNote(source: ManualNoteSource): ManualNote {
   if (target !== "scoped" && target !== "reference" && target !== "outside") {
     fail(`note ${source.key} has an invalid target ${target}`);
   }
-  const ledger = source.ledger ?? "none";
-  if (ledger !== "clean" && ledger !== "dirty" && ledger !== "none") {
-    fail(`note ${source.key} has an invalid ledger ${ledger}`);
+  if (source.anki === true) {
+    fail(`note ${source.key} anki must be false or an object`);
   }
-  return { ...source, ledger, target };
+  if (source.vault === true) {
+    fail(`note ${source.key} vault must be false or an object`);
+  }
+  const { anki, vault, ...rest } = source;
+  return {
+    ...rest,
+    ...(anki === undefined ? {} : { anki: anki === false ? false : anki }),
+    target,
+    ...(vault === undefined ? {} : { vault: vault === false ? false : vault }),
+  };
 }
 
 function toScenario(source: ManualScenarioSource): ManualScenario {
@@ -209,15 +225,6 @@ export function managedFolders(fixtures: ManualFixtures): string[] {
   ];
 }
 
-export function resetFolders(fixtures: ManualFixtures): string[] {
-  const outside = fixtures.scenarios.flatMap((scenario) =>
-    scenario.outside === undefined
-      ? []
-      : [targetFolderPath(fixtures, scenario.outside)],
-  );
-  return [fixtures.rootFolder, ...outside];
-}
-
 export function manualDecks(fixtures: ManualFixtures): string[] {
   return [...new Set(allTargets(fixtures).flatMap((entry) => [entry.deck]))];
 }
@@ -251,34 +258,6 @@ function isKnownModel(fixtures: ManualFixtures, modelName: string): boolean {
 export function mediaNameForReference(reference: string): string {
   const parts = reference.split("/");
   return parts[parts.length - 1] ?? reference;
-}
-
-function mediaNamesIn(text: string): Set<string> {
-  const names = new Set<string>();
-  const patterns = [
-    /!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g,
-    /!\[[^\]]*\]\(<?([^)>]+)>?\)/g,
-    /<img[^>]*src="([^"]+)"[^>]*>/g,
-    /\[sound:([^\]]+)\]/g,
-  ];
-  for (const pattern of patterns) {
-    let match: RegExpExecArray | null;
-    while ((match = pattern.exec(text)) !== null) {
-      const reference = match[1];
-      if (reference !== undefined) {
-        names.add(mediaNameForReference(reference));
-      }
-    }
-  }
-  return names;
-}
-
-export function mediaInContent(
-  entry: ManualNoteContent,
-  declared: readonly string[],
-): string[] {
-  const names = mediaNamesIn(`${entry.front}\n${entry.back}`);
-  return declared.filter((name) => names.has(name));
 }
 
 export function cardSourcePath(
@@ -478,19 +457,6 @@ function validateNote(
         fail(`${context} is missing the Anki field ${field}`);
       }
     }
-  }
-  if (noteEntry.ledger !== "none" && !hasVault) {
-    fail(`${context} needs a vault block for its ledger record`);
-  }
-  if (noteEntry.ledger === "dirty" && !hasAnki) {
-    fail(`${context} needs an Anki note for a dirty ledger record`);
-  }
-  if (
-    noteEntry.ledger === "clean" &&
-    noteEntry.vault !== undefined &&
-    noteEntry.vault !== false
-  ) {
-    fail(`${context} cannot override the vault content of a clean record`);
   }
   for (const name of noteEntry.media ?? []) {
     if (!mediaNames.has(name)) {

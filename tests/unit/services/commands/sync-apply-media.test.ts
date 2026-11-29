@@ -117,6 +117,52 @@ test("given a conflict whose media lives in Anki when Pull is applied then the i
   expect(settings.noteLifecycle[noteId]?.lastMediaHash).not.toBe("");
 });
 
+test("given a conflict with media and a root folder when Pull is applied then the image lands under the root", async () => {
+  // given
+  const imageBytes = new Uint8Array([1, 2, 3]).buffer;
+  const note = ankiImageNote();
+  const basePlan = mediaPlan("Q", note);
+  const conflict = basePlan.conflicts[0];
+  if (conflict === undefined) {
+    throw new Error("the plan has no conflict");
+  }
+  const rootedPath = "Notes/Languages/Q-101.md";
+  const plan: SyncPlan = {
+    ...basePlan,
+    conflicts: [{ ...conflict, file: rootedPath }],
+  };
+  respondWithDecks(
+    { Languages: [note] },
+    { [imageName]: encodeBase64(imageBytes) },
+  );
+  const vault = vaultWith({
+    [rootedPath]: `${formBlock("Q", "A", noteId)}
+`,
+  });
+  const settings = await syncedSettings({
+    [noteId]: { back: "A", front: "Q", mod: 100 },
+  });
+  settings.rootFolder = "Notes";
+  const scope = { anki: new Anki(), settings, vault, yaml: jsonEngine };
+
+  // when
+  await applySync(scope, plan, {
+    decisions: { [noteId]: "pull" },
+    isDeletionConfirmed: true,
+  });
+
+  // then
+  const file = vault.getAbstractFileByPath(rootedPath);
+  if (!(file instanceof TFile)) {
+    throw new Error("the conflict file is gone");
+  }
+  const content = await vault.read(file);
+  expect(content).toContain("![[Notes/Languages/attachments/pic.png]]");
+  expect(
+    vault.getAbstractFileByPath("Notes/Languages/attachments/pic.png"),
+  ).not.toBe(null);
+});
+
 test("given a conflict whose media lives in the vault when Push is applied then the image lands in Anki", async () => {
   // given
   const imageBytes = new Uint8Array([1, 2, 3]).buffer;

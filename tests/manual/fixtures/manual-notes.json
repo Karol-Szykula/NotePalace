@@ -1,64 +1,112 @@
 {
   "version": 1,
   "rootFolder": "manual",
-  "defaultDeck": "Manual 01 - First sync",
+  "defaultDeck": "Manual 01 - Import in scope",
   "scenarios": [
     {
       "id": "01",
       "scoped": {
-        "deck": "Manual 01 - First sync"
+        "deck": "Manual 01 - Import in scope"
       },
       "reference": {
-        "deck": "Manual 01 - Reference"
+        "deck": "Manual 01 - Reference out of scope"
       },
-      "notes": []
+      "notes": [
+        {
+          "key": "01-scoped",
+          "target": "scoped",
+          "model": "Basic",
+          "media": ["manual-01-scoped.png"],
+          "content": {
+            "front": "Which two remote-access methods are shown, and what does each one secure?",
+            "back": "1. Secure Shell (SSH) secures the terminal session.\n2. Virtual Network Computing (VNC) shares the graphical desktop.\n\n- SSH encrypts the command line.\n- VNC encrypts the remote screen.\n\n![[manual/Manual 01 - Import in scope/attachments/manual-01-scoped.png]]",
+            "tags": "manual scenario-01"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two remote-access methods are shown, and what does each one secure?",
+              "Back": "<ol><li>Secure Shell (SSH) secures the terminal session.</li><li>Virtual Network Computing (VNC) shares the graphical desktop.</li></ol><br><ul><li>SSH encrypts the command line.</li><li>VNC encrypts the remote screen.</li></ul><br><img src=\"manual-01-scoped.png\">"
+            },
+            "tags": ["manual", "scenario-01"]
+          },
+          "vault": false,
+          "twins": ["01-reference"]
+        },
+        {
+          "key": "01-reference",
+          "target": "reference",
+          "model": "Basic",
+          "media": ["manual-01-reference.png"],
+          "content": {
+            "front": "Which two remote-access methods are shown, and what does each one secure?",
+            "back": "1. Secure Shell (SSH) secures the terminal session.\n2. Virtual Network Computing (VNC) shares the graphical desktop.\n\n- SSH encrypts the command line.\n- VNC encrypts the remote screen.\n\n![[manual/Manual 01 - Reference out of scope/attachments/manual-01-reference.png]]",
+            "tags": "manual scenario-01"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two remote-access methods are shown, and what does each one secure?",
+              "Back": "<ol><li>Secure Shell (SSH) secures the terminal session.</li><li>Virtual Network Computing (VNC) shares the graphical desktop.</li></ol><br><ul><li>SSH encrypts the command line.</li><li>VNC encrypts the remote screen.</li></ul><br><img src=\"manual-01-reference.png\">"
+            },
+            "tags": ["manual", "scenario-01"]
+          }
+        }
+      ]
     },
     {
       "id": "02",
       "scoped": {
-        "deck": "Manual 02 - Conflicts"
+        "deck": "Manual 02 - Conflict in scope"
       },
       "reference": {
-        "deck": "Manual 02 - Reference"
+        "deck": "Manual 02 - Reference out of scope"
       },
       "notes": []
     },
     {
       "id": "03",
       "scoped": {
-        "deck": "Manual 03 - Mapping"
+        "deck": "Manual 03 - Mapping in scope"
       },
       "reference": {
-        "deck": "Manual 03 - Reference"
+        "deck": "Manual 03 - Reference out of scope"
       },
       "notes": []
     },
     {
       "id": "04",
       "scoped": {
-        "deck": "Manual 04 - Destructive"
+        "deck": "Manual 04 - Deletion in scope"
       },
       "reference": {
-        "deck": "Manual 04 - Reference"
+        "deck": "Manual 04 - Reference out of scope"
       },
       "notes": []
     },
     {
       "id": "05",
       "scoped": {
-        "deck": "Manual 05 - Scope"
+        "deck": "Manual 05 - No-op in scope"
       },
       "reference": {
-        "deck": "Manual 05 - Reference"
+        "deck": "Manual 05 - Reference out of scope"
       },
       "outside": {
         "root": "outside",
-        "folder": "Manual 05 - Reference",
-        "deck": "Manual 05 - Outside Reference"
+        "folder": "Manual 05 - Reference outside root",
+        "deck": "Manual 05 - Reference outside root"
       },
       "notes": []
     }
   ],
   "models": [],
-  "media": []
+  "media": [
+    {
+      "name": "manual-01-scoped.png",
+      "source": "media/scenario-01.png"
+    },
+    {
+      "name": "manual-01-reference.png",
+      "source": "media/scenario-01.png"
+    }
+  ]
 }

@@ -152,6 +152,33 @@ test("given a created contentless note when synced again then nothing is written
   expect(modify).not.toHaveBeenCalled();
 });
 
+test("given a note with an image and a root folder when synced then the media lands under the root", async () => {
+  // given
+  const vault = vaultWith({});
+  const settings = createSettings({ rootFolder: "Notes" });
+  const encoded = Buffer.from("image bytes").toString("base64");
+  const note = {
+    ...basicAnkiNote(noteId, 100),
+    fields: {
+      Back: { value: "<p>A</p>" },
+      Front: { value: '<p>Q</p><img src="pic.png">' },
+    },
+  };
+  respondWithDecks({ Languages: [note] }, { "pic.png": encoded });
+
+  // when
+  await syncOnce(vault, settings);
+
+  // then
+  const file = vault.getAbstractFileByPath("Notes/Languages/Q-101.md");
+  expect(file).not.toBeNull();
+  const content = await vault.read(file as never);
+  expect(content).toContain("![[Notes/Languages/attachments/pic.png]]");
+  expect(
+    vault.getAbstractFileByPath("Notes/Languages/attachments/pic.png"),
+  ).not.toBeNull();
+});
+
 test("given a note that references an image when synced then the file links the imported copy", async () => {
   // given
   const vault = vaultWith({});

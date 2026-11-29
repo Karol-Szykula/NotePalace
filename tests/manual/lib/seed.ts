@@ -1,17 +1,10 @@
-import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import type { NoteLifecycleRecord } from "src/services/notes/lifecycle-records";
-import { syncedCleanRecord } from "src/services/notes/lifecycle-records";
-import { isRecord } from "src/conf/guards";
-import {
-  AnkiConnect,
-  type NewNote,
-  type NoteInfo,
-} from "../../helpers/anki-connect-client";
+import { AnkiConnect, type NewNote } from "../../helpers/anki-connect-client";
 import {
   cardSourcePath,
   cardTargetPath,
   hasAnkiSide,
+  isManualDeckName,
   loadFixtures,
   loadMediaBytes,
   manualDecks,
@@ -20,7 +13,6 @@ import {
   mediaSourcePath,
   readmeSourcePath,
   readmeTargetPath,
-  resetFolders,
   scenarioTarget,
   targetFolderPath,
   targetMediaFolder,
@@ -28,41 +20,30 @@ import {
   type ManualFixtures,
   type ManualMedia,
   type ManualNote,
-  type ManualNoteContent,
   type ManualScenario,
   type ManualTarget,
 } from "./fixtures";
+import { noteFileName, serializeNoteForm } from "./note-form";
 import {
-  hasNoteForm,
-  noteFileName,
-  noteHashes,
-  serializeNoteForm,
-} from "./note-form";
-import {
+  assertPluginInstalled,
+  cleanPluginRuntime,
   copyBinary,
   copyFileIfExists,
   ensureFolder,
-  exists,
   isFile,
-  manualStateVersion,
-  mergeManualSettings,
+  preparedSettings,
   readSettings,
-  readState,
-  readTextOrNull,
-  removeFile,
-  removeGeneratedNotes,
-  removeFolder,
   resolveAnkiConnectUrl,
   settingsFile,
-  stateFile,
+  wipeVault,
   writeJson,
   writeText,
-  type ManualState,
-  type ManualStateNote,
   type StoredSettings,
 } from "./storage";
+import { verifyPrepared } from "./verify";
 
 const manualVaultOnlyNoteIdBase = 4_000_000_000_000;
+const fixtureMediaPattern = "manual-*";
 
 export interface ManualCommandOptions {
   ankiUrl?: string | undefined;
@@ -70,11 +51,10 @@ export interface ManualCommandOptions {
   vaultDir: string;
 }
 
-export interface ManualSeedReport {
+export interface PrepareReport {
   decks: number;
   media: number;
   notes: number;
-  records: number;
   vaultNotes: number;
 }
 
@@ -82,17 +62,6 @@ interface PendingAnkiNote {
   key: string;
   note: ManualNote;
   target: ManualTarget;
-}
-
-interface AnkiSeed {
-  ankiIds: Map<string, number>;
-  infosById: Map<number, NoteInfo>;
-  mediaBytes: Map<string, Buffer>;
-}
-
-interface VaultWrite {
-  records: Record<number, NoteLifecycleRecord>;
-  stateNotes: ManualStateNote[];
 }
 
 const newAnkiNoteOptions = { allowDuplicate: true };
@@ -145,13 +114,23 @@ async function recreateDecks(
   anki: AnkiConnect,
   fixtures: ManualFixtures,
 ): Promise<string[]> {
+  const existing = await anki.deckNames();
+  const manual = existing.filter(isManualDeckName);
+  if (manual.length > 0) {
+    await anki.deleteDecks(manual);
+  }
   const decks = manualDecks(fixtures);
-  const existing = new Set(await anki.deckNames());
-  await anki.deleteDecks(decks.filter((deck) => existing.has(deck)));
   for (const deck of decks) {
     await anki.createDeck(deck);
   }
   return decks;
+}
+
+async function removeFixtureMedia(anki: AnkiConnect): Promise<void> {
+  const names = await anki.mediaFileNames(fixtureMediaPattern);
+  for (const name of names) {
+    await anki.deleteMediaFile(name);
+  }
 }
 
 async function ensureModels(
@@ -210,49 +189,22 @@ async function seedAnki(
   anki: AnkiConnect,
   fixtures: ManualFixtures,
   testsManualDir: string,
-): Promise<AnkiSeed> {
+): Promise<Map<string, number>> {
   await ensureModels(anki, fixtures);
-  const mediaBytes = await loadMediaBytes(fixtures, testsManualDir);
-  await storeMedia(anki, mediaBytes);
-  const pending = pendingAnkiNotes(fixtures);
-  const ankiIds = await createAnkiNotes(anki, pending);
-  const infos =
-    ankiIds.size === 0 ? [] : await anki.notesInfo([...ankiIds.values()]);
-  return {
-    ankiIds,
-    infosById: new Map(infos.map((info) => [info.noteId, info])),
-    mediaBytes,
-  };
+  await storeMedia(anki, await loadMediaBytes(fixtures, testsManualDir));
+  return await createAnkiNotes(anki, pendingAnkiNotes(fixtures));
 }
 
-async function prepareVault(
-  options: ManualCommandOptions,
+async function prepareFolders(
   fixtures: ManualFixtures,
+  vaultDir: string,
 ): Promise<void> {
   for (const folder of managedFolders(fixtures)) {
-    await removeGeneratedNotes(path.join(options.vaultDir, folder));
-    await ensureFolder(path.join(options.vaultDir, folder));
+    await ensureFolder(path.join(vaultDir, folder));
   }
-  await removeManualPacks(options.vaultDir, fixtures);
-}
-
-async function writeNote(
-  vaultDir: string,
-  relativePath: string,
-  form: string,
-): Promise<void> {
-  const absolute = path.join(vaultDir, relativePath);
-  if (await isFile(absolute)) {
-    const existing = await readTextOrNull(absolute);
-    if (existing !== null && !hasNoteForm(existing)) {
-      throw new Error(
-        `manual seed would overwrite the non-note file ${relativePath}`,
-      );
-    }
-  } else if (await exists(absolute)) {
-    throw new Error(`manual seed found a non-file at ${relativePath}`);
-  }
-  await writeText(absolute, form);
+  await ensureFolder(
+    path.dirname(path.join(vaultDir, readmeTargetPath(fixtures))),
+  );
 }
 
 async function copyMediaToVault(
@@ -288,9 +240,8 @@ async function writeVaultNote(
     return null;
   }
   const relativePath = `${targetFolderPath(fixtures, target)}/${noteFileName(content.front, id)}`;
-  await writeNote(
-    options.vaultDir,
-    relativePath,
+  await writeText(
+    path.join(options.vaultDir, relativePath),
     serializeNoteForm({
       back: content.back,
       front: content.front,
@@ -308,22 +259,6 @@ async function writeVaultNote(
     sources,
   );
   return relativePath;
-}
-
-async function noteRecord(
-  note: ManualNote,
-  target: ManualTarget,
-  mod: number,
-  content: ManualNoteContent,
-  mediaBytes: ReadonlyMap<string, Buffer>,
-): Promise<NoteLifecycleRecord> {
-  const hashes = await noteHashes(note, content, mediaBytes);
-  return syncedCleanRecord({
-    deck: target.deck,
-    hash: hashes.hash,
-    mediaHash: hashes.mediaHash,
-    mod: note.ledger === "clean" ? mod : 0,
-  });
 }
 
 function noteIds(
@@ -349,105 +284,50 @@ function noteIds(
   return ids;
 }
 
-async function recordFor(
-  note: ManualNote,
-  target: ManualTarget,
-  info: NoteInfo | undefined,
-  content: ManualNoteContent | null,
-  mediaBytes: ReadonlyMap<string, Buffer>,
-): Promise<NoteLifecycleRecord | undefined> {
-  if (note.ledger === "none" || content === null) {
-    return undefined;
-  }
-  return await noteRecord(note, target, info?.mod ?? 0, content, mediaBytes);
-}
-
-function stateNoteFor(
-  note: ManualNote,
-  id: number,
-  info: NoteInfo | undefined,
-  vaultPath: string | null,
-  record: NoteLifecycleRecord | undefined,
-): ManualStateNote {
-  return {
-    ...(info?.mod === undefined ? {} : { ankiMod: info.mod }),
-    hasAnki: hasAnkiSide(note),
-    hasVault: vaultPath !== null,
-    id,
-    key: note.key,
-    media: note.media ?? [],
-    path: vaultPath,
-    ...(record === undefined ? {} : { record }),
-  };
-}
-
-async function writeStateNote(
+async function writeVaultNotes(
   options: ManualCommandOptions,
   fixtures: ManualFixtures,
-  note: ManualNote,
-  target: ManualTarget,
-  id: number,
-  ankiSeed: AnkiSeed,
-  sources: ReadonlyMap<string, ManualMedia>,
-): Promise<ManualStateNote> {
-  const hasAnki = hasAnkiSide(note);
-  const info = hasAnki ? ankiSeed.infosById.get(id) : undefined;
-  if (hasAnki && info === undefined) {
-    throw new Error(`Anki returned no info for the note ${note.key}`);
-  }
-  const vaultPath = await writeVaultNote(
-    options,
-    fixtures,
-    note,
-    target,
-    id,
-    sources,
-  );
-  const content = vaultContentFor(note);
-  if (note.ledger !== "none" && content === null) {
-    throw new Error(`note ${note.key} needs a vault block for its record`);
-  }
-  const record = await recordFor(
-    note,
-    target,
-    info,
-    content,
-    ankiSeed.mediaBytes,
-  );
-  return stateNoteFor(note, id, info, vaultPath, record);
-}
-
-async function writeNotesAndRecords(
-  options: ManualCommandOptions,
-  fixtures: ManualFixtures,
-  ankiSeed: AnkiSeed,
-): Promise<VaultWrite> {
+  ankiIds: ReadonlyMap<string, number>,
+): Promise<Map<string, number>> {
   const sources = mediaByName(fixtures);
-  const ids = noteIds(fixtures, ankiSeed.ankiIds);
-  const records: Record<number, NoteLifecycleRecord> = {};
-  const stateNotes: ManualStateNote[] = [];
+  const ids = noteIds(fixtures, ankiIds);
   for (const scenario of fixtures.scenarios) {
     for (const note of scenario.notes) {
       const id = ids.get(note.key);
       if (id === undefined) {
         throw new Error(`note ${note.key} has no id`);
       }
-      const stateNote = await writeStateNote(
+      await writeVaultNote(
         options,
         fixtures,
         note,
         scenarioTarget(scenario, note),
         id,
-        ankiSeed,
         sources,
       );
-      if (stateNote.record !== undefined) {
-        records[id] = stateNote.record;
-      }
-      stateNotes.push(stateNote);
     }
   }
-  return { records, stateNotes };
+  return ids;
+}
+
+async function copyScenarioCard(
+  options: ManualCommandOptions,
+  fixtures: ManualFixtures,
+  scenario: ManualScenario,
+  fileName: "reference.md" | "scenario.md",
+  isRequiredWithNotes: boolean,
+): Promise<void> {
+  const source = cardSourcePath(options.testsManualDir, scenario.id, fileName);
+  if (!(await isFile(source))) {
+    if (isRequiredWithNotes && scenario.notes.length > 0) {
+      throw new Error(`missing the scenario card ${source}`);
+    }
+    return;
+  }
+  await copyFileIfExists(
+    source,
+    path.join(options.vaultDir, cardTargetPath(fixtures, scenario, fileName)),
+  );
 }
 
 async function copyCardsAndReadme(
@@ -468,208 +348,63 @@ async function copyCardsAndReadme(
   }
 }
 
-async function copyScenarioCard(
-  options: ManualCommandOptions,
-  fixtures: ManualFixtures,
-  scenario: ManualScenario,
-  fileName: "reference.md" | "scenario.md",
-  isRequiredWithNotes: boolean,
-): Promise<void> {
-  const source = cardSourcePath(options.testsManualDir, scenario.id, fileName);
-  const target = path.join(
-    options.vaultDir,
-    cardTargetPath(fixtures, scenario, fileName),
-  );
-  if (await isFile(target)) {
-    await removeFile(target);
-  }
-  if (!(await isFile(source))) {
-    if (isRequiredWithNotes && scenario.notes.length > 0) {
-      throw new Error(`missing the scenario card ${source}`);
-    }
-    return;
-  }
-  await copyFileIfExists(source, target);
-}
-
-async function packModelName(file: string): Promise<string | null> {
-  try {
-    const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
-    return isRecord(parsed) && typeof parsed["modelName"] === "string"
-      ? parsed["modelName"]
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-async function removeManualPacks(
-  vaultDir: string,
-  fixtures: ManualFixtures,
-): Promise<void> {
-  const folder = path.join(
-    vaultDir,
-    ".obsidian",
-    "plugins",
-    "notepalace",
-    "packs",
-  );
-  let entries;
-  try {
-    entries = await readdir(folder, { withFileTypes: true });
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-      return;
-    }
-    throw error;
-  }
-  const models = new Set(fixtures.models.map((model) => model.modelName));
-  for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.endsWith(".json")) {
-      continue;
-    }
-    const file = path.join(folder, entry.name);
-    const modelName = await packModelName(file);
-    if (modelName !== null && models.has(modelName)) {
-      await removeFile(file);
-    }
-  }
-}
-
-function previousStateFor(
-  state: ManualState | null,
-  vaultDir: string,
-): ManualState | null {
-  return state !== null && state.vault === path.resolve(vaultDir)
-    ? state
-    : null;
-}
-
 async function writeManualSettings(
   options: ManualCommandOptions,
   fixtures: ManualFixtures,
-  decks: readonly string[],
-  previous: ManualState | null,
-  records: Record<number, NoteLifecycleRecord>,
+  ankiUrl: string,
   stored: StoredSettings,
-): Promise<string[]> {
-  const manualNoteIds = new Set((previous?.notes ?? []).map((note) => note.id));
-  const merged = mergeManualSettings({
-    ankiDeck: fixtures.defaultDeck,
-    manualDecks: new Set(decks),
-    manualNoteIds,
-    records,
-    rootFolder: fixtures.rootFolder,
-    stored,
-  });
-  await writeJson(settingsFile(options.vaultDir), merged.next);
-  return merged.preservedRecordIds;
-}
-
-async function writeManualState(
-  options: ManualCommandOptions,
-  fixtures: ManualFixtures,
-  decks: readonly string[],
-  notes: readonly ManualStateNote[],
-  preservedRecordIds: readonly string[],
 ): Promise<void> {
-  await writeJson(stateFile(options.vaultDir), {
-    decks,
-    folders: managedFolders(fixtures),
-    notes,
-    preservedRecordIds,
-    settings: {
+  const settings = preparedSettings(
+    { ...stored, ankiConnectUrl: ankiUrl },
+    {
       ankiDeck: fixtures.defaultDeck,
       rootFolder: fixtures.rootFolder,
     },
-    vault: path.resolve(options.vaultDir),
-    version: manualStateVersion,
-  });
+  );
+  await writeJson(settingsFile(options.vaultDir), settings);
 }
 
-interface SeedContext {
-  fixtures: ManualFixtures;
-  previous: ManualState | null;
-  stored: StoredSettings;
-}
-
-async function loadSeedContext(
+export async function prepareTest(
   options: ManualCommandOptions,
-): Promise<SeedContext> {
-  return {
-    fixtures: loadFixtures(options.testsManualDir),
-    previous: previousStateFor(
-      await readState(options.vaultDir),
-      options.vaultDir,
-    ),
-    stored: await readSettings(settingsFile(options.vaultDir)),
-  };
-}
-
-async function connectAnki(
-  options: ManualCommandOptions,
-  stored: StoredSettings,
-): Promise<AnkiConnect> {
-  const anki = new AnkiConnect(resolveAnkiConnectUrl(stored, options.ankiUrl));
+): Promise<PrepareReport> {
+  const fixtures = loadFixtures(options.testsManualDir);
+  await assertPluginInstalled(options.vaultDir);
+  const stored = await readSettings(settingsFile(options.vaultDir));
+  const ankiUrl = resolveAnkiConnectUrl(stored, options.ankiUrl);
+  const anki = new AnkiConnect(ankiUrl);
   await anki.version();
-  return anki;
-}
 
-async function seedWithContext(
-  options: ManualCommandOptions,
-  context: SeedContext,
-  anki: AnkiConnect,
-): Promise<ManualSeedReport> {
-  const { fixtures, previous, stored } = context;
-  await prepareVault(options, fixtures);
+  await wipeVault(options.vaultDir);
+  await cleanPluginRuntime(options.vaultDir);
   const decks = await recreateDecks(anki, fixtures);
-  const ankiSeed = await seedAnki(anki, fixtures, options.testsManualDir);
+  await removeFixtureMedia(anki);
+  const ankiIds = await seedAnki(anki, fixtures, options.testsManualDir);
+  await prepareFolders(fixtures, options.vaultDir);
+  const ids = await writeVaultNotes(options, fixtures, ankiIds);
   await copyCardsAndReadme(options, fixtures);
-  const { records, stateNotes } = await writeNotesAndRecords(
-    options,
+  await writeManualSettings(options, fixtures, ankiUrl, stored);
+
+  const problems = await verifyPrepared({
     fixtures,
-    ankiSeed,
-  );
-  const preservedRecordIds = await writeManualSettings(
-    options,
-    fixtures,
-    decks,
-    previous,
-    records,
-    stored,
-  );
-  await writeManualState(
-    options,
-    fixtures,
-    decks,
-    stateNotes,
-    preservedRecordIds,
-  );
+    ids,
+    testsManualDir: options.testsManualDir,
+    vaultDir: options.vaultDir,
+  });
+  if (problems.length > 0) {
+    throw new Error(
+      `manual preparation failed:\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
+    );
+  }
 
   return {
     decks: decks.length,
     media: fixtures.media.length,
-    notes: stateNotes.length,
-    records: Object.keys(records).length,
-    vaultNotes: stateNotes.filter((note) => note.hasVault).length,
+    notes: ids.size,
+    vaultNotes: fixtures.scenarios.reduce(
+      (total, scenario) =>
+        total +
+        scenario.notes.filter((note) => vaultContentFor(note) !== null).length,
+      0,
+    ),
   };
-}
-
-export async function seedManual(
-  options: ManualCommandOptions,
-): Promise<ManualSeedReport> {
-  const context = await loadSeedContext(options);
-  const anki = await connectAnki(options, context.stored);
-  return await seedWithContext(options, context, anki);
-}
-
-export async function resetManual(
-  options: ManualCommandOptions,
-): Promise<ManualSeedReport> {
-  const context = await loadSeedContext(options);
-  const anki = await connectAnki(options, context.stored);
-  for (const folder of resetFolders(context.fixtures)) {
-    await removeFolder(path.join(options.vaultDir, folder));
-  }
-  return await seedWithContext(options, context, anki);
 }

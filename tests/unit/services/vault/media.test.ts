@@ -46,7 +46,7 @@ function storedFile(app: App, path: string): TFile {
 describe("deckAttachmentsFolder", () => {
   test("given a deck name when resolved then nests attachments under it", async () => {
     // when
-    const folder = deckAttachmentsFolder("Medicine");
+    const folder = deckAttachmentsFolder("Medicine", "");
 
     // then
     expect(folder).toBe("Medicine/attachments");
@@ -54,10 +54,18 @@ describe("deckAttachmentsFolder", () => {
 
   test("given a deck hierarchy when resolved then maps it to nested folders", async () => {
     // when
-    const folder = deckAttachmentsFolder("Medicine::Anatomy");
+    const folder = deckAttachmentsFolder("Medicine::Anatomy", "");
 
     // then
     expect(folder).toBe("Medicine/Anatomy/attachments");
+  });
+
+  test("given a root folder when resolved then nests the deck under the root", () => {
+    // when
+    const folder = deckAttachmentsFolder("Medicine::Anatomy", "Notes");
+
+    // then
+    expect(folder).toBe("Notes/Medicine/Anatomy/attachments");
   });
 
   test("given a segment holding a slash when resolved then keeps the folder depth", async () => {
@@ -65,7 +73,7 @@ describe("deckAttachmentsFolder", () => {
     const deckName = "CCNA::Day 03 Flashcards - OSI Model, TCP/IP Suite";
 
     // when
-    const folder = deckAttachmentsFolder(deckName);
+    const folder = deckAttachmentsFolder(deckName, "");
 
     // then
     expect(folder).toBe(
@@ -124,6 +132,7 @@ describe("importDeckMedia", () => {
       app.vault as unknown as ObsidianVault,
       "Medicine",
       ["a.png", "b.png", "a.png"],
+      "",
     );
 
     // then
@@ -142,6 +151,31 @@ describe("importDeckMedia", () => {
     expect(Array.from(new Uint8Array(stored))).toEqual(sampleBytes);
   });
 
+  test("given a root folder when imported then writes the media under the root", async () => {
+    // given
+    const app = App.createConfigured__({ files: {} });
+    respondWithMedia({ "a.png": sampleBase64 });
+
+    // when
+    const imported = await importDeckMedia(
+      new Anki(),
+      app.vault as unknown as ObsidianVault,
+      "Medicine",
+      ["a.png"],
+      "Notes",
+    );
+
+    // then
+    expect(imported.written).toEqual({
+      "a.png": "Notes/Medicine/attachments/a.png",
+    });
+    expect(imported.notImported).toEqual([]);
+    const stored = await app.vault.readBinary(
+      storedFile(app, "Notes/Medicine/attachments/a.png"),
+    );
+    expect(Array.from(new Uint8Array(stored))).toEqual(sampleBytes);
+  });
+
   test("given a missing file when imported then names it as not imported and writes nothing", async () => {
     // given
     const app = App.createConfigured__({ files: {} });
@@ -153,6 +187,7 @@ describe("importDeckMedia", () => {
       app.vault as unknown as ObsidianVault,
       "Medicine",
       ["gone.png"],
+      "",
     );
 
     // then
@@ -174,6 +209,7 @@ describe("importDeckMedia", () => {
       app.vault as unknown as ObsidianVault,
       "Medicine",
       ["a.png", "gone.png"],
+      "",
     );
 
     // then
@@ -193,6 +229,7 @@ describe("importDeckMedia", () => {
       app.vault as unknown as ObsidianVault,
       "Medicine",
       [],
+      "",
     );
 
     // then
@@ -213,6 +250,7 @@ describe("importDeckMedia", () => {
       app.vault as unknown as ObsidianVault,
       "Medicine",
       ["gone.png"],
+      "",
     );
 
     // then
@@ -235,6 +273,7 @@ describe("importDeckMedia", () => {
       app.vault as unknown as ObsidianVault,
       "Medicine",
       ["a.png"],
+      "",
     );
 
     // then
@@ -251,12 +290,16 @@ describe("importDeckMedia", () => {
     const app = App.createConfigured__({ files: {} });
     respondWithMedia({ "a.png": sampleBase64 });
     const vault = app.vault as unknown as ObsidianVault;
-    await importDeckMedia(new Anki(), vault, "Medicine", ["a.png"]);
+    await importDeckMedia(new Anki(), vault, "Medicine", ["a.png"], "");
 
     // when
-    const again = await importDeckMedia(new Anki(), vault, "Medicine", [
-      "a.png",
-    ]);
+    const again = await importDeckMedia(
+      new Anki(),
+      vault,
+      "Medicine",
+      ["a.png"],
+      "",
+    );
 
     // then
     expect(again.written).toEqual({ "a.png": "Medicine/attachments/a.png" });

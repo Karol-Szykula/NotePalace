@@ -56,7 +56,7 @@ export function parentFolderOf(filePath: string): string {
  * A deck's `Parent::Child` chain is a nested vault folder. A segment is one
  * deck name level, sanitized so a slash inside it cannot add a folder level.
  */
-export function deckSegments(deckName: string): string[] {
+function deckSegments(deckName: string): string[] {
   return deckName.split("::").map((segment) => segment.split("/").join("-"));
 }
 

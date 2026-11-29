@@ -138,7 +138,7 @@ async function mediaSides(
   const vaultDigests = await vaultMediaDigests(
     {
       byName: context.mediaIndex,
-      folder: deckAttachmentsFolder(deck),
+      folder: deckAttachmentsFolder(deck, context.settings.rootFolder),
       names,
       vault: context.vault,
     },

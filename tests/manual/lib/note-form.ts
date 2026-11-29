@@ -1,13 +1,6 @@
 import { isRecord } from "src/conf/guards";
 import { noteFormLanguage } from "src/conf/constants";
-import type { MediaEntry } from "src/entities/media";
-import { computeContentHash } from "src/services/notes/content-hash";
-import { combineMediaHash } from "src/services/notes/media-hash";
-import {
-  mediaInContent,
-  type ManualNote,
-  type ManualNoteContent,
-} from "./fixtures";
+import type { ManualNoteContent } from "./fixtures";
 
 export interface ManualNoteForm extends ManualNoteContent {
   id: number;
@@ -19,10 +12,6 @@ function fencePattern(): RegExp {
     `\`\`\`${noteFormLanguage}[^\\n]*\\n([\\s\\S]*?)\\n\`\`\``,
     "g",
   );
-}
-
-export function hasNoteForm(source: string): boolean {
-  return fencePattern().test(source);
 }
 
 export function serializeNoteForm(form: ManualNoteForm): string {
@@ -79,48 +68,6 @@ export function parseNoteForms(source: string): ManualNoteForm[] {
     });
   }
   return forms;
-}
-
-function toArrayBuffer(buffer: Buffer): ArrayBuffer {
-  const copy = new Uint8Array(buffer.byteLength);
-  copy.set(buffer);
-  return copy.buffer;
-}
-
-async function mediaHashOf(
-  names: readonly string[],
-  bytesByName: ReadonlyMap<string, Buffer>,
-): Promise<string> {
-  const entries: MediaEntry[] = [];
-  for (const name of names) {
-    const bytes = bytesByName.get(name);
-    if (bytes === undefined) {
-      throw new Error(`media ${name} has no bytes`);
-    }
-    entries.push({ bytes: toArrayBuffer(bytes), name });
-  }
-  return await combineMediaHash(entries);
-}
-
-export async function noteHashes(
-  note: ManualNote,
-  content: ManualNoteContent | null,
-  mediaBytes: ReadonlyMap<string, Buffer>,
-): Promise<{ hash: string; mediaHash: string }> {
-  const baseline =
-    note.ledger === "dirty" ? note.content : (content ?? note.content);
-  return {
-    hash: await computeContentHash(
-      baseline.front,
-      baseline.back,
-      baseline.tags,
-      note.model,
-    ),
-    mediaHash: await mediaHashOf(
-      mediaInContent(baseline, note.media ?? []),
-      mediaBytes,
-    ),
-  };
 }
 
 export function noteFileName(front: string, id: number): string {

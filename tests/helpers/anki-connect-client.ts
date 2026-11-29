@@ -80,6 +80,14 @@ export class AnkiConnect {
     return this.invoke<string[]>("modelFieldNames", { modelName });
   }
 
+  deleteMediaFile(filename: string): Promise<void> {
+    return this.invoke<void>("deleteMediaFile", { filename });
+  }
+
+  mediaFileNames(pattern: string): Promise<string[]> {
+    return this.invoke<string[]>("getMediaFilesNames", { pattern });
+  }
+
   modelNames(): Promise<string[]> {
     return this.invoke<string[]>("modelNames");
   }

@@ -5,7 +5,7 @@ import { decodeBase64, mediaHashMaxBytes } from "src/entities/media";
 import { digestBytes, type MediaDigest } from "src/services/notes/media-hash";
 import { escapeRegExp } from "src/utils";
 import { ensureFolderExists } from "src/services/vault/vault";
-import { deckSegments, uniquePath } from "src/services/vault/paths";
+import { deckFolder, uniquePath } from "src/services/vault/paths";
 
 export type MediaPathMap = Record<string, string>;
 
@@ -14,8 +14,11 @@ export interface DeckMediaResult {
   written: MediaPathMap;
 }
 
-export function deckAttachmentsFolder(deckName: string): string {
-  return `${deckSegments(deckName).join("/")}/attachments`;
+export function deckAttachmentsFolder(
+  deckName: string,
+  rootFolder: string,
+): string {
+  return `${deckFolder(deckName, rootFolder)}/attachments`;
 }
 
 async function matchesExisting(
@@ -45,11 +48,12 @@ export async function importDeckMedia(
   vault: Vault,
   deckName: string,
   filenames: string[],
+  rootFolder: string,
 ): Promise<DeckMediaResult> {
   const notImported: string[] = [];
   const written: MediaPathMap = {};
   const takenPaths = new Set<string>();
-  const folder = deckAttachmentsFolder(deckName);
+  const folder = deckAttachmentsFolder(deckName, rootFolder);
   let folderReady = false;
   for (const filename of filenames) {
     if (written[filename]) {

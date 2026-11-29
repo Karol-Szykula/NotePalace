@@ -31,7 +31,10 @@ async function importedMediaHash(
   const digests: MediaDigest[] | null = await vaultMediaDigests(
     {
       byName: mediaFilesByName(scope.vault),
-      folder: deckAttachmentsFolder(conflict.deckName),
+      folder: deckAttachmentsFolder(
+        conflict.deckName,
+        scope.settings.rootFolder,
+      ),
       names,
       vault: scope.vault,
     },
@@ -52,6 +55,7 @@ async function applyPull(
     scope.vault,
     conflict.deckName,
     names,
+    scope.settings.rootFolder,
   );
   const front = rewriteMarkdownMediaReferences(fields.front, media.written);
   const back = rewriteMarkdownMediaReferences(fields.back, media.written);
