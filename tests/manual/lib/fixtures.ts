@@ -6,7 +6,11 @@ import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
 import { deckFolder } from "src/services/vault/paths";
 import fixtureData from "../fixtures/manual-notes.json";
 
-const manualFixtureVersion = 1;
+const manualFixtureVersion = 2;
+const manualDeckPrefix = "Manual ";
+const manualSlugPattern = /^[a-z][a-z0-9-]*$/u;
+
+export const fixtureMediaPattern = "manual-*";
 
 export interface ManualNoteContent {
   back: string;
@@ -26,8 +30,7 @@ export interface ManualTarget {
 }
 
 type ManualNoteTarget = "outside" | "reference" | "scoped";
-
-const manualDeckPrefix = "Manual ";
+type ManualRecord = "clean" | "none";
 
 export function isManualDeckName(name: string): boolean {
   return name.startsWith(manualDeckPrefix);
@@ -39,6 +42,7 @@ export interface ManualNote {
   key: string;
   media?: readonly string[];
   model: string;
+  record: ManualRecord;
   target: ManualNoteTarget;
   twins?: readonly string[];
   vault?: ManualNoteContent | false;
@@ -50,6 +54,7 @@ export interface ManualScenario {
   outside?: ManualTarget;
   reference: ManualTarget;
   scoped: ManualTarget;
+  slug: string;
 }
 
 interface ManualModel {
@@ -66,7 +71,6 @@ export interface ManualMedia {
 }
 
 export interface ManualFixtures {
-  defaultDeck: string;
   media: readonly ManualMedia[];
   models: readonly ManualModel[];
   rootFolder: string;
@@ -76,9 +80,10 @@ export interface ManualFixtures {
 
 interface ManualNoteSource extends Omit<
   ManualNote,
-  "anki" | "target" | "vault"
+  "anki" | "record" | "target" | "vault"
 > {
   anki?: ManualAnkiSide | boolean;
+  record?: string;
   target: string;
   vault?: ManualNoteContent | boolean;
 }
@@ -118,6 +123,10 @@ function toNote(source: ManualNoteSource): ManualNote {
   if (target !== "scoped" && target !== "reference" && target !== "outside") {
     fail(`note ${source.key} has an invalid target ${target}`);
   }
+  const record = source.record ?? "none";
+  if (record !== "clean" && record !== "none") {
+    fail(`note ${source.key} has an invalid record ${record}`);
+  }
   if (source.anki === true) {
     fail(`note ${source.key} anki must be false or an object`);
   }
@@ -128,6 +137,7 @@ function toNote(source: ManualNoteSource): ManualNote {
   return {
     ...rest,
     ...(anki === undefined ? {} : { anki: anki === false ? false : anki }),
+    record,
     target,
     ...(vault === undefined ? {} : { vault: vault === false ? false : vault }),
   };
@@ -143,7 +153,6 @@ function toFixtures(
 ): ManualFixtures {
   const fixtures: ManualFixtures = {
     ...source,
-    defaultDeck: requireText(source.defaultDeck, "defaultDeck"),
     rootFolder: requirePath(source.rootFolder, "rootFolder"),
     scenarios: source.scenarios.map(toScenario),
   };
@@ -217,14 +226,6 @@ function allTargets(fixtures: ManualFixtures): ManualTarget[] {
   return targets;
 }
 
-export function managedFolders(fixtures: ManualFixtures): string[] {
-  return [
-    ...new Set(
-      allTargets(fixtures).map((entry) => targetFolderPath(fixtures, entry)),
-    ),
-  ];
-}
-
 export function manualDecks(fixtures: ManualFixtures): string[] {
   return [...new Set(allTargets(fixtures).flatMap((entry) => [entry.deck]))];
 }
@@ -233,6 +234,98 @@ export function mediaByName(
   fixtures: ManualFixtures,
 ): Map<string, ManualMedia> {
   return new Map(fixtures.media.map((entry) => [entry.name, entry]));
+}
+
+interface ScenarioChoice {
+  deck: string;
+  id: string;
+  slug: string;
+}
+
+function scenarioChoices(fixtures: ManualFixtures): ScenarioChoice[] {
+  return fixtures.scenarios.map((scenario) => ({
+    deck: scenario.scoped.deck,
+    id: scenario.id,
+    slug: scenario.slug,
+  }));
+}
+
+export function deckUnderTest(fixtures: ManualFixtures): string {
+  const first = fixtures.scenarios[0];
+  if (first === undefined) {
+    fail("no scenario is prepared");
+  }
+  return first.scoped.deck;
+}
+
+function matchesSelector(scenario: ManualScenario, selector: string): boolean {
+  return (
+    scenario.slug === selector ||
+    scenario.id === selector ||
+    scenario.id === selector.padStart(2, "0")
+  );
+}
+
+export class ManualUsageError extends Error {}
+
+function unknownScenario(selector: string, fixtures: ManualFixtures): Error {
+  const choices = scenarioChoices(fixtures)
+    .map((choice) => `${choice.id} ${choice.slug} (${choice.deck})`)
+    .join(", ");
+  return new ManualUsageError(
+    `unknown manual scenario "${selector}"; choose one of: ${choices}`,
+  );
+}
+
+function mediaUsedBy(scenarios: readonly ManualScenario[]): Set<string> {
+  return new Set(
+    scenarios.flatMap((scenario) =>
+      scenario.notes.flatMap((note) => note.media ?? []),
+    ),
+  );
+}
+
+function modelsUsedBy(scenarios: readonly ManualScenario[]): Set<string> {
+  return new Set(
+    scenarios.flatMap((scenario) => scenario.notes.map((note) => note.model)),
+  );
+}
+
+export function selectFixtures(
+  fixtures: ManualFixtures,
+  selector?: string,
+): ManualFixtures {
+  const wanted = selector?.trim().toLowerCase() ?? "";
+  if (wanted === "") {
+    return fixtures;
+  }
+  const scenarios = fixtures.scenarios.filter((scenario) =>
+    matchesSelector(scenario, wanted),
+  );
+  if (scenarios.length !== 1) {
+    throw unknownScenario(wanted, fixtures);
+  }
+  const media = mediaUsedBy(scenarios);
+  const models = modelsUsedBy(scenarios);
+  return {
+    ...fixtures,
+    media: fixtures.media.filter((entry) => media.has(entry.name)),
+    models: fixtures.models.filter((entry) => models.has(entry.modelName)),
+    scenarios,
+  };
+}
+
+export function existingScenarioCards(
+  testsManualDir: string,
+  fixtures: ManualFixtures,
+): string[] {
+  const targets: string[] = [];
+  for (const scenario of fixtures.scenarios) {
+    if (existsSync(cardSourcePath(testsManualDir, scenario.id))) {
+      targets.push(cardTargetPath(fixtures, scenario));
+    }
+  }
+  return targets;
 }
 
 function modelFields(
@@ -260,23 +353,46 @@ export function mediaNameForReference(reference: string): string {
   return parts[parts.length - 1] ?? reference;
 }
 
+function mediaNamesIn(text: string): Set<string> {
+  const names = new Set<string>();
+  const patterns = [
+    /!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g,
+    /!\[[^\]]*\]\(<?([^)>]+)>?\)/g,
+    /<img[^>]*src="([^"]+)"[^>]*>/g,
+    /\[sound:([^\]]+)\]/g,
+  ];
+  for (const pattern of patterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const reference = match[1];
+      if (reference !== undefined) {
+        names.add(mediaNameForReference(reference));
+      }
+    }
+  }
+  return names;
+}
+
+export function mediaInContent(
+  entry: ManualNoteContent,
+  declared: readonly string[],
+): string[] {
+  const names = mediaNamesIn(`${entry.front}\n${entry.back}`);
+  return declared.filter((name) => names.has(name));
+}
+
 export function cardSourcePath(
   testsManualDir: string,
   scenarioId: string,
-  fileName: "reference.md" | "scenario.md",
 ): string {
-  return path.join(testsManualDir, "cards", scenarioId, fileName);
+  return path.join(testsManualDir, "cards", scenarioId, "scenario.md");
 }
 
 export function cardTargetPath(
   fixtures: ManualFixtures,
   scenario: ManualScenario,
-  fileName: "reference.md" | "scenario.md",
 ): string {
-  return `${targetFolderPath(
-    fixtures,
-    fileName === "scenario.md" ? scenario.scoped : scenario.reference,
-  )}/${fileName}`;
+  return `${fixtures.rootFolder}/${scenario.id}-${scenario.slug}.md`;
 }
 
 export function readmeSourcePath(testsManualDir: string): string {
@@ -367,15 +483,21 @@ function validateMedia(
 
 function validateScenarioTargets(fixtures: ManualFixtures): void {
   const scenarioIds = new Set<string>();
+  const slugs = new Set<string>();
   const folders = new Set<string>();
   const decks = new Set<string>();
-  const scopedDecks = new Set<string>();
   for (const entry of fixtures.scenarios) {
     if (scenarioIds.has(entry.id)) {
       fail(`scenario id ${entry.id} is used twice`);
     }
     scenarioIds.add(entry.id);
-    scopedDecks.add(entry.scoped.deck);
+    if (!manualSlugPattern.test(entry.slug)) {
+      fail(`scenario ${entry.id} has an invalid slug ${entry.slug}`);
+    }
+    if (slugs.has(entry.slug)) {
+      fail(`slug ${entry.slug} is used twice`);
+    }
+    slugs.add(entry.slug);
     if (entry.outside !== undefined && entry.outside.root === undefined) {
       fail(`scenario ${entry.id} outside target needs a root`);
     }
@@ -386,9 +508,6 @@ function validateScenarioTargets(fixtures: ManualFixtures): void {
     ]) {
       validateTarget(fixtures, targetEntry, folders, decks, entry);
     }
-  }
-  if (!scopedDecks.has(fixtures.defaultDeck)) {
-    fail(`defaultDeck ${fixtures.defaultDeck} is not a scoped deck`);
   }
 }
 
@@ -451,6 +570,12 @@ function validateNote(
   if (!hasAnki && !hasVault) {
     fail(`${context} has neither an Anki note nor a vault block`);
   }
+  if (noteEntry.record === "clean" && !hasVault) {
+    fail(`${context} needs a vault block for its clean record`);
+  }
+  if (noteEntry.record === "clean" && !hasAnki) {
+    fail(`${context} needs an Anki note for its clean record`);
+  }
   if (noteEntry.anki !== undefined && noteEntry.anki !== false) {
     for (const field of modelFields(fixtures, noteEntry.model)) {
       if (!(field in noteEntry.anki.fields)) {
@@ -473,26 +598,43 @@ function validateNote(
 function validateScenarioNotes(
   fixtures: ManualFixtures,
   mediaNames: ReadonlySet<string>,
-): Map<string, ManualNote> {
-  const notesByKey = new Map<string, ManualNote>();
+): Set<string> {
+  const keys = new Set<string>();
   for (const scenario of fixtures.scenarios) {
     for (const noteEntry of scenario.notes) {
-      if (notesByKey.has(noteEntry.key)) {
+      if (keys.has(noteEntry.key)) {
         fail(`note key ${noteEntry.key} is used twice`);
       }
       validateNote(fixtures, scenario, noteEntry, mediaNames);
-      notesByKey.set(noteEntry.key, noteEntry);
+      keys.add(noteEntry.key);
     }
   }
-  return notesByKey;
+  return keys;
 }
 
-function validateTwins(notesByKey: ReadonlyMap<string, ManualNote>): void {
-  for (const noteEntry of notesByKey.values()) {
-    for (const twin of noteEntry.twins ?? []) {
-      if (!notesByKey.has(twin)) {
-        fail(`note ${noteEntry.key} points at the missing twin ${twin}`);
-      }
+function validateTwin(
+  note: ManualNote,
+  scenarioKeys: ReadonlySet<string>,
+  allKeys: ReadonlySet<string>,
+): void {
+  for (const twin of note.twins ?? []) {
+    if (!allKeys.has(twin)) {
+      fail(`note ${note.key} points at the missing twin ${twin}`);
+    }
+    if (!scenarioKeys.has(twin)) {
+      fail(`note ${note.key} points at the twin ${twin} outside its scenario`);
+    }
+  }
+}
+
+function validateTwins(
+  fixtures: ManualFixtures,
+  allKeys: ReadonlySet<string>,
+): void {
+  for (const scenario of fixtures.scenarios) {
+    const scenarioKeys = new Set(scenario.notes.map((note) => note.key));
+    for (const note of scenario.notes) {
+      validateTwin(note, scenarioKeys, allKeys);
     }
   }
 }
@@ -505,7 +647,7 @@ function validateFixtures(
   validateModels(fixtures.models);
   const mediaNames = validateMedia(fixtures.media, testsManualDir);
   validateScenarioTargets(fixtures);
-  validateTwins(validateScenarioNotes(fixtures, mediaNames));
+  validateTwins(fixtures, validateScenarioNotes(fixtures, mediaNames));
 }
 
 export function loadFixtures(testsManualDir: string): ManualFixtures {

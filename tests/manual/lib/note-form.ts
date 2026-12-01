@@ -1,6 +1,13 @@
 import { isRecord } from "src/conf/guards";
 import { noteFormLanguage } from "src/conf/constants";
-import type { ManualNoteContent } from "./fixtures";
+import type { MediaEntry } from "src/entities/media";
+import { computeContentHash } from "src/services/notes/content-hash";
+import { combineMediaHash } from "src/services/notes/media-hash";
+import {
+  mediaInContent,
+  type ManualNote,
+  type ManualNoteContent,
+} from "./fixtures";
 
 export interface ManualNoteForm extends ManualNoteContent {
   id: number;
@@ -68,6 +75,46 @@ export function parseNoteForms(source: string): ManualNoteForm[] {
     });
   }
   return forms;
+}
+
+function toArrayBuffer(buffer: Buffer): ArrayBuffer {
+  const copy = new Uint8Array(buffer.byteLength);
+  copy.set(buffer);
+  return copy.buffer;
+}
+
+async function mediaHashOf(
+  names: readonly string[],
+  bytesByName: ReadonlyMap<string, Buffer>,
+): Promise<string> {
+  const entries: MediaEntry[] = [];
+  for (const name of names) {
+    const bytes = bytesByName.get(name);
+    if (bytes === undefined) {
+      throw new Error(`media ${name} has no bytes`);
+    }
+    entries.push({ bytes: toArrayBuffer(bytes), name });
+  }
+  return await combineMediaHash(entries);
+}
+
+export async function noteHashes(
+  note: ManualNote,
+  content: ManualNoteContent,
+  mediaBytes: ReadonlyMap<string, Buffer>,
+): Promise<{ hash: string; mediaHash: string }> {
+  return {
+    hash: await computeContentHash(
+      content.front,
+      content.back,
+      content.tags,
+      note.model,
+    ),
+    mediaHash: await mediaHashOf(
+      mediaInContent(content, note.media ?? []),
+      mediaBytes,
+    ),
+  };
 }
 
 export function noteFileName(front: string, id: number): string {

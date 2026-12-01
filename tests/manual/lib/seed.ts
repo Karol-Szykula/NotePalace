@@ -1,19 +1,29 @@
 import path from "node:path";
-import { AnkiConnect, type NewNote } from "../../helpers/anki-connect-client";
+import { defaultAnkiConnectUrl } from "src/conf/constants";
+import type { NoteLifecycleRecord } from "src/services/notes/lifecycle-records";
+import { syncedCleanRecord } from "src/services/notes/lifecycle-records";
+import { describeError } from "src/utils";
+import {
+  AnkiConnect,
+  type NewNote,
+  type NoteInfo,
+} from "../../helpers/anki-connect-client";
 import {
   cardSourcePath,
   cardTargetPath,
+  deckUnderTest,
+  fixtureMediaPattern,
   hasAnkiSide,
   isManualDeckName,
   loadFixtures,
   loadMediaBytes,
   manualDecks,
-  managedFolders,
   mediaByName,
   mediaSourcePath,
   readmeSourcePath,
   readmeTargetPath,
   scenarioTarget,
+  selectFixtures,
   targetFolderPath,
   targetMediaFolder,
   vaultContentFor,
@@ -23,30 +33,26 @@ import {
   type ManualScenario,
   type ManualTarget,
 } from "./fixtures";
-import { noteFileName, serializeNoteForm } from "./note-form";
+import { noteFileName, noteHashes, serializeNoteForm } from "./note-form";
 import {
   assertPluginInstalled,
   cleanPluginRuntime,
   copyBinary,
   copyFileIfExists,
-  ensureFolder,
   isFile,
   preparedSettings,
   readSettings,
-  resolveAnkiConnectUrl,
   settingsFile,
   wipeVault,
   writeJson,
   writeText,
   type StoredSettings,
 } from "./storage";
-import { verifyPrepared } from "./verify";
+import { verifyIsolation, verifyPrepared } from "./verify";
 
 const manualVaultOnlyNoteIdBase = 4_000_000_000_000;
-const fixtureMediaPattern = "manual-*";
 
 export interface ManualCommandOptions {
-  ankiUrl?: string | undefined;
   testsManualDir: string;
   vaultDir: string;
 }
@@ -55,6 +61,7 @@ export interface PrepareReport {
   decks: number;
   media: number;
   notes: number;
+  scenarios: readonly string[];
   vaultNotes: number;
 }
 
@@ -65,6 +72,8 @@ interface PendingAnkiNote {
 }
 
 const newAnkiNoteOptions = { allowDuplicate: true };
+const partialPreparationHint =
+  "the vault and Anki hold a partial preparation; run the command again to reset them";
 
 function isSameFields(
   left: readonly string[],
@@ -185,26 +194,27 @@ async function createAnkiNotes(
   return ids;
 }
 
+interface AnkiSeed {
+  ids: Map<string, number>;
+  infosById: Map<number, NoteInfo>;
+  mediaBytes: Map<string, Buffer>;
+}
+
 async function seedAnki(
   anki: AnkiConnect,
   fixtures: ManualFixtures,
   testsManualDir: string,
-): Promise<Map<string, number>> {
+): Promise<AnkiSeed> {
   await ensureModels(anki, fixtures);
-  await storeMedia(anki, await loadMediaBytes(fixtures, testsManualDir));
-  return await createAnkiNotes(anki, pendingAnkiNotes(fixtures));
-}
-
-async function prepareFolders(
-  fixtures: ManualFixtures,
-  vaultDir: string,
-): Promise<void> {
-  for (const folder of managedFolders(fixtures)) {
-    await ensureFolder(path.join(vaultDir, folder));
-  }
-  await ensureFolder(
-    path.dirname(path.join(vaultDir, readmeTargetPath(fixtures))),
-  );
+  const mediaBytes = await loadMediaBytes(fixtures, testsManualDir);
+  await storeMedia(anki, mediaBytes);
+  const ids = await createAnkiNotes(anki, pendingAnkiNotes(fixtures));
+  const infos = ids.size === 0 ? [] : await anki.notesInfo([...ids.values()]);
+  return {
+    ids,
+    infosById: new Map(infos.map((info) => [info.noteId, info])),
+    mediaBytes,
+  };
 }
 
 async function copyMediaToVault(
@@ -287,10 +297,10 @@ function noteIds(
 async function writeVaultNotes(
   options: ManualCommandOptions,
   fixtures: ManualFixtures,
-  ankiIds: ReadonlyMap<string, number>,
+  ankiSeed: AnkiSeed,
 ): Promise<Map<string, number>> {
   const sources = mediaByName(fixtures);
-  const ids = noteIds(fixtures, ankiIds);
+  const ids = noteIds(fixtures, ankiSeed.ids);
   for (const scenario of fixtures.scenarios) {
     for (const note of scenario.notes) {
       const id = ids.get(note.key);
@@ -310,23 +320,70 @@ async function writeVaultNotes(
   return ids;
 }
 
+async function recordFor(
+  note: ManualNote,
+  deck: string,
+  id: number,
+  ankiSeed: AnkiSeed,
+): Promise<NoteLifecycleRecord> {
+  const content = vaultContentFor(note);
+  if (content === null) {
+    throw new Error(`note ${note.key} needs a vault block for its record`);
+  }
+  const mod = ankiSeed.infosById.get(id)?.mod;
+  if (mod === undefined) {
+    throw new Error(`note ${note.key} has no Anki note for its record`);
+  }
+  const hashes = await noteHashes(note, content, ankiSeed.mediaBytes);
+  return syncedCleanRecord({
+    deck,
+    hash: hashes.hash,
+    mediaHash: hashes.mediaHash,
+    mod,
+  });
+}
+
+async function collectRecords(
+  fixtures: ManualFixtures,
+  ids: ReadonlyMap<string, number>,
+  ankiSeed: AnkiSeed,
+): Promise<Record<number, NoteLifecycleRecord>> {
+  const records: Record<number, NoteLifecycleRecord> = {};
+  for (const scenario of fixtures.scenarios) {
+    for (const note of scenario.notes) {
+      if (note.record !== "clean") {
+        continue;
+      }
+      const id = ids.get(note.key);
+      if (id === undefined) {
+        throw new Error(`note ${note.key} has no id`);
+      }
+      records[id] = await recordFor(
+        note,
+        scenarioTarget(scenario, note).deck,
+        id,
+        ankiSeed,
+      );
+    }
+  }
+  return records;
+}
+
 async function copyScenarioCard(
   options: ManualCommandOptions,
   fixtures: ManualFixtures,
   scenario: ManualScenario,
-  fileName: "reference.md" | "scenario.md",
-  isRequiredWithNotes: boolean,
 ): Promise<void> {
-  const source = cardSourcePath(options.testsManualDir, scenario.id, fileName);
+  const source = cardSourcePath(options.testsManualDir, scenario.id);
   if (!(await isFile(source))) {
-    if (isRequiredWithNotes && scenario.notes.length > 0) {
+    if (scenario.notes.length > 0) {
       throw new Error(`missing the scenario card ${source}`);
     }
     return;
   }
   await copyFileIfExists(
     source,
-    path.join(options.vaultDir, cardTargetPath(fixtures, scenario, fileName)),
+    path.join(options.vaultDir, cardTargetPath(fixtures, scenario)),
   );
 }
 
@@ -335,61 +392,91 @@ async function copyCardsAndReadme(
   fixtures: ManualFixtures,
 ): Promise<void> {
   const readmeSource = readmeSourcePath(options.testsManualDir);
-  if (!(await isFile(readmeSource))) {
-    throw new Error(`missing the manual README at ${readmeSource}`);
-  }
-  await copyFileIfExists(
+  const copied = await copyFileIfExists(
     readmeSource,
     path.join(options.vaultDir, readmeTargetPath(fixtures)),
   );
+  if (!copied) {
+    throw new Error(`missing the manual README at ${readmeSource}`);
+  }
   for (const scenario of fixtures.scenarios) {
-    await copyScenarioCard(options, fixtures, scenario, "scenario.md", true);
-    await copyScenarioCard(options, fixtures, scenario, "reference.md", false);
+    await copyScenarioCard(options, fixtures, scenario);
   }
 }
 
 async function writeManualSettings(
   options: ManualCommandOptions,
   fixtures: ManualFixtures,
-  ankiUrl: string,
   stored: StoredSettings,
+  records: Record<number, NoteLifecycleRecord>,
 ): Promise<void> {
   const settings = preparedSettings(
-    { ...stored, ankiConnectUrl: ankiUrl },
+    stored,
     {
-      ankiDeck: fixtures.defaultDeck,
+      ankiDeck: deckUnderTest(fixtures),
       rootFolder: fixtures.rootFolder,
     },
+    records,
   );
   await writeJson(settingsFile(options.vaultDir), settings);
 }
 
 export async function prepareTest(
   options: ManualCommandOptions,
+  selector?: string,
 ): Promise<PrepareReport> {
-  const fixtures = loadFixtures(options.testsManualDir);
+  const fixtures = selectFixtures(
+    loadFixtures(options.testsManualDir),
+    selector,
+  );
   await assertPluginInstalled(options.vaultDir);
   const stored = await readSettings(settingsFile(options.vaultDir));
-  const ankiUrl = resolveAnkiConnectUrl(stored, options.ankiUrl);
-  const anki = new AnkiConnect(ankiUrl);
+  const anki = new AnkiConnect(defaultAnkiConnectUrl);
   await anki.version();
 
   await wipeVault(options.vaultDir);
   await cleanPluginRuntime(options.vaultDir);
+  try {
+    return await seedPreparedVault(anki, options, fixtures, stored);
+  } catch (error) {
+    const failure = new Error(
+      `${describeError(error)}\n${partialPreparationHint}`,
+    ) as Error & { cause: unknown };
+    failure.cause = error;
+    throw failure;
+  }
+}
+
+async function seedPreparedVault(
+  anki: AnkiConnect,
+  options: ManualCommandOptions,
+  fixtures: ManualFixtures,
+  stored: StoredSettings,
+): Promise<PrepareReport> {
   const decks = await recreateDecks(anki, fixtures);
   await removeFixtureMedia(anki);
-  const ankiIds = await seedAnki(anki, fixtures, options.testsManualDir);
-  await prepareFolders(fixtures, options.vaultDir);
-  const ids = await writeVaultNotes(options, fixtures, ankiIds);
+  const ankiSeed = await seedAnki(anki, fixtures, options.testsManualDir);
+  const ids = await writeVaultNotes(options, fixtures, ankiSeed);
+  const records = await collectRecords(fixtures, ids, ankiSeed);
   await copyCardsAndReadme(options, fixtures);
-  await writeManualSettings(options, fixtures, ankiUrl, stored);
+  await writeManualSettings(options, fixtures, stored, records);
 
-  const problems = await verifyPrepared({
-    fixtures,
-    ids,
-    testsManualDir: options.testsManualDir,
-    vaultDir: options.vaultDir,
-  });
+  const problems = [
+    ...(await verifyPrepared({
+      fixtures,
+      ids,
+      records,
+      testsManualDir: options.testsManualDir,
+      vaultDir: options.vaultDir,
+    })),
+    ...(await verifyIsolation({
+      anki,
+      fixtures,
+      ids,
+      testsManualDir: options.testsManualDir,
+      vaultDir: options.vaultDir,
+    })),
+  ];
   if (problems.length > 0) {
     throw new Error(
       `manual preparation failed:\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
@@ -400,6 +487,7 @@ export async function prepareTest(
     decks: decks.length,
     media: fixtures.media.length,
     notes: ids.size,
+    scenarios: fixtures.scenarios.map((scenario) => scenario.slug),
     vaultNotes: fixtures.scenarios.reduce(
       (total, scenario) =>
         total +

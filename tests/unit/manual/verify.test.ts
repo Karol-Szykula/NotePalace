@@ -39,7 +39,6 @@ test("given a card with a note-form fence when verifying then it is rejected", a
   const testsManualDir = await tempDir("notepalace-cards-");
   const vaultDir = await tempDir("notepalace-vault-");
   const fixtures: ManualFixtures = {
-    defaultDeck: "Manual 01 - Import in scope",
     media: [],
     models: [],
     rootFolder: "manual",
@@ -49,20 +48,17 @@ test("given a card with a note-form fence when verifying then it is rejected", a
         notes: [],
         reference: { deck: "Manual 01 - Reference out of scope" },
         scoped: { deck: "Manual 01 - Import in scope" },
+        slug: "import",
       },
     ],
-    version: 1,
+    version: 2,
   };
   const readme = "# Manual vault\n";
   const card = "# Scenario\n\n```note-form\n{}\n```\n";
   await writeEntry(testsManualDir, "README.md", readme);
   await writeEntry(testsManualDir, "cards/01/scenario.md", card);
   await writeEntry(vaultDir, "manual/README.md", readme);
-  await writeEntry(
-    vaultDir,
-    "manual/Manual 01 - Import in scope/scenario.md",
-    card,
-  );
+  await writeEntry(vaultDir, "manual/01-import.md", card);
   await writeEntry(
     vaultDir,
     ".obsidian/plugins/notepalace/data.json",
@@ -77,12 +73,13 @@ test("given a card with a note-form fence when verifying then it is rejected", a
   const problems = await verifyPrepared({
     fixtures,
     ids: new Map(),
+    records: {},
     testsManualDir,
     vaultDir,
   });
 
   // then
   expect(problems).toContain(
-    "card manual/Manual 01 - Import in scope/scenario.md must not contain a note-form fence",
+    "card manual/01-import.md must not contain a note-form fence",
   );
 });

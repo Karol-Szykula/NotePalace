@@ -1,7 +1,6 @@
 {
-  "version": 1,
+  "version": 2,
   "rootFolder": "manual",
-  "defaultDeck": "Manual 01 - Import in scope",
   "scenarios": [
     {
       "id": "01",
@@ -11,6 +10,7 @@
       "reference": {
         "deck": "Manual 01 - Reference out of scope"
       },
+      "slug": "import",
       "notes": [
         {
           "key": "01-scoped",
@@ -48,7 +48,8 @@
               "Back": "<ol><li>Secure Shell (SSH) secures the terminal session.</li><li>Virtual Network Computing (VNC) shares the graphical desktop.</li></ol><br><ul><li>SSH encrypts the command line.</li><li>VNC encrypts the remote screen.</li></ul><br><img src=\"manual-01-reference.png\">"
             },
             "tags": ["manual", "scenario-01"]
-          }
+          },
+          "vault": false
         }
       ]
     },
@@ -60,7 +61,47 @@
       "reference": {
         "deck": "Manual 02 - Reference out of scope"
       },
-      "notes": []
+      "slug": "conflict",
+      "notes": [
+        {
+          "key": "02-scoped",
+          "target": "scoped",
+          "model": "Basic",
+          "record": "clean",
+          "media": ["manual-02-scoped.png", "manual-02-alt.png"],
+          "content": {
+            "front": "Which two backup types are shown, and what does each one protect?",
+            "back": "1. Full backup copies every file.\n2. Incremental backup copies changes since the last backup.\n\n- Full backups restore faster.\n- Incremental backups use less space.\n\n![[manual/Manual 02 - Conflict in scope/attachments/manual-02-scoped.png]]",
+            "tags": "manual scenario-02"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two backup types are shown, and what does each one protect?",
+              "Back": "<ol><li>Full backup copies every file.</li><li>Incremental backup copies changes since the last backup.</li></ol><br><ul><li>Full backups restore faster.</li><li>Incremental backups use less space.</li></ul><br><img src=\"manual-02-scoped.png\">"
+            },
+            "tags": ["manual", "scenario-02"]
+          },
+          "twins": ["02-reference"]
+        },
+        {
+          "key": "02-reference",
+          "target": "reference",
+          "model": "Basic",
+          "media": ["manual-02-reference.png"],
+          "content": {
+            "front": "Which two backup types are shown, and what does each one protect?",
+            "back": "1. Full backup copies every file.\n2. Incremental backup copies changes since the last backup.\n\n- Full backups restore faster.\n- Incremental backups use less space.\n\n![[manual/Manual 02 - Reference out of scope/attachments/manual-02-reference.png]]",
+            "tags": "manual scenario-02"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two backup types are shown, and what does each one protect?",
+              "Back": "<ol><li>Full backup copies every file.</li><li>Incremental backup copies changes since the last backup.</li></ol><br><ul><li>Full backups restore faster.</li><li>Incremental backups use less space.</li></ul><br><img src=\"manual-02-reference.png\">"
+            },
+            "tags": ["manual", "scenario-02"]
+          }
+        }
+      ]
     },
     {
       "id": "03",
@@ -70,6 +111,7 @@
       "reference": {
         "deck": "Manual 03 - Reference out of scope"
       },
+      "slug": "mapping",
       "notes": []
     },
     {
@@ -80,6 +122,7 @@
       "reference": {
         "deck": "Manual 04 - Reference out of scope"
       },
+      "slug": "deletion",
       "notes": []
     },
     {
@@ -95,6 +138,7 @@
         "folder": "Manual 05 - Reference outside root",
         "deck": "Manual 05 - Reference outside root"
       },
+      "slug": "noop",
       "notes": []
     }
   ],
@@ -107,6 +151,18 @@
     {
       "name": "manual-01-reference.png",
       "source": "media/scenario-01.png"
+    },
+    {
+      "name": "manual-02-scoped.png",
+      "source": "media/scenario-02.png"
+    },
+    {
+      "name": "manual-02-alt.png",
+      "source": "media/scenario-02-alt.png"
+    },
+    {
+      "name": "manual-02-reference.png",
+      "source": "media/scenario-02.png"
     }
   ]
 }

@@ -1,9 +1,16 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "src/conf/guards";
+import type { NoteLifecycleRecord } from "src/services/notes/lifecycle-records";
+import type { AnkiConnect } from "../../helpers/anki-connect-client";
 import {
   cardSourcePath,
   cardTargetPath,
+  deckUnderTest,
+  existingScenarioCards,
+  fixtureMediaPattern,
+  isManualDeckName,
+  manualDecks,
   mediaByName,
   mediaNameForReference,
   mediaSourcePath,
@@ -25,6 +32,7 @@ import { isFile, readSettings, readTextOrNull, settingsFile } from "./storage";
 export interface PreparedVault {
   fixtures: ManualFixtures;
   ids: ReadonlyMap<string, number>;
+  records: Readonly<Record<number, NoteLifecycleRecord>>;
   testsManualDir: string;
   vaultDir: string;
 }
@@ -120,19 +128,16 @@ function checkTwins(fixtures: ManualFixtures, problems: string[]): void {
 async function checkCard(
   prepared: PreparedVault,
   scenario: ManualScenario,
-  fileName: "reference.md" | "scenario.md",
   problems: string[],
 ): Promise<void> {
-  const source = cardSourcePath(prepared.testsManualDir, scenario.id, fileName);
+  const source = cardSourcePath(prepared.testsManualDir, scenario.id);
   if (!(await isFile(source))) {
-    if (fileName === "scenario.md" && scenario.notes.length > 0) {
-      problems.push(
-        `scenario ${scenario.id} has notes but no scenario.md card`,
-      );
+    if (scenario.notes.length > 0) {
+      problems.push(`scenario ${scenario.id} has notes but no card`);
     }
     return;
   }
-  const targetRelative = cardTargetPath(prepared.fixtures, scenario, fileName);
+  const targetRelative = cardTargetPath(prepared.fixtures, scenario);
   const target = path.join(prepared.vaultDir, targetRelative);
   const targetContent = await readTextOrNull(target);
   if (targetContent !== (await readTextOrNull(source))) {
@@ -147,21 +152,22 @@ async function checkCards(
   prepared: PreparedVault,
   problems: string[],
 ): Promise<void> {
-  const readmeSource = readmeSourcePath(prepared.testsManualDir);
-  const readmeTarget = path.join(
-    prepared.vaultDir,
-    readmeTargetPath(prepared.fixtures),
+  const source = await readTextOrNull(
+    readmeSourcePath(prepared.testsManualDir),
   );
-  if (
-    (await readTextOrNull(readmeTarget)) !==
-    (await readTextOrNull(readmeSource))
-  ) {
-    problems.push("manual/README.md does not match tests/manual/README.md");
+  if (source === null) {
+    problems.push("tests/manual/README.md is missing");
+  } else {
+    const readmeTarget = path.join(
+      prepared.vaultDir,
+      readmeTargetPath(prepared.fixtures),
+    );
+    if ((await readTextOrNull(readmeTarget)) !== source) {
+      problems.push("manual/README.md does not match tests/manual/README.md");
+    }
   }
   for (const scenario of prepared.fixtures.scenarios) {
-    for (const fileName of ["scenario.md", "reference.md"] as const) {
-      await checkCard(prepared, scenario, fileName, problems);
-    }
+    await checkCard(prepared, scenario, problems);
   }
 }
 
@@ -264,7 +270,7 @@ async function checkSettings(
 ): Promise<void> {
   const stored = await readSettings(settingsFile(prepared.vaultDir));
   const scope = {
-    ankiDeck: prepared.fixtures.defaultDeck,
+    ankiDeck: deckUnderTest(prepared.fixtures),
     rootFolder: prepared.fixtures.rootFolder,
   };
   if (
@@ -273,10 +279,30 @@ async function checkSettings(
   ) {
     problems.push("data.json scope settings do not match the fixtures");
   }
-  if (!isRecord(stored["noteLifecycle"])) {
+  const ledger = stored["noteLifecycle"];
+  if (!isRecord(ledger)) {
     problems.push("data.json noteLifecycle must be an object");
-  } else if (Object.keys(stored["noteLifecycle"]).length > 0) {
-    problems.push("data.json noteLifecycle must stay empty after preparation");
+  } else {
+    const expectedIds = Object.keys(prepared.records);
+    const storedIds = Object.keys(ledger);
+    if (
+      expectedIds.length !== storedIds.length ||
+      expectedIds.some((id) => !storedIds.includes(id))
+    ) {
+      problems.push("data.json noteLifecycle does not match the fixtures");
+    }
+    for (const [id, record] of Object.entries(prepared.records)) {
+      const storedRecord = ledger[id];
+      if (
+        !isRecord(storedRecord) ||
+        storedRecord["lastDeck"] !== record.lastDeck ||
+        storedRecord["lastHash"] !== record.lastHash ||
+        storedRecord["lastMediaHash"] !== record.lastMediaHash ||
+        storedRecord["lastMod"] !== record.lastMod
+      ) {
+        problems.push(`data.json record ${id} does not match the fixtures`);
+      }
+    }
   }
   const mappings = stored["fieldMappings"];
   if (isRecord(mappings) && Object.keys(mappings).length > 0) {
@@ -327,5 +353,170 @@ export async function verifyPrepared(
   await checkVault(prepared, problems);
   await checkSettings(prepared, problems);
   await checkTopLevel(prepared, problems);
+  return problems;
+}
+
+export interface IsolationCheck {
+  anki: Pick<AnkiConnect, "deckNames" | "mediaFileNames">;
+  fixtures: ManualFixtures;
+  ids: ReadonlyMap<string, number>;
+  testsManualDir: string;
+  vaultDir: string;
+}
+
+function isolationRoots(fixtures: ManualFixtures): string[] {
+  const roots = new Set<string>([fixtures.rootFolder]);
+  for (const scenario of fixtures.scenarios) {
+    const root = scenario.outside?.root;
+    if (root !== undefined) {
+      roots.add(root);
+    }
+  }
+  return [...roots];
+}
+
+function relativePath(base: string, target: string): string {
+  return path.relative(base, target).split(path.sep).join("/");
+}
+
+async function isFolder(target: string): Promise<boolean> {
+  try {
+    return (await stat(target)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+async function vaultPaths(
+  vaultDir: string,
+  roots: readonly string[],
+): Promise<string[]> {
+  const paths: string[] = [];
+  for (const root of roots) {
+    const folder = path.join(vaultDir, root);
+    if (!(await isFolder(folder))) {
+      continue;
+    }
+    const entries = await readdir(folder, {
+      recursive: true,
+      withFileTypes: true,
+    });
+    for (const entry of entries) {
+      paths.push(
+        relativePath(vaultDir, path.join(entry.parentPath, entry.name)),
+      );
+    }
+  }
+  return paths;
+}
+
+function notePath(
+  fixtures: ManualFixtures,
+  note: ManualNote,
+  target: ManualTarget,
+  id: number,
+): string | null {
+  const content = vaultContentFor(note);
+  if (content === null) {
+    return null;
+  }
+  return `${targetFolderPath(fixtures, target)}/${noteFileName(content.front, id)}`;
+}
+
+async function expectedVaultPaths(check: IsolationCheck): Promise<Set<string>> {
+  const expected = new Set<string>();
+  const addFolder = (relative: string): void => {
+    let folder = relative;
+    while (folder !== "." && folder !== "") {
+      expected.add(folder);
+      folder = path.posix.dirname(folder);
+    }
+  };
+  const addFile = (relative: string): void => {
+    expected.add(relative);
+    addFolder(path.posix.dirname(relative));
+  };
+  addFile(readmeTargetPath(check.fixtures));
+  for (const card of existingScenarioCards(
+    check.testsManualDir,
+    check.fixtures,
+  )) {
+    addFile(card);
+  }
+  for (const scenario of check.fixtures.scenarios) {
+    for (const note of scenario.notes) {
+      const id = check.ids.get(note.key);
+      if (id === undefined) {
+        continue;
+      }
+      const target = scenarioTarget(scenario, note);
+      const relative = notePath(check.fixtures, note, target, id);
+      if (relative !== null) {
+        addFile(relative);
+      }
+      for (const name of note.media ?? []) {
+        addFile(`${targetMediaFolder(check.fixtures, target)}/${name}`);
+      }
+    }
+  }
+  return expected;
+}
+
+async function checkVaultIsolation(
+  check: IsolationCheck,
+  problems: string[],
+): Promise<void> {
+  const expected = await expectedVaultPaths(check);
+  const roots = isolationRoots(check.fixtures);
+  for (const entry of await vaultPaths(check.vaultDir, roots)) {
+    if (!expected.has(entry)) {
+      problems.push(`unexpected ${entry} remains in the test vault`);
+    }
+  }
+}
+
+async function checkDeckIsolation(
+  check: IsolationCheck,
+  problems: string[],
+): Promise<void> {
+  const actual = (await check.anki.deckNames()).filter(isManualDeckName).sort();
+  const expected = [...manualDecks(check.fixtures)].sort();
+  for (const deck of actual) {
+    if (!expected.includes(deck)) {
+      problems.push(`unexpected Anki deck ${deck} remains`);
+    }
+  }
+  for (const deck of expected) {
+    if (!actual.includes(deck)) {
+      problems.push(`Anki deck ${deck} is missing`);
+    }
+  }
+}
+
+async function checkMediaIsolation(
+  check: IsolationCheck,
+  problems: string[],
+): Promise<void> {
+  const actual = (await check.anki.mediaFileNames(fixtureMediaPattern)).sort();
+  const expected = check.fixtures.media.map((entry) => entry.name).sort();
+  for (const name of actual) {
+    if (!expected.includes(name)) {
+      problems.push(`unexpected Anki media ${name} remains`);
+    }
+  }
+  for (const name of expected) {
+    if (!actual.includes(name)) {
+      problems.push(`Anki media ${name} is missing`);
+    }
+  }
+}
+
+export async function verifyIsolation(
+  check: IsolationCheck,
+): Promise<string[]> {
+  const problems: string[] = [];
+  await checkVaultIsolation(check, problems);
+  await checkDeckIsolation(check, problems);
+  await checkMediaIsolation(check, problems);
   return problems;
 }

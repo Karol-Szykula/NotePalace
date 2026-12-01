@@ -10,6 +10,7 @@ import {
 import path from "node:path";
 import { defaultAnkiConnectUrl } from "src/conf/constants";
 import { isRecord } from "src/conf/guards";
+import type { NoteLifecycleRecord } from "src/services/notes/lifecycle-records";
 
 export type StoredSettings = Record<string, unknown>;
 
@@ -19,26 +20,14 @@ export interface ManualScope {
 }
 
 const manualPluginFolder = path.join(".obsidian", "plugins", "notepalace");
-const keptSettings = ["ankiConnectPermission", "ankiConnectUrl"] as const;
+const keptSettings = ["ankiConnectPermission"] as const;
 const vaultKeepEntries = new Set([".git", ".gitignore", ".obsidian"]);
 const pluginFiles = ["main.js", "manifest.json", "styles.css"] as const;
-
-export function resolveAnkiConnectUrl(
-  stored: StoredSettings,
-  override: string | undefined,
-): string {
-  if (override !== undefined && override.trim() !== "") {
-    return override.trim();
-  }
-  const storedUrl = stored["ankiConnectUrl"];
-  return typeof storedUrl === "string" && storedUrl.trim() !== ""
-    ? storedUrl.trim()
-    : defaultAnkiConnectUrl;
-}
 
 export function preparedSettings(
   stored: StoredSettings,
   scope: ManualScope,
+  records: Record<number, NoteLifecycleRecord> = {},
 ): StoredSettings {
   const next: StoredSettings = {};
   for (const key of keptSettings) {
@@ -46,8 +35,9 @@ export function preparedSettings(
       next[key] = stored[key];
     }
   }
+  next["ankiConnectUrl"] = defaultAnkiConnectUrl;
   next["ankiDeck"] = scope.ankiDeck;
-  next["noteLifecycle"] = {};
+  next["noteLifecycle"] = records;
   next["rootFolder"] = scope.rootFolder;
   return next;
 }
@@ -82,6 +72,15 @@ export async function assertPluginInstalled(vaultDir: string): Promise<void> {
   }
 }
 
+function isMissingFile(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
+}
+
 export async function readSettings(file: string): Promise<StoredSettings> {
   try {
     const parsed = JSON.parse(await readFile(file, "utf8")) as unknown;
@@ -90,7 +89,7 @@ export async function readSettings(file: string): Promise<StoredSettings> {
     }
     return parsed;
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+    if (isMissingFile(error)) {
       return {};
     }
     const wrapped = new Error(
@@ -105,7 +104,7 @@ export function settingsFile(vaultDir: string): string {
   return path.join(vaultDir, manualPluginFolder, "data.json");
 }
 
-export async function ensureFolder(folder: string): Promise<void> {
+async function ensureFolder(folder: string): Promise<void> {
   await mkdir(folder, { recursive: true });
 }
 
@@ -122,7 +121,7 @@ export async function readTextOrNull(file: string): Promise<string | null> {
   try {
     return await readFile(file, "utf8");
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+    if (isMissingFile(error)) {
       return null;
     }
     throw error;

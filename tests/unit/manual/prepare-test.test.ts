@@ -5,6 +5,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { syncedCleanRecord } from "src/services/notes/lifecycle-records";
 import { isManualDeckName } from "../../manual/lib/fixtures";
 import {
   assertPluginInstalled,
@@ -91,11 +92,18 @@ test("given runtime files when cleaning the plugin then they are gone", async ()
   }
 });
 
-test("given stored settings when preparing then the connection stays and the ledger is empty", () => {
+test("given stored settings when preparing then only the fixture records remain", () => {
   // given
+  const record = syncedCleanRecord({
+    deck: "Manual 02 - Conflict in scope",
+    hash: "fixture-hash",
+    mediaHash: "fixture-media",
+    mod: 20,
+    updatedAt: 0,
+  });
   const stored = {
     ankiConnectPermission: true,
-    ankiConnectUrl: "http://127.0.0.1:8765",
+    ankiConnectUrl: "http://127.0.0.1:9999",
     customKey: "value",
     fieldMappings: { Basic: { Front: "Front" } },
     noteLifecycle: { "101": { lastDeck: "Old" } },
@@ -107,14 +115,14 @@ test("given stored settings when preparing then the connection stays and the led
   };
 
   // when
-  const next = preparedSettings(stored, scope);
+  const next = preparedSettings(stored, scope, { 202: record });
 
   // then
   expect(next).toEqual({
     ankiConnectPermission: true,
     ankiConnectUrl: "http://127.0.0.1:8765",
     ankiDeck: "Manual 01 - Import in scope",
-    noteLifecycle: {},
+    noteLifecycle: { 202: record },
     rootFolder: "manual",
   });
 });
