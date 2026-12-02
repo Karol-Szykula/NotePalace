@@ -15,7 +15,7 @@ import {
 import { saveNoteFormEdit } from "src/gui/note-form/persister";
 import { noteShapeFor, type NoteFormLayout } from "src/entities/note-shapes";
 import type { NoteLifecycleStatus } from "src/services/notes/lifecycle";
-import type { NoteFormData, NoteFormEdit } from "src/entities/note-form-data";
+import type { NoteFormData } from "src/entities/note-form-data";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
 function mountNoteForm(el: HTMLElement, node: ReactNode): () => void {
@@ -119,11 +119,10 @@ export function createNoteFormHandler(
     if (!parsed) {
       return;
     }
-    const handleEdit = createEditHandler({
+    const handleSave = createSaveHandler({
       ctx,
       el,
       initialSource: source,
-      parsed,
       vault,
       yaml,
     });
@@ -133,7 +132,7 @@ export function createNoteFormHandler(
       renderMarkdown(markdown, target, ctx.sourcePath);
     const formNode = createElement(form, {
       data: parsed,
-      onEdit: handleEdit,
+      onSave: handleSave,
       renderMarkdown: renderField,
     });
     const node =
@@ -158,35 +157,33 @@ function parseFormSource(
   }
 }
 
-interface EditHandlerInput {
+interface SaveHandlerInput {
   ctx: MarkdownPostProcessorContext;
   el: HTMLElement;
   initialSource: string;
-  parsed: NoteFormData;
   vault: Vault;
   yaml: YamlEngine;
 }
 
-function createEditHandler(
-  input: EditHandlerInput,
-): (edit: NoteFormEdit) => void {
+function createSaveHandler(
+  input: SaveHandlerInput,
+): (data: NoteFormData) => Promise<NoteFormData | null> {
   let savedSource = input.initialSource;
-  function handleEdit(edit: NoteFormEdit): void {
-    const merged = { ...input.parsed, ...edit };
-    void saveNoteFormEdit(
+  return async (data: NoteFormData): Promise<NoteFormData | null> => {
+    const next = await saveNoteFormEdit(
       {
         ctx: input.ctx,
         el: input.el,
         expectedSource: savedSource,
         vault: input.vault,
       },
-      merged,
+      data,
       input.yaml,
-    ).then((next) => {
-      if (next !== null) {
-        savedSource = next;
-      }
-    });
-  }
-  return handleEdit;
+    );
+    if (next === null) {
+      return null;
+    }
+    savedSource = next;
+    return data;
+  };
 }

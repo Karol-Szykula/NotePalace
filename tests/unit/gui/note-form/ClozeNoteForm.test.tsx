@@ -6,7 +6,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ClozeNoteForm } from "src/gui/note-form/ClozeNoteForm";
-import type { NoteFormData, NoteFormEdit } from "src/entities/note-form-data";
+import type { NoteFormData } from "src/entities/note-form-data";
 
 function formData(overrides: Partial<NoteFormData> = {}): NoteFormData {
   return {
@@ -26,34 +26,36 @@ function renderText(markdown: string, el: HTMLElement): void {
 
 function renderForm(
   data: NoteFormData,
-  onEdit: (edit: NoteFormEdit) => void,
+  onSave: (next: NoteFormData) => Promise<NoteFormData | null>,
 ): void {
   render(
-    <ClozeNoteForm data={data} onEdit={onEdit} renderMarkdown={renderText} />,
+    <ClozeNoteForm data={data} onSave={onSave} renderMarkdown={renderText} />,
   );
 }
 
 describe("ClozeNoteForm", () => {
   test("given cloze data when rendered then shows fields as markdown, not inputs", () => {
     // given
-    const edits: NoteFormEdit[] = [];
+    const saves: NoteFormData[] = [];
 
     // when
-    renderForm(formData(), (edit) => {
-      edits.push(edit);
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
     });
 
     // then
     expect(screen.getByText("Paris is {{c1::France}}")).toBeInTheDocument();
     expect(screen.queryByLabelText("Text")).not.toBeInTheDocument();
-    expect(edits).toEqual([]);
+    expect(saves).toEqual([]);
   });
 
   test("given the edit button when clicked then shows text fields without an id row", async () => {
     // given
-    const edits: NoteFormEdit[] = [];
-    renderForm(formData(), (edit) => {
-      edits.push(edit);
+    const saves: NoteFormData[] = [];
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
     });
     const user = userEvent.setup();
 
@@ -67,14 +69,15 @@ describe("ClozeNoteForm", () => {
     expect(screen.getByLabelText("Back Extra")).toHaveValue("Capital");
     expect(screen.queryByLabelText("Front")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("ID")).not.toBeInTheDocument();
-    expect(edits).toEqual([]);
+    expect(saves).toEqual([]);
   });
 
-  test("given edited text when blurred then reports the edit in slots", async () => {
+  test("given edited text when blurred then reports the merged note", async () => {
     // given
-    const edits: NoteFormEdit[] = [];
-    renderForm(formData(), (edit) => {
-      edits.push(edit);
+    const saves: NoteFormData[] = [];
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
     });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Edit" }));
@@ -86,8 +89,15 @@ describe("ClozeNoteForm", () => {
     await user.tab();
 
     // then
-    expect(edits).toEqual([
-      { back: "Capital", front: "Lyon is beautiful", tags: "geo" },
+    expect(saves).toEqual([
+      {
+        back: "Capital",
+        extra: {},
+        front: "Lyon is beautiful",
+        id: 9,
+        model: "Cloze",
+        tags: "geo",
+      },
     ]);
   });
 });

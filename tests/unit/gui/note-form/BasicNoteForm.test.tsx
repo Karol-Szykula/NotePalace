@@ -6,7 +6,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BasicNoteForm } from "src/gui/note-form/BasicNoteForm";
-import type { NoteFormData, NoteFormEdit } from "src/entities/note-form-data";
+import type { NoteFormData } from "src/entities/note-form-data";
 
 function formData(overrides: Partial<NoteFormData> = {}): NoteFormData {
   return {
@@ -24,38 +24,40 @@ function renderText(markdown: string, el: HTMLElement): void {
   el.textContent = markdown;
 }
 
+const ignoreSave = (): Promise<NoteFormData | null> => Promise.resolve(null);
+
 function renderForm(
   data: NoteFormData,
-  onEdit: (edit: NoteFormEdit) => void,
+  onSave: (next: NoteFormData) => Promise<NoteFormData | null>,
 ): void {
   render(
-    <BasicNoteForm data={data} onEdit={onEdit} renderMarkdown={renderText} />,
+    <BasicNoteForm data={data} onSave={onSave} renderMarkdown={renderText} />,
   );
 }
 
 describe("BasicNoteForm", () => {
   test("given form data when rendered then shows the fields as markdown, not inputs", () => {
     // given
-    const edits: NoteFormEdit[] = [];
+    const saves: NoteFormData[] = [];
 
     // when
-    renderForm(formData(), (edit) => {
-      edits.push(edit);
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
     });
 
     // then
     expect(screen.getByText("What is 2+2?")).toBeInTheDocument();
     expect(screen.queryByLabelText("Front")).not.toBeInTheDocument();
-    expect(edits).toEqual([]);
+    expect(saves).toEqual([]);
   });
 
   test("given rendered markdown when the read view shows then the value is scoped for markdown styling", () => {
     // given
     const data = formData();
-    const saveEdit = () => {};
 
     // when
-    renderForm(data, saveEdit);
+    renderForm(data, ignoreSave);
 
     // then
     expect(screen.getByText("What is 2+2?")).toHaveClass("markdown-rendered");
@@ -67,7 +69,7 @@ describe("BasicNoteForm", () => {
     render(
       <BasicNoteForm
         data={formData({ front: "Q ![[a.png]]" })}
-        onEdit={() => {}}
+        onSave={ignoreSave}
         renderMarkdown={(markdown, el) => {
           rendered.push(markdown);
           el.textContent = markdown;
@@ -88,7 +90,7 @@ describe("BasicNoteForm", () => {
     render(
       <BasicNoteForm
         data={formData()}
-        onEdit={() => {}}
+        onSave={ignoreSave}
         renderMarkdown={() => Promise.reject(new Error("boom"))}
       />,
     );
@@ -104,9 +106,10 @@ describe("BasicNoteForm", () => {
 
   test("given the edit button when clicked then shows editable fields without an id row", async () => {
     // given
-    const edits: NoteFormEdit[] = [];
-    renderForm(formData(), (edit) => {
-      edits.push(edit);
+    const saves: NoteFormData[] = [];
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
     });
     const user = userEvent.setup();
 
@@ -118,14 +121,15 @@ describe("BasicNoteForm", () => {
     expect(screen.getByLabelText("Back")).toHaveValue("4");
     expect(screen.getByLabelText("Tags")).toHaveValue("math");
     expect(screen.queryByLabelText("ID")).not.toBeInTheDocument();
-    expect(edits).toEqual([]);
+    expect(saves).toEqual([]);
   });
 
-  test("given an edited front when blurred then reports the edit", async () => {
+  test("given an edited front when blurred then reports the merged note", async () => {
     // given
-    const edits: NoteFormEdit[] = [];
-    renderForm(formData(), (edit) => {
-      edits.push(edit);
+    const saves: NoteFormData[] = [];
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
     });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Edit" }));
@@ -137,6 +141,15 @@ describe("BasicNoteForm", () => {
     await user.tab();
 
     // then
-    expect(edits).toEqual([{ back: "4", front: "What is 3+3?", tags: "math" }]);
+    expect(saves).toEqual([
+      {
+        back: "4",
+        extra: {},
+        front: "What is 3+3?",
+        id: 123,
+        model: "Basic",
+        tags: "math",
+      },
+    ]);
   });
 });

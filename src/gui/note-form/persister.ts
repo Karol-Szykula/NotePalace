@@ -37,6 +37,26 @@ async function readSectionLines(
   return content.split("\n");
 }
 
+const fencePrefix = "```";
+
+function isFence(line: string | undefined): boolean {
+  return line?.startsWith(fencePrefix) === true;
+}
+
+function contentRange(
+  lines: readonly string[],
+  section: NoteFormSection,
+): { end: number; start: number } {
+  return {
+    end: isFence(lines[section.lineEnd])
+      ? section.lineEnd - 1
+      : section.lineEnd,
+    start: isFence(lines[section.lineStart])
+      ? section.lineStart + 1
+      : section.lineStart,
+  };
+}
+
 async function readNoteFormBlock(
   vault: Vault,
   section: NoteFormSection,
@@ -45,7 +65,8 @@ async function readNoteFormBlock(
   if (!lines) {
     return null;
   }
-  return lines.slice(section.lineStart, section.lineEnd + 1).join("\n");
+  const range = contentRange(lines, section);
+  return lines.slice(range.start, range.end + 1).join("\n");
 }
 
 export async function replaceNoteFormSection(
@@ -62,10 +83,11 @@ export async function replaceNoteFormSection(
   if (!(file instanceof TFile)) {
     return false;
   }
+  const range = contentRange(lines, section);
   const updated = [
-    ...lines.slice(0, section.lineStart),
+    ...lines.slice(0, range.start),
     ...serializeNoteForm(data, yaml).split("\n"),
-    ...lines.slice(section.lineEnd + 1),
+    ...lines.slice(range.end + 1),
   ].join("\n");
   await vault.modify(file, updated);
   return true;

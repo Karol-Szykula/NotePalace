@@ -13,7 +13,7 @@ export type RenderMarkdown = (
 export interface NoteFormFieldsProps {
   readonly className?: string | undefined;
   readonly data: NoteFormData;
-  readonly onEdit: (edit: NoteFormEdit) => void;
+  readonly onSave: (data: NoteFormData) => Promise<NoteFormData | null>;
   readonly renderMarkdown: RenderMarkdown;
   readonly shape: NoteShape;
 }
@@ -234,31 +234,55 @@ function NoteFormEditFields({
 export function NoteFormFields({
   className,
   data,
-  onEdit,
+  onSave,
   renderMarkdown,
   shape,
 }: NoteFormFieldsProps): JSX.Element {
+  const [current, setCurrent] = useState(data);
   const [isEditing, setIsEditing] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  if (isEditing) {
-    return (
-      <NoteFormEditFields
-        className={className}
-        data={data}
-        onDone={() => setIsEditing(false)}
-        onEdit={onEdit}
-        shape={shape}
-      />
-    );
+  function saveEdit(edit: NoteFormEdit): void {
+    setSaveError(null);
+    void onSave({ ...current, ...edit })
+      .then((saved) => {
+        if (saved === null) {
+          setSaveError(t("noteForm.saveFailed"));
+          return;
+        }
+        setCurrent(saved);
+      })
+      .catch(() => {
+        setSaveError(t("noteForm.saveFailed"));
+      });
   }
 
-  return (
+  const form = isEditing ? (
+    <NoteFormEditFields
+      className={className}
+      data={current}
+      onDone={() => setIsEditing(false)}
+      onEdit={saveEdit}
+      shape={shape}
+    />
+  ) : (
     <NoteFormReadView
       className={className}
-      data={data}
+      data={current}
       onEditClick={() => setIsEditing(true)}
       renderMarkdown={renderMarkdown}
       shape={shape}
     />
+  );
+
+  if (saveError === null) {
+    return form;
+  }
+
+  return (
+    <>
+      <span className={noteFormClasses.error}>{saveError}</span>
+      {form}
+    </>
   );
 }

@@ -12,12 +12,12 @@ const baseData: NoteFormData = {
   tags: "math",
 };
 
-const noEdit = (): void => undefined;
+const noSave = (): Promise<NoteFormData | null> => Promise.resolve(null);
 
 export const Read = (): JSX.Element => (
   <BasicNoteForm
     data={baseData}
-    onEdit={noEdit}
+    onSave={noSave}
     renderMarkdown={fakeMarkdown}
   />
 );
@@ -28,7 +28,7 @@ export const ReadWithImage = (): JSX.Element => (
       ...baseData,
       front: "Which device is this?\n\n![[placeholder.svg]]",
     }}
-    onEdit={noEdit}
+    onSave={noSave}
     renderMarkdown={fakeMarkdown}
   />
 );
@@ -39,7 +39,7 @@ export const ReadWithList = (): JSX.Element => (
       ...baseData,
       back: "- first\n- second\n- third",
     }}
-    onEdit={noEdit}
+    onSave={noSave}
     renderMarkdown={fakeMarkdown}
   />
 );
@@ -47,7 +47,7 @@ export const ReadWithList = (): JSX.Element => (
 export const ReadWithError = (): JSX.Element => (
   <BasicNoteForm
     data={baseData}
-    onEdit={noEdit}
+    onSave={noSave}
     renderMarkdown={() => Promise.reject(new Error("boom"))}
   />
 );

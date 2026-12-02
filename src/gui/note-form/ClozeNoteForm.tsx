@@ -5,28 +5,28 @@ import {
   type RenderMarkdown,
 } from "src/gui/note-form/NoteFormFields";
 import { noteShapeFor } from "src/entities/note-shapes";
-import type { NoteFormData, NoteFormEdit } from "src/entities/note-form-data";
+import type { NoteFormData } from "src/entities/note-form-data";
 
 const clozeShape = noteShapeFor(clozeModelName);
 
 export interface ClozeNoteFormProps {
   readonly className?: string | undefined;
   readonly data: NoteFormData;
-  readonly onEdit: (edit: NoteFormEdit) => void;
+  readonly onSave: (data: NoteFormData) => Promise<NoteFormData | null>;
   readonly renderMarkdown: RenderMarkdown;
 }
 
 export function ClozeNoteForm({
   className,
   data,
-  onEdit,
+  onSave,
   renderMarkdown,
 }: ClozeNoteFormProps): JSX.Element {
   return (
     <NoteFormFields
       className={className}
       data={data}
-      onEdit={onEdit}
+      onSave={onSave}
       renderMarkdown={renderMarkdown}
       shape={clozeShape}
     />

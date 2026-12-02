@@ -226,5 +226,5 @@ export function serializeNoteForm(
   if (data.id !== undefined) {
     record["id"] = data.id;
   }
-  return yaml.stringify({ ...record, ...data.extra });
+  return yaml.stringify({ ...record, ...data.extra }).trimEnd();
 }

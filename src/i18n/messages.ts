@@ -136,6 +136,7 @@ const en = {
     invalidBlock: "Invalid note-form block",
     multipleBlocks:
       "This file holds {count} note-form blocks. A file can hold only one note, so none of them is used here. Remove the extra blocks.",
+    saveFailed: "Error: could not save the note-form block.",
     unreadableFile:
       "Error: could not read this file, so the note-form block is not shown.",
     renderError: "Error: could not render the field.",

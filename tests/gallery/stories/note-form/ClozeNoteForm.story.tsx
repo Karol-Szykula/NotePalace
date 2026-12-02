@@ -12,12 +12,12 @@ const baseData: NoteFormData = {
   tags: "geography",
 };
 
-const noEdit = (): void => undefined;
+const noSave = (): Promise<NoteFormData | null> => Promise.resolve(null);
 
 export const Read = (): JSX.Element => (
   <ClozeNoteForm
     data={baseData}
-    onEdit={noEdit}
+    onSave={noSave}
     renderMarkdown={fakeMarkdown}
   />
 );
@@ -28,7 +28,7 @@ export const ReadWithImage = (): JSX.Element => (
       ...baseData,
       back: "Europe\n\n![[placeholder.svg]]",
     }}
-    onEdit={noEdit}
+    onSave={noSave}
     renderMarkdown={fakeMarkdown}
   />
 );
@@ -36,7 +36,7 @@ export const ReadWithImage = (): JSX.Element => (
 export const ReadWithError = (): JSX.Element => (
   <ClozeNoteForm
     data={baseData}
-    onEdit={noEdit}
+    onSave={noSave}
     renderMarkdown={() => Promise.reject(new Error("boom"))}
   />
 );
