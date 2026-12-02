@@ -7,6 +7,7 @@
     "dev": "rollup --config rollup.config.js -w",
     "build": "esbuild main.ts --bundle --external:obsidian --format=cjs --platform=browser --target=es2018 --outfile=main.js --sourcemap=inline",
     "test": "jest",
+    "fixtures:capture": "esbuild tests/fixtures/capture.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/fixtures/capture.cjs --log-level=error && node node_modules/.cache/fixtures/capture.cjs",
     "test:e2e": "pnpm run build && playwright test --config playwright.e2e.config.ts",
     "test:e2e:debug": "bash tests/e2e/debug.sh",
     "test:e2e:docker": "bash docker/e2e/run.sh",
@@ -38,7 +39,7 @@
     "obsidian",
     "anki"
   ],
-  "author": "Karol Szykuła",
+  "author": "Karol Szyku\u0142a",
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "@eslint/js": "10.0.1",

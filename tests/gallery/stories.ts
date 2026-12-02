@@ -23,6 +23,10 @@ import { Rows as SyncNoteRowRows } from "./stories/sync-dialog/SyncNoteRow.story
 import { Rows as SyncReferenceRowRows } from "./stories/sync-dialog/SyncReferenceRow.story";
 import { Sections as SyncSectionSections } from "./stories/sync-dialog/SyncSection.story";
 import {
+  RealCollection as SyncDialogRealCollection,
+  RealMappings as SyncDialogRealMappings,
+} from "./stories/sync-dialog/RealCollection.story";
+import {
   RealDone as SyncDialogRealDone,
   RealFailed as SyncDialogRealFailed,
   RealPlan as SyncDialogRealPlan,
@@ -34,6 +38,7 @@ import {
   prepareReview,
   prepareStopped,
 } from "./fixtures/real-sync";
+import { prepareCollection } from "./fixtures/real-collection";
 
 export interface GalleryStoryProps {
   readonly storyId: string;
@@ -92,6 +97,11 @@ export const stories: Record<string, GalleryStory> = {
     render: SyncDialogMapping,
     title: "Mapping — every model needs fields",
   },
+  "sync-dialog/SyncDialog/RealCollection": {
+    prepare: prepareCollection,
+    render: SyncDialogRealCollection,
+    title: "Review — from the captured collection",
+  },
   "sync-dialog/SyncDialog/RealDone": {
     prepare: prepareDone,
     render: SyncDialogRealDone,
@@ -101,6 +111,11 @@ export const stories: Record<string, GalleryStory> = {
     prepare: prepareFailure,
     render: SyncDialogRealFailed,
     title: "Failed — Anki does not answer",
+  },
+  "sync-dialog/SyncDialog/RealMappings": {
+    prepare: prepareCollection,
+    render: SyncDialogRealMappings,
+    title: "Mapping — the captured models",
   },
   "sync-dialog/SyncDialog/RealPlan": {
     prepare: prepareReview,
@@ -151,8 +166,10 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/SyncDialog/Empty": "dialog",
   "sync-dialog/SyncDialog/Flow": "dialog",
   "sync-dialog/SyncDialog/Mapping": "dialog",
+  "sync-dialog/SyncDialog/RealCollection": "dialog",
   "sync-dialog/SyncDialog/RealDone": "dialog",
   "sync-dialog/SyncDialog/RealFailed": "dialog",
+  "sync-dialog/SyncDialog/RealMappings": "dialog",
   "sync-dialog/SyncDialog/RealPlan": "dialog",
   "sync-dialog/SyncDialog/RealStopped": "dialog",
   "sync-dialog/SyncDialog/Scanning": "dialog",

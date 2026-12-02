@@ -66,13 +66,14 @@ export function formBlock(
   front: string,
   back: string,
   id: number | null,
+  tags = "math",
 ): string {
   const lines = [
     "```note-form",
     "{",
     `"front": "${front}",`,
     `"back": "${back}",`,
-    `"tags": "math"${id === null ? "" : ","}`,
+    `"tags": "${tags}"${id === null ? "" : ","}`,
   ];
   if (id !== null) {
     lines.push(`"id": ${id}`);
@@ -90,18 +91,26 @@ function deckOfCard(
   )?.[0];
 }
 
-function notesInDeck(
+function queryValue(query: string, key: string): string | null {
+  const match = new RegExp(`${key}:"((?:[^"\\\\]|\\\\.)*)"`).exec(query);
+  return match === null
+    ? null
+    : (match[1] ?? "").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+}
+
+function notesForQuery(
   decks: Record<string, AnkiNoteInfo[]>,
   query: string,
 ): AnkiNoteInfo[] {
-  const match = /deck:"((?:[^"\\]|\\.)*)"/.exec(query);
-  if (match === null) {
-    return [];
-  }
-  const selected = (match[1] ?? "").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-  return Object.entries(decks)
-    .filter(([name]) => name === selected || name.startsWith(`${selected}::`))
-    .flatMap(([, notes]) => notes);
+  const deck = queryValue(query, "deck");
+  const model = queryValue(query, "note");
+  const entries = Object.entries(decks).filter(
+    ([name]) => deck === null || name === deck || name.startsWith(`${deck}::`),
+  );
+  const notes = entries.flatMap(([, notes]) => notes);
+  return model === null
+    ? notes
+    : notes.filter((note) => note.modelName === model);
 }
 
 function findNotesResponse(
@@ -109,7 +118,7 @@ function findNotesResponse(
   params: Record<string, unknown>,
 ): Record<string, unknown> {
   const query = params["query"] as string;
-  const notes = notesInDeck(decks, query);
+  const notes = notesForQuery(decks, query);
   return { result: notes.map((note) => note.noteId), error: null };
 }
 

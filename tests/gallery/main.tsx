@@ -7,6 +7,7 @@ import {
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { setup } from "obsidian-test-mocks/setup";
+import { resetCollectionState } from "./fixtures/real-collection";
 import { resetPreparedState } from "./fixtures/real-sync";
 import { frameFor, stories, storyGroups, type GalleryStory } from "./stories";
 import {
@@ -148,6 +149,7 @@ async function mount(params: MountParams): Promise<void> {
     throw new Error(`Unknown story: ${params.story}`);
   }
   resetPreparedState();
+  resetCollectionState();
   await story.prepare?.(params.story);
   await render(
     framed(

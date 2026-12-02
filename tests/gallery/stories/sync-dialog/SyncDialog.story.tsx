@@ -4,31 +4,12 @@ import {
   type SyncDialogView,
   SyncDialog,
 } from "src/gui/sync-dialog/SyncDialog";
-import type { SyncMappingModel } from "src/gui/sync-dialog/components/SyncMappingList";
 import { summaryForReport } from "src/gui/sync-dialog/components/SyncSummary";
 import { useMappingEditor } from "src/gui/sync-dialog/useMappingEditor";
 import { requiredReview } from "../../fixtures/real-sync";
 import type { GalleryStoryProps } from "../../stories";
+import { mappingView } from "./mapping-view";
 import { useReviewPhase } from "./review-phase";
-
-function mappingView(
-  editor: ReturnType<typeof useMappingEditor>,
-  models: readonly SyncMappingModel[],
-  onSave: () => void,
-): SyncDialogView {
-  return {
-    isDirty: editor.isDirty,
-    isSaving: false,
-    kind: "mapping",
-    mappings: editor.mappings,
-    models,
-    onCancel: editor.onCancel,
-    onDismissSaveFailure: () => undefined,
-    onMappingsChange: editor.onMappingsChange,
-    onSave,
-    saveFailure: null,
-  };
-}
 
 export function Mapping({ storyId }: GalleryStoryProps): JSX.Element {
   const editor = useMappingEditor(() => undefined);

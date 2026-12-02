@@ -6,7 +6,7 @@ interface RpcResponse<T> {
   readonly result: T;
 }
 
-export interface CardTemplate {
+interface CardTemplate {
   readonly Back: string;
   readonly Front: string;
   readonly Name: string;

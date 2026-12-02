@@ -1,3 +1,4 @@
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
@@ -35,6 +36,51 @@ if (skin.origin === "obsidian") {
   );
 }
 
+const realMediaDirectory = path.join(
+  repoRoot,
+  "tests",
+  "e2e",
+  "fixtures",
+  "data",
+  "media",
+);
+
+const mimeByExtension = new Map([
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".png", "image/png"],
+  [".svg", "image/svg+xml"],
+]);
+
+const realMediaPlugin = {
+  name: "real-media",
+  setup(build) {
+    build.onResolve({ filter: /^virtual:real-media$/ }, () => ({
+      namespace: "real-media",
+      path: "media",
+    }));
+    build.onLoad({ filter: /.*/, namespace: "real-media" }, async () => {
+      const names = (await readdir(realMediaDirectory)).sort();
+      const entries = [];
+      for (const name of names) {
+        const bytes = await readFile(path.join(realMediaDirectory, name));
+        const mime =
+          mimeByExtension.get(path.extname(name).toLowerCase()) ??
+          "application/octet-stream";
+        entries.push(
+          `${JSON.stringify(name)}: ${JSON.stringify(
+            `data:${mime};base64,${bytes.toString("base64")}`,
+          )}`,
+        );
+      }
+      return {
+        contents: `export const realMedia = {${entries.join(",")}};`,
+        loader: "js",
+      };
+    });
+  },
+};
+
 const context = await esbuild.context({
   alias: {
     "@shared": path.join(repoRoot, "src/gui/shared"),
@@ -62,6 +108,7 @@ const context = await esbuild.context({
   outdir: path.join(galleryDir, "build"),
   platform: "browser",
   target: "es2022",
+  plugins: [realMediaPlugin],
 });
 
 await context.watch();

@@ -1,35 +1,21 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type {
-  AnkiConnect,
-  CardTemplate,
-  NewNote,
-} from "../model/anki/AnkiConnect.po";
+import {
+  realFixturesDirectory as fixturesDirectory,
+  realMediaDirectory as mediaDirectory,
+  type RealFixtures,
+  type RealNote,
+} from "../../helpers/real-fixtures";
+import { loadRealFixtures } from "../../helpers/real-fixtures-fs";
+import type { AnkiConnect, NewNote } from "../model/anki/AnkiConnect.po";
 
-export interface RealFixtures {
-  readonly deck: string;
-  readonly media: readonly string[];
-  readonly models: readonly RealModel[];
-  readonly notes: readonly RealNote[];
-}
+export {
+  type RealFixtures,
+  type RealModel,
+  type RealNote,
+} from "../../helpers/real-fixtures";
+export { loadRealFixtures } from "../../helpers/real-fixtures-fs";
 
-export interface RealModel {
-  readonly css: string;
-  readonly fields: readonly string[];
-  readonly isCloze: boolean;
-  readonly modelName: string;
-  readonly templates: readonly CardTemplate[];
-}
-
-export interface RealNote {
-  readonly fields: Record<string, string>;
-  readonly modelName: string;
-  readonly tags: readonly string[];
-}
-
-const fixturesDirectory = "tests/e2e/fixtures/data";
-const fixturesFile = "real-notes.json";
-const mediaDirectory = "media";
 const mediaSourcePattern = /(<img[^>]*\ssrc=)(["']?)([^"'\s>]+)\2/gi;
 
 export function storedMediaName(name: string): string {
@@ -55,15 +41,6 @@ function withStoredMediaNames(value: string): string {
     (_whole, before: string, quote: string, name: string) =>
       `${before}${quote}${storedMediaName(name)}${quote}`,
   );
-}
-
-export async function loadRealFixtures(): Promise<RealFixtures> {
-  const directory = path.join(process.cwd(), fixturesDirectory);
-  const parsed = JSON.parse(
-    await readFile(path.join(directory, fixturesFile), "utf8"),
-  ) as Omit<RealFixtures, "media">;
-  const media = (await readdir(path.join(directory, mediaDirectory))).sort();
-  return { ...parsed, media };
 }
 
 export async function seedRealNotes(anki: AnkiConnect): Promise<void> {
