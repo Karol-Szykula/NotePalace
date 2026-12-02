@@ -13,7 +13,11 @@ import { syncedCleanRecord } from "src/services/notes/lifecycle-records";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
-import { formBlock, respondWithDecks, syncedSettings } from "./sync-fixtures";
+import {
+  formBlock,
+  respondWithDecks,
+  syncedSettings,
+} from "../../../helpers/sync-fixtures";
 
 AnkiConnectMock.install();
 

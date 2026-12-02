@@ -3,12 +3,13 @@ import {
   summaryForReport,
   SyncSummary,
 } from "src/gui/sync-dialog/components/SyncSummary";
-import { maximalSyncReport } from "../../fixtures/sync-report";
+import type { GalleryStoryProps } from "../../stories";
+import { requiredReview } from "../../fixtures/real-sync";
 
-export function Full(): JSX.Element {
+export function Full({ storyId }: GalleryStoryProps): JSX.Element {
   return (
     <div className="gallery__surface">
-      <SyncSummary {...summaryForReport(maximalSyncReport)} />
+      <SyncSummary {...summaryForReport(requiredReview(storyId).plan.report)} />
     </div>
   );
 }

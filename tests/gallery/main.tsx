@@ -1,13 +1,14 @@
 import {
   Component,
   createElement,
-  type ComponentType,
   type JSX,
   type ReactNode,
   useLayoutEffect,
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { frameFor, stories, storyIds } from "./stories";
+import { setup } from "obsidian-test-mocks/setup";
+import { resetPreparedState } from "./fixtures/real-sync";
+import { frameFor, stories, storyGroups, type GalleryStory } from "./stories";
 import {
   applyTheme,
   resolveTheme,
@@ -77,15 +78,24 @@ function GalleryIndex({ theme }: GalleryIndexProps): JSX.Element {
           {otherTheme} theme
         </a>
       </div>
-      <ul className="gallery__list">
-        {storyIds.map((storyId) => (
-          <li key={storyId}>
-            <a className="gallery__link" href={themeHref(theme, storyId)}>
-              {storyId}
-            </a>
-          </li>
-        ))}
-      </ul>
+      {storyGroups().map((group) => (
+        <section className="gallery__section" key={group.label}>
+          <h2 className="gallery__heading">{group.label}</h2>
+          <ul className="gallery__list">
+            {group.entries.map(({ id, story }) => (
+              <li key={id}>
+                <a
+                  className="gallery__link"
+                  href={themeHref(theme, id)}
+                  title={id}
+                >
+                  {story.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </nav>
   );
 }
@@ -113,7 +123,7 @@ function render(node: ReactNode): Promise<void> {
   });
 }
 
-function storyFor(id: string): ComponentType | undefined {
+function storyFor(id: string): GalleryStory | undefined {
   return stories[id];
 }
 
@@ -137,7 +147,17 @@ async function mount(params: MountParams): Promise<void> {
   if (story === undefined) {
     throw new Error(`Unknown story: ${params.story}`);
   }
-  await render(framed(params.story, createElement(story, params.props ?? {})));
+  resetPreparedState();
+  await story.prepare?.(params.story);
+  await render(
+    framed(
+      params.story,
+      createElement(story.render, {
+        ...params.props,
+        storyId: params.story,
+      }),
+    ),
+  );
 }
 
 window.mount = mount;
@@ -145,6 +165,8 @@ window.unmount = async (): Promise<void> => {
   root?.unmount();
   root = null;
 };
+
+setup();
 
 const search = window.location.search;
 const theme = resolveTheme(search);

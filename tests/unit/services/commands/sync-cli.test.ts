@@ -27,7 +27,7 @@ import {
   mutatingRequests,
   respondWithDecks,
   syncedSettings,
-} from "./sync-fixtures";
+} from "../../../helpers/sync-fixtures";
 
 AnkiConnectMock.install();
 

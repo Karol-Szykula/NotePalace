@@ -1,7 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
-import { obsidianStubPlugin } from "./esbuild-plugins.mjs";
 import { materializeSkin } from "./obsidian-skin.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -39,6 +38,7 @@ if (skin.origin === "obsidian") {
 const context = await esbuild.context({
   alias: {
     "@shared": path.join(repoRoot, "src/gui/shared"),
+    obsidian: "obsidian-test-mocks/obsidian",
     src: path.join(repoRoot, "src"),
   },
   assetNames: "assets/[name]-[hash]",
@@ -61,7 +61,6 @@ const context = await esbuild.context({
   logLevel: "info",
   outdir: path.join(galleryDir, "build"),
   platform: "browser",
-  plugins: [obsidianStubPlugin],
   target: "es2022",
 });
 

@@ -30,7 +30,7 @@ import {
   respondWithDecks,
   syncedSettings,
   type RecordedRequest,
-} from "./sync-fixtures";
+} from "../../../helpers/sync-fixtures";
 
 AnkiConnectMock.install();
 

@@ -6,11 +6,11 @@ import { expect, test } from "@playwright/test";
 import { longConflictTitle } from "../gallery/fixtures/sync-flow";
 import { syncDialog } from "./model/notepalace/SyncDialog.po";
 
-test("given the dialog when mounted then the review shows its counts and the conflict", async ({
+test("given the real plan when mounted then the review shows its counts and the conflict", async ({
   mount,
 }) => {
   // given
-  const storyId = "sync-dialog/SyncDialog/Flow";
+  const storyId = "sync-dialog/SyncDialog/RealPlan";
 
   // when
   const root = await mount(storyId);
@@ -18,9 +18,9 @@ test("given the dialog when mounted then the review shows its counts and the con
 
   // then
   await expect(dialog.title()).toHaveText("Sync with Anki");
-  await expect(dialog.text("2 conflicts")).toBeVisible();
+  await expect(dialog.text("1 conflict")).toBeVisible();
   await expect(dialog.section("Conflicts")).toBeVisible();
-  await expect(dialog.note("The capital of France")).toBeVisible();
+  await expect(dialog.note(longConflictTitle)).toBeVisible();
 });
 
 test("given a long conflict front when the flow is mounted then the row ellipsizes it and keeps the full text in the tooltip", async ({
@@ -80,7 +80,7 @@ test("given the review when Map fields is pressed then the mapping screen lists 
 
   // then
   await expect(dialog.title()).toHaveText("Map fields");
-  await expect(dialog.model("Vocabulary notes")).toBeVisible();
+  await expect(dialog.model("Exotic")).toBeVisible();
   await expect(dialog.cancel()).toBeVisible();
   await expect(dialog.save()).toBeVisible();
   await expect(dialog.close()).not.toBeVisible();

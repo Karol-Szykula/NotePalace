@@ -12,7 +12,7 @@ import type { SyncApplied } from "src/services/commands/sync/apply";
 import type { PlannedConflict } from "src/services/commands/sync/scan";
 import { syncedCleanRecord } from "src/services/notes/lifecycle-records";
 import { SyncResult } from "src/gui/sync-dialog/phases/SyncResult";
-import { basicAnkiNote } from "../../../services/commands/sync-fixtures";
+import { basicAnkiNote } from "../../../../helpers/sync-fixtures";
 
 function appliedFixture(): SyncApplied {
   return {

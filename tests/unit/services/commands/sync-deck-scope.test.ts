@@ -14,7 +14,11 @@ import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { createSettings } from "../../../helpers/settings";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
-import { basicAnkiNote, formBlock, respondWithDecks } from "./sync-fixtures";
+import {
+  basicAnkiNote,
+  formBlock,
+  respondWithDecks,
+} from "../../../helpers/sync-fixtures";
 
 AnkiConnectMock.install();
 

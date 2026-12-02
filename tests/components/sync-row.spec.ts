@@ -44,7 +44,7 @@ test("given sections with and without an action when mounted then their chips sh
   mount,
 }) => {
   // given
-  const storyId = "sync-dialog/SyncDialog/Controls";
+  const storyId = "sync-dialog/SyncDialog/RealPlan";
   const rows = await mount(storyId);
   const chips = rows.locator("[role=group][aria-label]:visible");
 
@@ -54,28 +54,24 @@ test("given sections with and without an action when mounted then their chips sh
   );
 
   // then
-  expect(positions).toHaveLength(3);
+  expect(positions).toHaveLength(2);
   expect(new Set(positions).size).toBe(1);
 });
 
-for (const storyId of [
-  "sync-dialog/SyncDialog/Controls",
-  "sync-dialog/SyncDialog/Rows",
-]) {
-  test(`given the ${storyId} story when mounted then its body does not scroll`, async ({
-    mount,
-  }) => {
-    // given
-    const dialog = await mount(storyId);
-    const body = dialog.locator(".notepalace-sync-dialog__body");
+test("given the real review when mounted then its body does not scroll", async ({
+  mount,
+}) => {
+  // given
+  const storyId = "sync-dialog/SyncDialog/RealPlan";
+  const dialog = await mount(storyId);
+  const body = dialog.locator(".notepalace-sync-dialog__body");
 
-    // when
-    const sizes = await body.evaluate((node) => ({
-      client: node.clientHeight,
-      scroll: node.scrollHeight,
-    }));
+  // when
+  const sizes = await body.evaluate((node) => ({
+    client: node.clientHeight,
+    scroll: node.scrollHeight,
+  }));
 
-    // then
-    expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
-  });
-}
+  // then
+  expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+});

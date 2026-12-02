@@ -14,30 +14,20 @@ import {
   type SyncReport,
 } from "src/services/commands/sync";
 import { applySync } from "src/services/commands/sync/apply";
+import type { AnkiNoteInfo } from "src/entities/anki-note";
 import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
-import type { AnkiNoteInfo } from "src/entities/anki-note";
 import {
   basicAnkiNote,
+  exoticAnkiNote,
   formBlock,
   mutatingRequests,
   respondWithDecks,
   syncedSettings,
-} from "./sync-fixtures";
+} from "../../../helpers/sync-fixtures";
 
 AnkiConnectMock.install();
-
-function exoticNote(noteId: number, front: string): AnkiNoteInfo {
-  return {
-    cards: [7],
-    fields: { Front: { value: front } },
-    mod: 100,
-    modelName: "Exotic",
-    noteId,
-    tags: [],
-  };
-}
 
 beforeEach(() => {
   AnkiConnectMock.reset();
@@ -169,8 +159,8 @@ describe("planSync", () => {
     const settings = await syncedSettings({});
     respondWithDecks({
       Languages: [
-        exoticNote(1111111111111, "<p>Q</p>"),
-        exoticNote(2222222222222, "<p>R</p>"),
+        exoticAnkiNote(1111111111111, "<p>Q</p>"),
+        exoticAnkiNote(2222222222222, "<p>R</p>"),
       ],
     });
 
@@ -195,7 +185,7 @@ describe("planSync", () => {
     const vault = vaultWith({});
     const settings = await syncedSettings({});
     respondWithDecks({
-      Languages: [exoticNote(1111111111111, "<p>R with <b>bold</b></p>")],
+      Languages: [exoticAnkiNote(1111111111111, "<p>R with <b>bold</b></p>")],
     });
 
     // when
@@ -260,8 +250,8 @@ describe("planSync", () => {
       201: { back: "A", front: "Q", mod: 100 },
     });
     respondWithDecks({
-      History: [exoticNote(201, "<p>Q</p>")],
-      Languages: [exoticNote(101, "<p>Q</p>")],
+      History: [exoticAnkiNote(201, "<p>Q</p>")],
+      Languages: [exoticAnkiNote(101, "<p>Q</p>")],
     });
 
     // when

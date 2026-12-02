@@ -87,3 +87,15 @@
   min-height: calc(100vh - 2 * var(--gallery-stage-padding));
   padding: var(--gallery-page-padding);
 }
+
+.gallery__section {
+  margin-top: 1.5rem;
+}
+
+.gallery__heading {
+  border-bottom: 1px solid var(--background-modifier-border);
+  color: var(--text-normal);
+  font-size: 0.95em;
+  margin: 0;
+  padding-bottom: 0.25rem;
+}

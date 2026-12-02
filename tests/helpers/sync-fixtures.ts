@@ -5,9 +5,9 @@ import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import {
   AnkiConnectMock,
   type AnkiConnectRequest,
-} from "../../../mocks/anki-connect";
-import { createSettings } from "../../../helpers/settings";
-import { required } from "../../../helpers/required";
+} from "../mocks/anki-connect";
+import { createSettings } from "./settings";
+import { required } from "./required";
 
 export interface RecordedRequest {
   action: string;
@@ -26,6 +26,20 @@ let requests: RecordedRequest[] = [];
 
 export function recordedRequests(): readonly RecordedRequest[] {
   return requests;
+}
+
+export function exoticAnkiNote(
+  noteId: number,
+  front = "<p>Exotic question</p>",
+): AnkiNoteInfo {
+  return {
+    cards: [7],
+    fields: { Front: { value: front } },
+    mod: 100,
+    modelName: "Exotic",
+    noteId,
+    tags: [],
+  };
 }
 
 export function basicAnkiNote(
@@ -131,6 +145,29 @@ function deckNamesResponse(
   return { result: Object.keys(decks), error: null };
 }
 
+function modelNamesResponse(
+  decks: Record<string, AnkiNoteInfo[]>,
+): Record<string, unknown> {
+  const names = Object.values(decks)
+    .flat()
+    .map((note) => note.modelName);
+  return { result: [...new Set(names)], error: null };
+}
+
+function modelFieldNamesResponse(
+  decks: Record<string, AnkiNoteInfo[]>,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const modelName = params["modelName"] as string;
+  const note = Object.values(decks)
+    .flat()
+    .find((entry) => entry.modelName === modelName);
+  return {
+    result: note === undefined ? [] : Object.keys(note.fields),
+    error: null,
+  };
+}
+
 function respondToRequest(
   decks: Record<string, AnkiNoteInfo[]>,
   request: AnkiConnectRequest,
@@ -144,6 +181,10 @@ function respondToRequest(
       return cardsInfoResponse(decks, request.params);
     case "deckNames":
       return deckNamesResponse(decks);
+    case "modelNames":
+      return modelNamesResponse(decks);
+    case "modelFieldNames":
+      return modelFieldNamesResponse(decks, request.params);
     default:
       return { result: null, error: null };
   }

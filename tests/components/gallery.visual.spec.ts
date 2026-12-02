@@ -2,7 +2,9 @@
  * Pins how every gallery story looks. Each entry is one screen: adding a story
  * to the gallery means adding it here and refreshing the images.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const subPixelScrollTolerance = 1;
 
 const screens = [
   "note-form/BasicNoteForm/Read",
@@ -13,22 +15,19 @@ const screens = [
   "note-form/ClozeNoteForm/ReadWithError",
   "note-form/ClozeNoteForm/ReadWithImage",
   "sync-dialog/ConflictChoice",
-  "sync-dialog/Footer",
-  "sync-dialog/Header",
   "sync-dialog/NoteRow",
   "sync-dialog/ReferenceRow",
   "sync-dialog/Section",
   "sync-dialog/Summary",
   "sync-dialog/SyncDialog/Applying",
-  "sync-dialog/SyncDialog/Done",
   "sync-dialog/SyncDialog/Empty",
-  "sync-dialog/SyncDialog/Failed",
   "sync-dialog/SyncDialog/Flow",
-  "sync-dialog/SyncDialog/Scanning",
-  "sync-dialog/SyncDialog/Controls",
   "sync-dialog/SyncDialog/Mapping",
-  "sync-dialog/SyncDialog/Rows",
-  "sync-dialog/SyncDialog/Stopped",
+  "sync-dialog/SyncDialog/RealDone",
+  "sync-dialog/SyncDialog/RealFailed",
+  "sync-dialog/SyncDialog/RealPlan",
+  "sync-dialog/SyncDialog/RealStopped",
+  "sync-dialog/SyncDialog/Scanning",
 ];
 
 for (const screen of screens) {
@@ -43,8 +42,22 @@ for (const screen of screens) {
     await mount(storyId);
 
     // then
-    await expect(page).toHaveScreenshot(`${snapshotName(storyId)}.png`);
+    const name = snapshotName(storyId);
+    await expect(page).toHaveScreenshot(`${name}.png`);
+    if (await scrollsDialogBody(page)) {
+      await page.locator(".notepalace-sync-dialog__body").evaluate((body) => {
+        body.scrollTop = body.scrollHeight;
+      });
+      await expect(page).toHaveScreenshot(`${name}-bottom.png`);
+    }
   });
+}
+
+async function scrollsDialogBody(page: Page): Promise<boolean> {
+  return await page.evaluate((tolerance) => {
+    const body = document.querySelector(".notepalace-sync-dialog__body");
+    return body !== null && body.scrollHeight > body.clientHeight + tolerance;
+  }, subPixelScrollTolerance);
 }
 
 function snapshotName(storyId: string): string {
