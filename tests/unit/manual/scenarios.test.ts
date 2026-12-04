@@ -118,6 +118,28 @@ test("given all scenarios when reading the deck then it is still the shared root
   expect(deck).toBe("manual");
 });
 
+test("given the mapping scenario when selected then it holds the custom model and two Anki-only notes", () => {
+  // given
+  const selector = "mapping";
+
+  // when
+  const selected = selectFixtures(fixtures, selector);
+  const scenario = selected.scenarios[0];
+  const notes = scenario?.notes ?? [];
+
+  // then
+  expect(selected.models.map((entry) => entry.modelName)).toEqual([
+    "Manual mapping",
+  ]);
+  expect(notes).toHaveLength(2);
+  expect(notes.map((note) => note.target)).toEqual(["scoped", "reference"]);
+  expect(notes.map((note) => note.model)).toEqual([
+    "Manual mapping",
+    "Manual mapping",
+  ]);
+  expect(notes.map((note) => note.vault)).toEqual([false, false]);
+});
+
 test("given one prepared scenario when listing its cards then the card sits at the manual root", () => {
   // given
   const selected = selectFixtures(fixtures, "import");
@@ -137,7 +159,11 @@ test("given all scenarios when listing their cards then each id leads the name",
   const cards = existingScenarioCards(testsManualDir, selected);
 
   // then
-  expect(cards).toEqual(["manual/01-import.md", "manual/02-conflict.md"]);
+  expect(cards).toEqual([
+    "manual/01-import.md",
+    "manual/02-conflict.md",
+    "manual/03-mapping.md",
+  ]);
 });
 
 test("given a foreign file in the vault when checking isolation then it is named", async () => {

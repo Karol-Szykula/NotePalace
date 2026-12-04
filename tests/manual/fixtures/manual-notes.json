@@ -111,7 +111,45 @@
         "deck": "reference::03 - Reference out of scope"
       },
       "slug": "mapping",
-      "notes": []
+      "notes": [
+        {
+          "key": "03-scoped",
+          "target": "scoped",
+          "model": "Manual mapping",
+          "content": {
+            "front": "Which two list types survive a custom mapping?",
+            "back": "1. Ordered lists keep their numbers.\n2. Unordered lists keep their bullets.\n\n- The first field becomes the front.\n- The second field becomes the back.",
+            "tags": "manual scenario-03"
+          },
+          "anki": {
+            "fields": {
+              "Question": "Which two list types survive a custom mapping?",
+              "Answer": "<ol><li>Ordered lists keep their numbers.</li><li>Unordered lists keep their bullets.</li></ol><br><ul><li>The first field becomes the front.</li><li>The second field becomes the back.</li></ul>"
+            },
+            "tags": ["manual", "scenario-03"]
+          },
+          "vault": false,
+          "twins": ["03-reference"]
+        },
+        {
+          "key": "03-reference",
+          "target": "reference",
+          "model": "Manual mapping",
+          "content": {
+            "front": "Which two list types survive a custom mapping?",
+            "back": "1. Ordered lists keep their numbers.\n2. Unordered lists keep their bullets.\n\n- The first field becomes the front.\n- The second field becomes the back.",
+            "tags": "manual scenario-03"
+          },
+          "anki": {
+            "fields": {
+              "Question": "Which two list types survive a custom mapping?",
+              "Answer": "<ol><li>Ordered lists keep their numbers.</li><li>Unordered lists keep their bullets.</li></ol><br><ul><li>The first field becomes the front.</li><li>The second field becomes the back.</li></ul>"
+            },
+            "tags": ["manual", "scenario-03"]
+          },
+          "vault": false
+        }
+      ]
     },
     {
       "id": "04",
@@ -139,7 +177,21 @@
       "notes": []
     }
   ],
-  "models": [],
+  "models": [
+    {
+      "modelName": "Manual mapping",
+      "inOrderFields": ["Question", "Answer"],
+      "css": ".card { font-family: arial; font-size: 20px; text-align: center; }",
+      "isCloze": false,
+      "cardTemplates": [
+        {
+          "Name": "Card 1",
+          "Front": "{{Question}}",
+          "Back": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Answer}}"
+        }
+      ]
+    }
+  ],
   "media": [
     {
       "name": "manual-01-scoped.png",
