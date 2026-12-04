@@ -56,7 +56,7 @@ interface Watched {
 async function watchWith(
   files: Record<string, string>,
   noteIds: number[],
-  rootFolder = "",
+  deckName = "",
 ): Promise<Watched> {
   const app = App.createConfigured__({ files });
   const vault = app.vault as unknown as ObsidianVault;
@@ -70,7 +70,7 @@ async function watchWith(
       updatedAt: 0,
     });
   }
-  const settings = createSettings({ noteLifecycle, rootFolder });
+  const settings = createSettings({ deckName, noteLifecycle });
   const save = jest.fn();
   const watch = watchNoteDeletions(vault, settings, save);
   await watch.prime();

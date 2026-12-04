@@ -26,14 +26,10 @@ const en = {
     testDesc: "Test that connection between Anki and Obsidian actually works.",
     testButton: "Test",
     syncScope: "Sync scope",
-    rootFolder: "Vault root folder",
-    rootFolderDesc:
-      "The vault folder a sync reads and writes. Leave empty to use the whole vault.",
-    rootFolderPlaceholder: "Notes",
-    ankiDeck: "Anki deck",
-    ankiDeckDesc:
-      "The Anki deck a sync reads and writes. Leave empty to use every deck.",
-    ankiDeckPlaceholder: "Languages::French",
+    deckName: "Deck name",
+    deckNameDesc:
+      "The Anki deck and the vault folder share this name; their subdecks and subfolders mirror each other. Leave empty to use the whole vault and every deck.",
+    deckNamePlaceholder: "Languages",
   },
   preview: {
     detailsBack: "Back",
@@ -274,8 +270,8 @@ const en = {
     },
     planTitle: "Sync plan (dry run)",
     outsideRoot: {
-      one: "1 note is outside the root folder and was left alone",
-      other: "{count} notes are outside the root folder and were left alone",
+      one: "1 note is outside the deck folder and was left alone",
+      other: "{count} notes are outside the deck folder and were left alone",
     },
     summary:
       "Sync: {created} created, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",

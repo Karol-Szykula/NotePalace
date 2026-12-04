@@ -4,7 +4,11 @@ import { normalizeDeckName } from "src/conf/normalize-settings";
 import type { Anki } from "src/services/anki/anki";
 import { deckSearchQuery } from "src/services/anki/read";
 import { cachedPackResolver, type NotePack } from "src/services/notes/packs";
-import { deckNameIndex, type DeckNameIndex } from "src/services/vault/paths";
+import {
+  deckFolder,
+  deckNameIndex,
+  type DeckNameIndex,
+} from "src/services/vault/paths";
 import {
   collectVaultScan,
   isNoteIdDuplicated,
@@ -80,12 +84,12 @@ export async function createSyncScope(
   deps: SyncScopeInput,
 ): Promise<SyncScope> {
   const { onScanned, ...rest } = deps;
-  const selectedDeck = normalizeDeckName(deps.settings.ankiDeck);
+  const selectedDeck = normalizeDeckName(deps.settings.deckName);
   const [deckNames, scan, selectedDeckIds] = await Promise.all([
     deps.anki.getDeckNames(),
     collectVaultScan(
       deps.vault,
-      deps.settings.rootFolder,
+      deckFolder(selectedDeck),
       deps.contentReader,
       onScanned,
     ),

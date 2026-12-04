@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  *
- * A note Anki has and the vault does not becomes a file inside the root folder:
+ * A note Anki has and the vault does not becomes a file inside the deck folder:
  * the block carries the id, the model and the tags, the deck decides the folder,
  * and the baseline is written so the next run has nothing to do.
  */
@@ -155,10 +155,10 @@ test("given a created contentless note when synced again then nothing is written
   expect(modify).not.toHaveBeenCalled();
 });
 
-test("given a note with an image and a root folder when synced then the media lands under the root", async () => {
+test("given a note with an image and a deck name when synced then the media lands under the deck folder", async () => {
   // given
   const vault = vaultWith({});
-  const settings = createSettings({ rootFolder: "Notes" });
+  const settings = createSettings({ deckName: "Notes" });
   const encoded = Buffer.from("image bytes").toString("base64");
   const note = {
     ...basicAnkiNote(noteId, 100),
@@ -167,7 +167,7 @@ test("given a note with an image and a root folder when synced then the media la
       Front: { value: '<p>Q</p><img src="pic.png">' },
     },
   };
-  respondWithDecks({ Languages: [note] }, { "pic.png": encoded });
+  respondWithDecks({ "Notes::Languages": [note] }, { "pic.png": encoded });
 
   // when
   await syncOnce(vault, settings);
@@ -229,11 +229,11 @@ test("given an Anki field with a pre/code block when synced then the file is cre
   expect(vault.getAbstractFileByPath("Languages/Q-101.md")).not.toBeNull();
 });
 
-test("given a nested deck and a root folder when synced then the file lands under both", async () => {
+test("given a nested deck and a deck name when synced then the file lands under both", async () => {
   // given
   const vault = vaultWith({});
-  const settings = createSettings({ rootFolder: "Notes" });
-  respondWithDecks({ "Languages::Biology": [noteInLanguages()] });
+  const settings = createSettings({ deckName: "Notes" });
+  respondWithDecks({ "Notes::Languages::Biology": [noteInLanguages()] });
 
   // when
   await syncOnce(vault, settings);

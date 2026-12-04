@@ -39,19 +39,19 @@ test("given a card with a note-form fence when verifying then it is rejected", a
   const testsManualDir = await tempDir("notepalace-cards-");
   const vaultDir = await tempDir("notepalace-vault-");
   const fixtures: ManualFixtures = {
+    deckName: "manual",
     media: [],
     models: [],
-    rootFolder: "manual",
     scenarios: [
       {
         id: "01",
         notes: [],
-        reference: { deck: "Manual 01 - Reference out of scope" },
-        scoped: { deck: "Manual 01 - Import in scope" },
+        reference: { deck: "reference::01 - Reference out of scope" },
+        scoped: { deck: "manual::01 - Import in scope" },
         slug: "import",
       },
     ],
-    version: 2,
+    version: 3,
   };
   const readme = "# Manual vault\n";
   const card = "# Scenario\n\n```note-form\n{}\n```\n";
@@ -63,9 +63,8 @@ test("given a card with a note-form fence when verifying then it is rejected", a
     vaultDir,
     ".obsidian/plugins/notepalace/data.json",
     JSON.stringify({
-      ankiDeck: "Manual 01 - Import in scope",
+      deckName: "manual",
       noteLifecycle: {},
-      rootFolder: "manual",
     }),
   );
 

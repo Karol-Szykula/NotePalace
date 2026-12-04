@@ -1,6 +1,6 @@
 /**
- * The sync scope: a vault root folder and an Anki deck can narrow one run,
- * while everything outside them stays untouched.
+ * The sync scope: one deck name ties an Anki deck to the vault folder of the
+ * same path, while everything outside them stays untouched.
  */
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -66,14 +66,14 @@ const deckOnlyTest = base.extend<{ vaultSeed: VaultSeeder }>({
       await addNote(anki, "Beta", "Beta front", "B");
       return {
         isFormNoteIncluded: false,
-        settings: { ankiDeck: "Alpha" },
+        settings: { deckName: "Alpha" },
       };
     });
   },
 });
 
 deckOnlyTest(
-  "given an Anki deck when the sync runs then only that deck and its subdeck import",
+  "given a deck name when the sync runs then only that deck and its subdeck import",
   async ({ obsidian }) => {
     // given
     const { app, step, vault } = obsidian;
@@ -114,15 +114,17 @@ deckOnlyTest(
   },
 );
 
-const bothScopesTest = base.extend<{ vaultSeed: VaultSeeder }>({
+const oneNameTest = base.extend<{ vaultSeed: VaultSeeder }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright hands every fixture the fixture object, used or not.
   vaultSeed: async ({}, use) => {
     await use(async (anki) => {
       await seedRealModels(anki);
-      await anki.createDeck("Alpha");
-      await anki.createDeck("Beta");
-      await addNote(anki, "Alpha", "Alpha import", "A");
-      const trackedId = await addNote(anki, "Beta", "Beta tracked", "B");
+      await anki.createDeck("Notes::Alpha");
+      await anki.createDeck("Notes::Beta");
+      await anki.createDeck("Archive::Beta");
+      await addNote(anki, "Notes::Alpha", "Alpha import", "A");
+      const trackedId = await addNote(anki, "Notes::Beta", "Beta tracked", "B");
+      await addNote(anki, "Archive::Beta", "Archived", "C");
       const trackedPath = `Notes/Beta/Q-${String(trackedId)}.md`;
       const trackedHash = await computeContentHash(
         "Beta tracked",
@@ -136,24 +138,23 @@ const bothScopesTest = base.extend<{ vaultSeed: VaultSeeder }>({
         },
         isFormNoteIncluded: false,
         settings: {
-          ankiDeck: "Alpha",
+          deckName: "Notes",
           noteLifecycle: {
             [trackedId]: syncedCleanRecord({
-              deck: "Beta",
+              deck: "Notes::Beta",
               hash: trackedHash,
               mediaHash: "",
               mod: 100,
             }),
           },
-          rootFolder: "Notes",
         },
       };
     });
   },
 });
 
-bothScopesTest(
-  "given both scopes when the sync runs then only the intersection changes and the rest stays",
+oneNameTest(
+  "given one deck name when the sync runs then its deck and folder mirror and the rest stays",
   async ({ obsidian }) => {
     // given
     const { app, step, vault } = obsidian;
@@ -185,7 +186,9 @@ bothScopesTest(
     expect(await readFile(betaFile, "utf8")).toContain("Beta tracked");
     const settings = await readSettings(vault);
     expect(Object.values(settings.noteLifecycle ?? {})).toEqual(
-      expect.arrayContaining([expect.objectContaining({ lastDeck: "Beta" })]),
+      expect.arrayContaining([
+        expect.objectContaining({ lastDeck: "Notes::Beta" }),
+      ]),
     );
   },
 );
@@ -199,14 +202,14 @@ const doubleFolderTest = base.extend<{ vaultSeed: VaultSeeder }>({
       await addNote(anki, "Languages::French", "Bonjour", "Hello");
       return {
         isFormNoteIncluded: false,
-        settings: { ankiDeck: "Languages::French", rootFolder: "Languages" },
+        settings: { deckName: "Languages" },
       };
     });
   },
 });
 
 doubleFolderTest(
-  "given a deck under the vault root when an import runs then the full deck path is kept",
+  "given a nested deck under its root when imported then the deck name appears once in the path",
   async ({ obsidian }) => {
     // given
     const { app, step, vault } = obsidian;
@@ -223,9 +226,7 @@ doubleFolderTest(
     await expect(await app.syncDialog.resultLine()).toHaveText(
       "Sync finished. 1 change.",
     );
-    const files = await readdir(
-      path.join(vault.path, "Languages", "Languages", "French"),
-    );
+    const files = await readdir(path.join(vault.path, "Languages", "French"));
     expect(files.filter((name) => name.endsWith(".md"))).toHaveLength(1);
   },
 );
@@ -237,7 +238,7 @@ const missingDeckTest = base.extend<{ vaultSeed: VaultSeeder }>({
       await seedRealModels(anki);
       return {
         isFormNoteIncluded: false,
-        settings: { ankiDeck: "Missing" },
+        settings: { deckName: "Missing" },
       };
     });
   },

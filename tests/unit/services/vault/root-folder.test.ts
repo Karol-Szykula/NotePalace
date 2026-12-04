@@ -57,16 +57,16 @@ test("given a vault and a root when the files are split then the rest is counted
 });
 
 const decks: ReadonlyArray<[string, string, string]> = [
-  ["Notes/Biology/Cell.md", "Notes", "Biology"],
-  ["Notes/Cell.md", "Notes", "Default"],
+  ["Notes/Biology/Cell.md", "Notes", "Notes::Biology"],
+  ["Notes/Biology/Cell.md", "Notes::Biology", "Notes::Biology"],
+  ["Notes/Cell.md", "Notes", "Notes"],
   ["Notes/Biology/Cell.md", "", "Notes::Biology"],
   ["Cell.md", "", "Default"],
-  ["Notes/Biology/Cell.md", "Notes/", "Biology"],
 ];
 
 test.each(decks)(
-  "given the root %p when the deck of %p is read then it is %p",
-  (filePath, rootFolder, expected) => {
-    expect(deckForPath(filePath, rootFolder)).toBe(expected);
+  "given the root deck %p when the deck of %p is read then it is %p",
+  (filePath, deckName, expected) => {
+    expect(deckForPath(filePath, deckName)).toBe(expected);
   },
 );

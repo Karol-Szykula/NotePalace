@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  *
- * Notes outside the root stay outside sync: their blocks neither shadow the
+ * Notes outside the deck folder stay outside sync: their blocks neither shadow the
  * tracked copy nor receive ids, and a record whose only file is outside the
  * root is never pushed, imported or purged.
  */
@@ -38,7 +38,7 @@ async function readPath(vault: ObsidianVault, path: string): Promise<string> {
   return vault.read(file);
 }
 
-describe("planSync outside the root", () => {
+describe("planSync outside the deck folder", () => {
   test("given a note inside the root and a copy outside it when planned then the inside file is used", async () => {
     // given
     const trackedPath = "Languages/Q-101.md";
@@ -50,7 +50,7 @@ describe("planSync outside the root", () => {
     const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
-    settings.rootFolder = "Languages";
+    settings.deckName = "Languages";
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
     // when
@@ -65,7 +65,7 @@ describe("planSync outside the root", () => {
     expect(plan.pushes).toEqual([]);
   });
 
-  test("given a record whose only file is outside the root when the note still exists then it is left alone", async () => {
+  test("given a record whose only file is outside the deck folder when the note still exists then it is left alone", async () => {
     // given
     const outsidePath = "Archive/Q-101.md";
     const vault = vaultWith({
@@ -74,7 +74,7 @@ describe("planSync outside the root", () => {
     const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
-    settings.rootFolder = "Languages";
+    settings.deckName = "Languages";
     respondWithDecks({ Languages: [basicAnkiNote(101, 100)] });
 
     // when
@@ -87,7 +87,7 @@ describe("planSync outside the root", () => {
     expect(Object.keys(settings.noteLifecycle)).toEqual(["101"]);
   });
 
-  test("given a record whose only file is outside the root and the note is gone when planned then it is not purged", async () => {
+  test("given a record whose only file is outside the deck folder and the note is gone when planned then it is not purged", async () => {
     // given
     const outsidePath = "Archive/Q-101.md";
     const vault = vaultWith({
@@ -96,7 +96,7 @@ describe("planSync outside the root", () => {
     const settings = await syncedSettings({
       101: { back: "A", front: "Q", mod: 100 },
     });
-    settings.rootFolder = "Languages";
+    settings.deckName = "Languages";
     respondWithDecks({ Languages: [] });
 
     // when
@@ -108,7 +108,7 @@ describe("planSync outside the root", () => {
     expect(plan.report).toMatchObject({ deleted: 0, purgedRecords: 0 });
   });
 
-  test("given notes on both sides of the root when planned then the report counts the ones left out", async () => {
+  test("given notes on both sides of the deck folder when planned then the report counts the ones left out", async () => {
     // given
     const trackedPath = "Languages/Q-101.md";
     const outsidePath = "Archive/Q-102.md";
@@ -117,7 +117,7 @@ describe("planSync outside the root", () => {
       [outsidePath]: `${formBlock("Q2", "A2", 102)}\n`,
     });
     const settings = await syncedSettings({});
-    settings.rootFolder = "Languages";
+    settings.deckName = "Languages";
     respondWithDecks({ Languages: [] });
 
     // when
@@ -128,13 +128,13 @@ describe("planSync outside the root", () => {
   });
 });
 
-describe("fillMissingBlockIds outside the root", () => {
-  test("given an id-less block outside the root matching a known hash when filled then it is left alone", async () => {
+describe("fillMissingBlockIds outside the deck folder", () => {
+  test("given an id-less block outside the deck folder matching a known hash when filled then it is left alone", async () => {
     // given
     const outsidePath = "Archive/Q-101.md";
     const before = `${formBlock("Q", "A", null)}\n`;
     const vault = vaultWith({ [outsidePath]: before });
-    const settings = createSettings({ rootFolder: "Languages" });
+    const settings = createSettings({ deckName: "Languages" });
     settings.noteLifecycle[101] = syncedCleanRecord({
       deck: "",
       hash: await computeContentHash("Q", "A", "math", "Basic"),

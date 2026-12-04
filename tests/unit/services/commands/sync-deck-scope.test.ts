@@ -28,7 +28,7 @@ beforeEach(() => {
 
 test("given an Anki deck when planned then only that deck imports", async () => {
   // given
-  const settings = createSettings({ ankiDeck: "Alpha" });
+  const settings = createSettings({ deckName: "Alpha" });
   const vault = vaultWith({});
   respondWithDecks({
     Alpha: [basicAnkiNote(101, 100, "Alpha front", "A")],
@@ -42,9 +42,38 @@ test("given an Anki deck when planned then only that deck imports", async () => 
   expect(plan.imports.map((item) => item.noteId)).toEqual([101]);
 });
 
+test("given a scoped deck when a note below its folder changes then it pushes to that deck", async () => {
+  // given
+  const noteId = 108;
+  const front = "Q";
+  const back = "A";
+  const path = "Alpha/Beta/Q-108.md";
+  const record = syncedCleanRecord({
+    deck: "Alpha::Beta",
+    hash: await computeContentHash("Old", back, "math", "Basic"),
+    mediaHash: "",
+    mod: 100,
+  });
+  const settings = createSettings({
+    deckName: "Alpha",
+    noteLifecycle: { [noteId]: record },
+  });
+  const vault = vaultWith({ [path]: `${formBlock(front, back, noteId)}\n` });
+  respondWithDecks({
+    "Alpha::Beta": [basicAnkiNote(noteId, 100, "Old", back)],
+  });
+
+  // when
+  const plan = await planSync(new Anki(), vault, settings, jsonEngine);
+
+  // then
+  expect(plan.pushes).toHaveLength(1);
+  expect(plan.pushes[0]?.note.deckName).toBe("Alpha::Beta");
+});
+
 test("given a subdeck of the selected deck when planned then it imports", async () => {
   // given
-  const settings = createSettings({ ankiDeck: "Alpha" });
+  const settings = createSettings({ deckName: "Alpha" });
   const vault = vaultWith({});
   respondWithDecks({
     Alpha: [],
@@ -60,7 +89,7 @@ test("given a subdeck of the selected deck when planned then it imports", async 
 
 test("given a missing deck when planned then the sync fails visibly", async () => {
   // given
-  const settings = createSettings({ ankiDeck: "Missing" });
+  const settings = createSettings({ deckName: "Missing" });
   const vault = vaultWith({});
   respondWithDecks({ Alpha: [] });
 
@@ -76,7 +105,7 @@ test("given a tracked note in another deck when planned then it is left alone", 
   const noteId = 102;
   const front = "Beta front";
   const back = "B";
-  const path = "Vault/Beta/Q-102.md";
+  const path = "Alpha/Q-102.md";
   const record = syncedCleanRecord({
     deck: "Beta",
     hash: await computeContentHash(front, back, "math", "Basic"),
@@ -84,9 +113,8 @@ test("given a tracked note in another deck when planned then it is left alone", 
     mod: 100,
   });
   const settings = createSettings({
-    ankiDeck: "Alpha",
+    deckName: "Alpha",
     noteLifecycle: { [noteId]: record },
-    rootFolder: "Vault",
   });
   const vault = vaultWith({ [path]: `${formBlock(front, back, noteId)}\n` });
   respondWithDecks({
@@ -109,7 +137,7 @@ test("given a missing note whose lastDeck is outside the scope when planned then
   // given
   const noteId = 103;
   const front = "Gone";
-  const path = "Vault/Q-103.md";
+  const path = "Alpha/Q-103.md";
   const record = syncedCleanRecord({
     deck: "Beta",
     hash: await computeContentHash(front, "A", "math", "Basic"),
@@ -117,9 +145,8 @@ test("given a missing note whose lastDeck is outside the scope when planned then
     mod: 100,
   });
   const settings = createSettings({
-    ankiDeck: "Alpha",
+    deckName: "Alpha",
     noteLifecycle: { [noteId]: record },
-    rootFolder: "Vault",
   });
   const vault = vaultWith({ [path]: `${formBlock(front, "A", noteId)}\n` });
   respondWithDecks({ Alpha: [] });
@@ -143,7 +170,7 @@ test("given a live note outside the deck when planned then its record is left al
     mod: 100,
   });
   const settings = createSettings({
-    ankiDeck: "Alpha",
+    deckName: "Alpha",
     noteLifecycle: { [noteId]: record },
   });
   const vault = vaultWith({});
@@ -165,7 +192,7 @@ test("given a missing note whose lastDeck is selected when planned then it is de
   // given
   const noteId = 107;
   const front = "Delete me";
-  const path = "Vault/Q-107.md";
+  const path = "Alpha/Q-107.md";
   const record = syncedCleanRecord({
     deck: "Alpha",
     hash: await computeContentHash(front, "A", "math", "Basic"),
@@ -173,9 +200,8 @@ test("given a missing note whose lastDeck is selected when planned then it is de
     mod: 100,
   });
   const settings = createSettings({
-    ankiDeck: "Alpha",
+    deckName: "Alpha",
     noteLifecycle: { [noteId]: record },
-    rootFolder: "Vault",
   });
   const vault = vaultWith({ [path]: `${formBlock(front, "A", noteId)}\n` });
   respondWithDecks({ Alpha: [] });
@@ -197,10 +223,12 @@ test("given a record outside the deck when ids are filled then the block keeps n
     mod: 100,
   });
   const settings = createSettings({
-    ankiDeck: "Alpha",
+    deckName: "Alpha",
     noteLifecycle: { 104: record },
   });
-  const vault = vaultWith({ "Q-104.md": `${formBlock(front, "A", null)}\n` });
+  const vault = vaultWith({
+    "Alpha/Q-104.md": `${formBlock(front, "A", null)}\n`,
+  });
 
   // when
   const fills = await planBlockIdFills(vault, settings, jsonEngine);
@@ -220,10 +248,12 @@ test("given a record inside the deck when ids are filled then the block gets its
     mod: 100,
   });
   const settings = createSettings({
-    ankiDeck: "Beta",
+    deckName: "Beta",
     noteLifecycle: { [noteId]: record },
   });
-  const vault = vaultWith({ "Q-104.md": `${formBlock(front, "A", null)}\n` });
+  const vault = vaultWith({
+    "Beta/Q-104.md": `${formBlock(front, "A", null)}\n`,
+  });
 
   // when
   const fills = await planBlockIdFills(vault, settings, jsonEngine);

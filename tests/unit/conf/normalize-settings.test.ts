@@ -12,11 +12,10 @@ describe("normalizeSettings", () => {
     expect(settings).toEqual({
       ankiConnectPermission: false,
       ankiConnectUrl: "http://127.0.0.1:8765",
-      ankiDeck: "",
+      deckName: "",
       fieldMappings: {},
       isImportNewNotesEnabled: true,
       noteLifecycle: {},
-      rootFolder: "",
     });
   });
 
@@ -105,7 +104,7 @@ describe("normalizeSettings", () => {
   test("given stored values of the wrong type when normalized then the defaults win", () => {
     // given
     const stored: unknown = {
-      rootFolder: 7,
+      deckName: 7,
       ankiConnectPermission: "yes",
     };
 
@@ -113,7 +112,7 @@ describe("normalizeSettings", () => {
     const settings = normalizeSettings(stored);
 
     // then
-    expect(settings.rootFolder).toBe("");
+    expect(settings.deckName).toBe("");
     expect(settings.ankiConnectPermission).toBe(false);
   });
 
@@ -121,8 +120,7 @@ describe("normalizeSettings", () => {
     // given
     const stored = {
       ankiConnectPermission: true,
-      ankiDeck: "Languages::French",
-      rootFolder: "notes",
+      deckName: "Languages::French",
     };
 
     // when
@@ -130,40 +128,28 @@ describe("normalizeSettings", () => {
 
     // then
     expect(settings.ankiConnectPermission).toBe(true);
-    expect(settings.ankiDeck).toBe("Languages::French");
-    expect(settings.rootFolder).toBe("notes");
+    expect(settings.deckName).toBe("Languages::French");
   });
 
   test("given a padded deck name with empty segments when normalized then it is clean", () => {
     // given
-    const stored: unknown = { ankiDeck: "  Languages:: ::French::  " };
+    const stored: unknown = { deckName: "  Languages:: ::French::  " };
 
     // when
     const settings = normalizeSettings(stored);
 
     // then
-    expect(settings.ankiDeck).toBe("Languages::French");
+    expect(settings.deckName).toBe("Languages::French");
   });
 
   test("given a stored deck name of the wrong type when normalized then it is empty", () => {
     // given
-    const stored: unknown = { ankiDeck: 7 };
+    const stored: unknown = { deckName: 7 };
 
     // when
     const settings = normalizeSettings(stored);
 
     // then
-    expect(settings.ankiDeck).toBe("");
-  });
-
-  test("given a padded vault folder when normalized then it is trimmed", () => {
-    // given
-    const stored: unknown = { rootFolder: "  notes  " };
-
-    // when
-    const settings = normalizeSettings(stored);
-
-    // then
-    expect(settings.rootFolder).toBe("notes");
+    expect(settings.deckName).toBe("");
   });
 });

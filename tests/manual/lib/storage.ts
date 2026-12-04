@@ -15,8 +15,7 @@ import type { NoteLifecycleRecord } from "src/services/notes/lifecycle-records";
 export type StoredSettings = Record<string, unknown>;
 
 export interface ManualScope {
-  ankiDeck: string;
-  rootFolder: string;
+  deckName: string;
 }
 
 const manualPluginFolder = path.join(".obsidian", "plugins", "notepalace");
@@ -36,9 +35,8 @@ export function preparedSettings(
     }
   }
   next["ankiConnectUrl"] = defaultAnkiConnectUrl;
-  next["ankiDeck"] = scope.ankiDeck;
+  next["deckName"] = scope.deckName;
   next["noteLifecycle"] = records;
-  next["rootFolder"] = scope.rootFolder;
   return next;
 }
 

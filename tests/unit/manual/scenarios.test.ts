@@ -6,10 +6,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  deckUnderTest,
   existingScenarioCards,
+  fixtureDeckRoots,
   loadFixtures,
   manualDecks,
+  scopeDeckName,
   selectFixtures,
 } from "../../manual/lib/fixtures";
 import { verifyIsolation } from "../../manual/lib/verify";
@@ -95,26 +96,26 @@ test("given an unknown selector when selecting then the error lists the slugs", 
   expect(select).toThrow(/02 conflict/u);
 });
 
-test("given one prepared scenario when reading the deck then it is its scoped deck", () => {
+test("given one prepared scenario when reading the deck then it is the shared root", () => {
   // given
   const selected = selectFixtures(fixtures, "conflict");
 
   // when
-  const deck = deckUnderTest(selected);
+  const deck = scopeDeckName(selected);
 
   // then
-  expect(deck).toBe("Manual 02 - Conflict in scope");
+  expect(deck).toBe("manual");
 });
 
-test("given all scenarios when reading the deck then it stays on scenario 01", () => {
+test("given all scenarios when reading the deck then it is still the shared root", () => {
   // given
   const selected = selectFixtures(fixtures);
 
   // when
-  const deck = deckUnderTest(selected);
+  const deck = scopeDeckName(selected);
 
   // then
-  expect(deck).toBe("Manual 01 - Import in scope");
+  expect(deck).toBe("manual");
 });
 
 test("given one prepared scenario when listing its cards then the card sits at the manual root", () => {
@@ -143,7 +144,7 @@ test("given a foreign file in the vault when checking isolation then it is named
   // given
   const selected = selectFixtures(fixtures, "conflict");
   const vault = await tempVault();
-  await writeEntry(vault, "manual/Manual 09 - Stale/note.md");
+  await writeEntry(vault, "manual/09 - Stale/note.md");
   const anki = ankiWith(
     manualDecks(selected),
     selected.media.map((entry) => entry.name),
@@ -160,7 +161,7 @@ test("given a foreign file in the vault when checking isolation then it is named
 
   // then
   expect(problems).toContain(
-    "unexpected manual/Manual 09 - Stale/note.md remains in the test vault",
+    "unexpected manual/09 - Stale/note.md remains in the test vault",
   );
 });
 
@@ -168,7 +169,11 @@ test("given a foreign deck in Anki when checking isolation then it is named", as
   // given
   const selected = selectFixtures(fixtures, "conflict");
   const vault = await tempVault();
-  const decks = [...manualDecks(selected), "Manual 09 - Stale"];
+  const decks = [
+    ...fixtureDeckRoots(selected),
+    ...manualDecks(selected),
+    "manual::09 - Stale",
+  ];
   const anki = ankiWith(
     decks,
     selected.media.map((entry) => entry.name),
@@ -184,7 +189,7 @@ test("given a foreign deck in Anki when checking isolation then it is named", as
   });
 
   // then
-  expect(problems).toContain("unexpected Anki deck Manual 09 - Stale remains");
+  expect(problems).toContain("unexpected Anki deck manual::09 - Stale remains");
 });
 
 test("given a foreign media file in Anki when checking isolation then it is named", async () => {

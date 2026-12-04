@@ -117,7 +117,7 @@ test("given a conflict whose media lives in Anki when Pull is applied then the i
   expect(settings.noteLifecycle[noteId]?.lastMediaHash).not.toBe("");
 });
 
-test("given a conflict with media and a root folder when Pull is applied then the image lands under the root", async () => {
+test("given a conflict with media under a deck name when Pull is applied then the image lands under the deck folder", async () => {
   // given
   const imageBytes = new Uint8Array([1, 2, 3]).buffer;
   const note = ankiImageNote();
@@ -129,10 +129,12 @@ test("given a conflict with media and a root folder when Pull is applied then th
   const rootedPath = "Notes/Languages/Q-101.md";
   const plan: SyncPlan = {
     ...basePlan,
-    conflicts: [{ ...conflict, file: rootedPath }],
+    conflicts: [
+      { ...conflict, deckName: "Notes::Languages", file: rootedPath },
+    ],
   };
   respondWithDecks(
-    { Languages: [note] },
+    { "Notes::Languages": [note] },
     { [imageName]: encodeBase64(imageBytes) },
   );
   const vault = vaultWith({
@@ -142,7 +144,7 @@ test("given a conflict with media and a root folder when Pull is applied then th
   const settings = await syncedSettings({
     [noteId]: { back: "A", front: "Q", mod: 100 },
   });
-  settings.rootFolder = "Notes";
+  settings.deckName = "Notes";
   const scope = { anki: new Anki(), settings, vault, yaml: jsonEngine };
 
   // when

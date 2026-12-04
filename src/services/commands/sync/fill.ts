@@ -11,6 +11,7 @@ import {
   type YamlNote,
 } from "src/services/notes/document";
 import { countNoteFormBlocks } from "src/services/notes/document";
+import { deckFolder } from "src/services/vault/paths";
 import { extractYamlNoteIds, noteFilesInVault } from "src/services/vault/vault";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 
@@ -34,7 +35,7 @@ interface FilledContent {
 
 function hashCandidates(settings: ISettings): Map<string, number[]> {
   const candidates = new Map<string, number[]>();
-  const selectedDeck = normalizeDeckName(settings.ankiDeck);
+  const selectedDeck = normalizeDeckName(settings.deckName);
   for (const [id, record] of Object.entries(settings.noteLifecycle)) {
     if (!isDeckNameInScope(record.lastDeck, selectedDeck)) {
       continue;
@@ -94,11 +95,11 @@ interface TrackedNotes {
 
 async function readTrackedNotes(
   vault: Vault,
-  rootFolder: string,
+  folder: string,
 ): Promise<TrackedNotes> {
   const contents = new Map<string, string>();
   const takenIds = new Set<number>();
-  const files = noteFilesInVault(vault, rootFolder).tracked;
+  const files = noteFilesInVault(vault, folder).tracked;
   for (const file of files) {
     const content = await vault.read(file);
     for (const noteId of extractYamlNoteIds(content)) {
@@ -152,7 +153,7 @@ export async function planBlockIdFills(
   }
   const { contents, takenIds } = await readTrackedNotes(
     vault,
-    settings.rootFolder,
+    deckFolder(settings.deckName),
   );
   return await fillsInContents(
     contents,

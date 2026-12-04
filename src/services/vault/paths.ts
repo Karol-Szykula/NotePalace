@@ -60,9 +60,8 @@ function deckSegments(deckName: string): string[] {
   return deckName.split("::").map((segment) => segment.split("/").join("-"));
 }
 
-export function deckFolder(deckName: string, targetFolder: string): string {
-  const deckPath = deckSegments(deckName).join("/");
-  return targetFolder ? `${targetFolder}/${deckPath}` : deckPath;
+export function deckFolder(deckName: string): string {
+  return deckSegments(deckName).join("/");
 }
 
 export function sanitizeDeckName(deckName: string): string {

@@ -1,6 +1,7 @@
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 import { readYamlNotes } from "src/services/notes/document";
+import { deckFolder } from "src/services/vault/paths";
 import {
   countNoteFormBlocks,
   createNoteFencePattern,
@@ -61,14 +62,23 @@ export function isOutsideRoot(filePath: string, rootFolder: string): boolean {
   return !filePath.startsWith(`${root}/`) && !filePath.startsWith(`${root}\\`);
 }
 
-export function deckForPath(filePath: string, rootFolder = ""): string {
-  const root = normalizedRoot(rootFolder);
-  const relative =
-    root.length > 0 && filePath.startsWith(`${root}/`)
-      ? filePath.slice(root.length + 1)
-      : filePath;
-  const folders = relative.split("/").slice(0, -1);
-  return folders.length === 0 ? defaultDeckName : folders.join("::");
+export function deckForPath(filePath: string, deckName = ""): string {
+  const root = deckFolder(deckName);
+  const isInsideRoot =
+    root.length === 0 ||
+    filePath.startsWith(`${root}/`) ||
+    filePath.startsWith(`${root}\\`);
+  if (!isInsideRoot) {
+    throw new Error(
+      `cannot derive a deck for "${filePath}": it is outside the deck folder "${root}"`,
+    );
+  }
+  const relative = root.length > 0 ? filePath.slice(root.length + 1) : filePath;
+  const derived = relative.split("/").slice(0, -1).join("::");
+  if (deckName === "") {
+    return derived.length === 0 ? defaultDeckName : derived;
+  }
+  return derived.length === 0 ? deckName : `${deckName}::${derived}`;
 }
 
 export function soleVaultPath(

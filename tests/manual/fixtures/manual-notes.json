@@ -1,14 +1,13 @@
 {
-  "version": 2,
-  "rootFolder": "manual",
+  "version": 3,
   "scenarios": [
     {
       "id": "01",
       "scoped": {
-        "deck": "Manual 01 - Import in scope"
+        "deck": "manual::01 - Import in scope"
       },
       "reference": {
-        "deck": "Manual 01 - Reference out of scope"
+        "deck": "reference::01 - Reference out of scope"
       },
       "slug": "import",
       "notes": [
@@ -19,7 +18,7 @@
           "media": ["manual-01-scoped.png"],
           "content": {
             "front": "Which two remote-access methods are shown, and what does each one secure?",
-            "back": "1. Secure Shell (SSH) secures the terminal session.\n2. Virtual Network Computing (VNC) shares the graphical desktop.\n\n- SSH encrypts the command line.\n- VNC encrypts the remote screen.\n\n![[manual/Manual 01 - Import in scope/attachments/manual-01-scoped.png]]",
+            "back": "1. Secure Shell (SSH) secures the terminal session.\n2. Virtual Network Computing (VNC) shares the graphical desktop.\n\n- SSH encrypts the command line.\n- VNC encrypts the remote screen.\n\n![[manual/01 - Import in scope/attachments/manual-01-scoped.png]]",
             "tags": "manual scenario-01"
           },
           "anki": {
@@ -39,7 +38,7 @@
           "media": ["manual-01-reference.png"],
           "content": {
             "front": "Which two remote-access methods are shown, and what does each one secure?",
-            "back": "1. Secure Shell (SSH) secures the terminal session.\n2. Virtual Network Computing (VNC) shares the graphical desktop.\n\n- SSH encrypts the command line.\n- VNC encrypts the remote screen.\n\n![[manual/Manual 01 - Reference out of scope/attachments/manual-01-reference.png]]",
+            "back": "1. Secure Shell (SSH) secures the terminal session.\n2. Virtual Network Computing (VNC) shares the graphical desktop.\n\n- SSH encrypts the command line.\n- VNC encrypts the remote screen.\n\n![[reference/01 - Reference out of scope/attachments/manual-01-reference.png]]",
             "tags": "manual scenario-01"
           },
           "anki": {
@@ -56,10 +55,10 @@
     {
       "id": "02",
       "scoped": {
-        "deck": "Manual 02 - Conflict in scope"
+        "deck": "manual::02 - Conflict in scope"
       },
       "reference": {
-        "deck": "Manual 02 - Reference out of scope"
+        "deck": "reference::02 - Reference out of scope"
       },
       "slug": "conflict",
       "notes": [
@@ -71,7 +70,7 @@
           "media": ["manual-02-scoped.png", "manual-02-alt.png"],
           "content": {
             "front": "Which two backup types are shown, and what does each one protect?",
-            "back": "1. Full backup copies every file.\n2. Incremental backup copies changes since the last backup.\n\n- Full backups restore faster.\n- Incremental backups use less space.\n\n![[manual/Manual 02 - Conflict in scope/attachments/manual-02-scoped.png]]",
+            "back": "1. Full backup copies every file.\n2. Incremental backup copies changes since the last backup.\n\n- Full backups restore faster.\n- Incremental backups use less space.\n\n![[manual/02 - Conflict in scope/attachments/manual-02-scoped.png]]",
             "tags": "manual scenario-02"
           },
           "anki": {
@@ -90,7 +89,7 @@
           "media": ["manual-02-reference.png"],
           "content": {
             "front": "Which two backup types are shown, and what does each one protect?",
-            "back": "1. Full backup copies every file.\n2. Incremental backup copies changes since the last backup.\n\n- Full backups restore faster.\n- Incremental backups use less space.\n\n![[manual/Manual 02 - Reference out of scope/attachments/manual-02-reference.png]]",
+            "back": "1. Full backup copies every file.\n2. Incremental backup copies changes since the last backup.\n\n- Full backups restore faster.\n- Incremental backups use less space.\n\n![[reference/02 - Reference out of scope/attachments/manual-02-reference.png]]",
             "tags": "manual scenario-02"
           },
           "anki": {
@@ -106,10 +105,10 @@
     {
       "id": "03",
       "scoped": {
-        "deck": "Manual 03 - Mapping in scope"
+        "deck": "manual::03 - Mapping in scope"
       },
       "reference": {
-        "deck": "Manual 03 - Reference out of scope"
+        "deck": "reference::03 - Reference out of scope"
       },
       "slug": "mapping",
       "notes": []
@@ -117,10 +116,10 @@
     {
       "id": "04",
       "scoped": {
-        "deck": "Manual 04 - Deletion in scope"
+        "deck": "manual::04 - Deletion in scope"
       },
       "reference": {
-        "deck": "Manual 04 - Reference out of scope"
+        "deck": "reference::04 - Reference out of scope"
       },
       "slug": "deletion",
       "notes": []
@@ -128,15 +127,13 @@
     {
       "id": "05",
       "scoped": {
-        "deck": "Manual 05 - No-op in scope"
+        "deck": "manual::05 - No-op in scope"
       },
       "reference": {
-        "deck": "Manual 05 - Reference out of scope"
+        "deck": "reference::05 - Reference out of scope"
       },
       "outside": {
-        "root": "outside",
-        "folder": "Manual 05 - Reference outside root",
-        "deck": "Manual 05 - Reference outside root"
+        "deck": "outside::05 - Reference outside root"
       },
       "slug": "noop",
       "notes": []
@@ -164,5 +161,6 @@
       "name": "manual-02-reference.png",
       "source": "media/scenario-02.png"
     }
-  ]
+  ],
+  "deckName": "manual"
 }

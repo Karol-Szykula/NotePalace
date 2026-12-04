@@ -14,11 +14,8 @@ export interface DeckMediaResult {
   written: MediaPathMap;
 }
 
-export function deckAttachmentsFolder(
-  deckName: string,
-  rootFolder: string,
-): string {
-  return `${deckFolder(deckName, rootFolder)}/attachments`;
+export function deckAttachmentsFolder(deckName: string): string {
+  return `${deckFolder(deckName)}/attachments`;
 }
 
 async function matchesExisting(
@@ -48,12 +45,11 @@ export async function importDeckMedia(
   vault: Vault,
   deckName: string,
   filenames: string[],
-  rootFolder: string,
 ): Promise<DeckMediaResult> {
   const notImported: string[] = [];
   const written: MediaPathMap = {};
   const takenPaths = new Set<string>();
-  const folder = deckAttachmentsFolder(deckName, rootFolder);
+  const folder = deckAttachmentsFolder(deckName);
   let folderReady = false;
   for (const filename of filenames) {
     if (written[filename]) {

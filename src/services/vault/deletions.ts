@@ -1,6 +1,7 @@
 import { TFile } from "obsidian";
 import type { EventRef, TAbstractFile, Vault } from "obsidian";
 import type { ISettings } from "src/conf/settings";
+import { deckFolder } from "src/services/vault/paths";
 import {
   extractYamlNoteIds,
   isOutsideRoot,
@@ -175,7 +176,7 @@ async function primeTracker(
   tracker: NoteIdTracker,
 ): Promise<void> {
   const entries = new Map<string, Set<number>>();
-  const files = noteFilesInVault(vault, settings.rootFolder).tracked;
+  const files = noteFilesInVault(vault, deckFolder(settings.deckName)).tracked;
   for (const file of files) {
     entries.set(file.path, await readNoteIds(vault, file));
   }
@@ -209,7 +210,7 @@ function createDeletionHandlers(
   }
 
   function isFileOutsideRoot(file: TAbstractFile): boolean {
-    return isOutsideRoot(file.path, settings.rootFolder);
+    return isOutsideRoot(file.path, deckFolder(settings.deckName));
   }
 
   function onCreated(file: TAbstractFile): void {

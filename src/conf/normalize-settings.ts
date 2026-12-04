@@ -72,7 +72,7 @@ export function normalizeSettings(stored: unknown): ISettings {
         ? stored["ankiConnectPermission"]
         : defaultSettings().ankiConnectPermission,
     ankiConnectUrl: storedAnkiConnectUrl(stored["ankiConnectUrl"]),
-    ankiDeck: normalizeDeckName(stored["ankiDeck"]),
+    deckName: normalizeDeckName(stored["deckName"]),
     fieldMappings: normalizedRecord<Record<string, string>>(
       stored["fieldMappings"],
     ),
@@ -81,9 +81,5 @@ export function normalizeSettings(stored: unknown): ISettings {
         ? stored["isImportNewNotesEnabled"]
         : defaultSettings().isImportNewNotesEnabled,
     noteLifecycle: currentRecords(stored["noteLifecycle"]),
-    rootFolder:
-      typeof stored["rootFolder"] === "string"
-        ? stored["rootFolder"].trim()
-        : defaultSettings().rootFolder,
   };
 }

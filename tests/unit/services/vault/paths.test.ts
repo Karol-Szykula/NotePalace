@@ -14,17 +14,17 @@ import {
 import { deckForPath } from "src/services/vault/vault";
 
 describe("deckFolder", () => {
-  test("given a plain deck without target when resolved then returns the deck folder", () => {
+  test("given a plain deck when resolved then returns the deck folder", () => {
     // when
-    const folder = deckFolder("Languages", "");
+    const folder = deckFolder("Languages");
 
     // then
     expect(folder).toBe("Languages");
   });
 
-  test("given a nested deck with target when resolved then nests both", () => {
+  test("given a nested deck with a root when resolved then nests the whole path", () => {
     // when
-    const folder = deckFolder("Medicine::Anatomy", "Import");
+    const folder = deckFolder("Import::Medicine::Anatomy");
 
     // then
     expect(folder).toBe("Import/Medicine/Anatomy");
@@ -35,7 +35,7 @@ describe("deckFolder", () => {
     const deckName = "CCNA::Day 03 Flashcards - OSI Model, TCP/IP Suite";
 
     // when
-    const folder = deckFolder(deckName, "");
+    const folder = deckFolder(deckName);
 
     // then
     expect(folder).toBe("CCNA/Day 03 Flashcards - OSI Model, TCP-IP Suite");
@@ -92,7 +92,7 @@ describe("deck path round trip", () => {
   test("given a deck whose segment holds a slash when mapped to a folder and back then the derived name matches the sanitized deck", () => {
     // given
     const deckName = "CCNA::Day 03 Flashcards - OSI Model, TCP/IP Suite";
-    const folder = deckFolder(deckName, "");
+    const folder = deckFolder(deckName);
 
     // when
     const derived = deckForPath(`${folder}/question-1.md`);
@@ -100,5 +100,41 @@ describe("deck path round trip", () => {
     // then
     expect(derived).toBe(sanitizeDeckName(deckName));
     expect(resolveDeckName(deckNameIndex([deckName]), derived)).toBe(deckName);
+  });
+
+  test("given a file under a scoped deck when derived then the root deck leads the name", () => {
+    // given
+    const deckName = "manual";
+    const filePath = "manual/01 - Import in scope/question-1.md";
+
+    // when
+    const derived = deckForPath(filePath, deckName);
+
+    // then
+    expect(derived).toBe("manual::01 - Import in scope");
+  });
+
+  test("given a file directly in the scoped deck when derived then it carries the deck name alone", () => {
+    // given
+    const deckName = "manual";
+    const filePath = "manual/question-1.md";
+
+    // when
+    const derived = deckForPath(filePath, deckName);
+
+    // then
+    expect(derived).toBe("manual");
+  });
+
+  test("given a file outside the scoped deck when derived then it is rejected", () => {
+    // given
+    const deckName = "manual";
+    const filePath = "Archive/Q-101.md";
+
+    // when
+    const resolve = () => deckForPath(filePath, deckName);
+
+    // then
+    expect(resolve).toThrow("outside the deck folder");
   });
 });

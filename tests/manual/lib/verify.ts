@@ -6,10 +6,10 @@ import type { AnkiConnect } from "../../helpers/anki-connect-client";
 import {
   cardSourcePath,
   cardTargetPath,
-  deckUnderTest,
   existingScenarioCards,
+  fixtureDeckRoots,
   fixtureMediaPattern,
-  isManualDeckName,
+  isFixtureDeckName,
   manualDecks,
   mediaByName,
   mediaNameForReference,
@@ -17,6 +17,7 @@ import {
   readmeSourcePath,
   readmeTargetPath,
   scenarioTarget,
+  scopeDeckName,
   targetFolderPath,
   targetMediaFolder,
   vaultContentFor,
@@ -184,11 +185,7 @@ async function checkMedia(
       continue;
     }
     const written = await readFile(
-      path.join(
-        prepared.vaultDir,
-        targetMediaFolder(prepared.fixtures, target),
-        name,
-      ),
+      path.join(prepared.vaultDir, targetMediaFolder(target), name),
     ).catch(() => null);
     const expected = await readFile(
       mediaSourcePath(prepared.testsManualDir, source),
@@ -214,7 +211,7 @@ async function checkVaultNote(
     problems.push(`note ${note.key} has no id`);
     return;
   }
-  const expectedPath = `${targetFolderPath(prepared.fixtures, target)}/${noteFileName(content.front, id)}`;
+  const expectedPath = `${targetFolderPath(target)}/${noteFileName(content.front, id)}`;
   const source = await readTextOrNull(
     path.join(prepared.vaultDir, expectedPath),
   );
@@ -269,14 +266,8 @@ async function checkSettings(
   problems: string[],
 ): Promise<void> {
   const stored = await readSettings(settingsFile(prepared.vaultDir));
-  const scope = {
-    ankiDeck: deckUnderTest(prepared.fixtures),
-    rootFolder: prepared.fixtures.rootFolder,
-  };
-  if (
-    stored["rootFolder"] !== scope.rootFolder ||
-    stored["ankiDeck"] !== scope.ankiDeck
-  ) {
+  const scope = { deckName: scopeDeckName(prepared.fixtures) };
+  if (stored["deckName"] !== scope.deckName) {
     problems.push("data.json scope settings do not match the fixtures");
   }
   const ledger = stored["noteLifecycle"];
@@ -327,15 +318,11 @@ async function checkTopLevel(
   prepared: PreparedVault,
   problems: string[],
 ): Promise<void> {
-  const outsideRoots = prepared.fixtures.scenarios.flatMap((scenario) =>
-    scenario.outside?.root === undefined ? [] : [scenario.outside.root],
-  );
   const allowed = new Set([
     ".git",
     ".gitignore",
     ".obsidian",
-    prepared.fixtures.rootFolder,
-    ...outsideRoots,
+    ...fixtureDeckRoots(prepared.fixtures),
   ]);
   for (const entry of await readdir(prepared.vaultDir)) {
     if (!allowed.has(entry)) {
@@ -365,14 +352,7 @@ export interface IsolationCheck {
 }
 
 function isolationRoots(fixtures: ManualFixtures): string[] {
-  const roots = new Set<string>([fixtures.rootFolder]);
-  for (const scenario of fixtures.scenarios) {
-    const root = scenario.outside?.root;
-    if (root !== undefined) {
-      roots.add(root);
-    }
-  }
-  return [...roots];
+  return fixtureDeckRoots(fixtures);
 }
 
 function relativePath(base: string, target: string): string {
@@ -411,7 +391,6 @@ async function vaultPaths(
 }
 
 function notePath(
-  fixtures: ManualFixtures,
   note: ManualNote,
   target: ManualTarget,
   id: number,
@@ -420,7 +399,7 @@ function notePath(
   if (content === null) {
     return null;
   }
-  return `${targetFolderPath(fixtures, target)}/${noteFileName(content.front, id)}`;
+  return `${targetFolderPath(target)}/${noteFileName(content.front, id)}`;
 }
 
 async function expectedVaultPaths(check: IsolationCheck): Promise<Set<string>> {
@@ -450,12 +429,12 @@ async function expectedVaultPaths(check: IsolationCheck): Promise<Set<string>> {
         continue;
       }
       const target = scenarioTarget(scenario, note);
-      const relative = notePath(check.fixtures, note, target, id);
+      const relative = notePath(note, target, id);
       if (relative !== null) {
         addFile(relative);
       }
       for (const name of note.media ?? []) {
-        addFile(`${targetMediaFolder(check.fixtures, target)}/${name}`);
+        addFile(`${targetMediaFolder(target)}/${name}`);
       }
     }
   }
@@ -479,8 +458,11 @@ async function checkDeckIsolation(
   check: IsolationCheck,
   problems: string[],
 ): Promise<void> {
-  const actual = (await check.anki.deckNames()).filter(isManualDeckName).sort();
-  const expected = [...manualDecks(check.fixtures)].sort();
+  const roots = fixtureDeckRoots(check.fixtures);
+  const actual = (await check.anki.deckNames())
+    .filter((deck) => isFixtureDeckName(deck, roots))
+    .sort();
+  const expected = [...roots, ...manualDecks(check.fixtures)].sort();
   for (const deck of actual) {
     if (!expected.includes(deck)) {
       problems.push(`unexpected Anki deck ${deck} remains`);

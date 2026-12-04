@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { syncedCleanRecord } from "src/services/notes/lifecycle-records";
-import { isManualDeckName } from "../../manual/lib/fixtures";
+import { isFixtureDeckName } from "../../manual/lib/fixtures";
 import {
   assertPluginInstalled,
   cleanPluginRuntime,
@@ -95,7 +95,7 @@ test("given runtime files when cleaning the plugin then they are gone", async ()
 test("given stored settings when preparing then only the fixture records remain", () => {
   // given
   const record = syncedCleanRecord({
-    deck: "Manual 02 - Conflict in scope",
+    deck: "manual::02 - Conflict in scope",
     hash: "fixture-hash",
     mediaHash: "fixture-media",
     mod: 20,
@@ -107,12 +107,8 @@ test("given stored settings when preparing then only the fixture records remain"
     customKey: "value",
     fieldMappings: { Basic: { Front: "Front" } },
     noteLifecycle: { "101": { lastDeck: "Old" } },
-    rootFolder: "old",
   };
-  const scope = {
-    ankiDeck: "Manual 01 - Import in scope",
-    rootFolder: "manual",
-  };
+  const scope = { deckName: "manual" };
 
   // when
   const next = preparedSettings(stored, scope, { 202: record });
@@ -121,29 +117,33 @@ test("given stored settings when preparing then only the fixture records remain"
   expect(next).toEqual({
     ankiConnectPermission: true,
     ankiConnectUrl: "http://127.0.0.1:8765",
-    ankiDeck: "Manual 01 - Import in scope",
+    deckName: "manual",
     noteLifecycle: { 202: record },
-    rootFolder: "manual",
   });
 });
 
-test("given deck names when selecting manual ones then only the Manual prefix matches", () => {
+test("given deck names when selecting the fixture roots then only their tree matches", () => {
   // given
   const deckNames = [
     "Default",
-    "Manual 01 - Import in scope",
-    "Manual 05 - Reference outside root",
-    "ManualBook",
-    "Manual",
+    "manual",
+    "manual::01 - Import in scope",
+    "reference::05 - Reference outside root",
+    "manualbook",
+    "referencebook",
   ];
+  const roots = ["manual", "reference"];
 
   // when
-  const manual = deckNames.filter(isManualDeckName);
+  const fixtureDecks = deckNames.filter((name) =>
+    isFixtureDeckName(name, roots),
+  );
 
   // then
-  expect(manual).toEqual([
-    "Manual 01 - Import in scope",
-    "Manual 05 - Reference outside root",
+  expect(fixtureDecks).toEqual([
+    "manual",
+    "manual::01 - Import in scope",
+    "reference::05 - Reference outside root",
   ]);
 });
 

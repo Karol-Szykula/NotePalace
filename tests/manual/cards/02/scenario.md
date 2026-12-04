@@ -1,8 +1,8 @@
 # Manual 02 - Conflict in scope
 
-Prepare before each action: `pnpm run manual:prepare-test conflict`. Deck:
-`Manual 02 - Conflict in scope`.
-Reference: `Manual 02 - Reference out of scope`; do not edit.
+Prepare before each action: `pnpm run manual:prepare-test conflict`. Sync
+scope: `manual`. Scenario deck: `manual::02 - Conflict in scope`.
+Reference: `reference::02 - Reference out of scope`; do not edit.
 
 The prepared note is identical in the vault and in Anki and is enrolled, so the
 first sync shows no changes.
@@ -28,5 +28,5 @@ first sync shows no changes.
 - [ ] My edits produce one conflict for the scoped note.
 - [ ] The chosen action moves the image and both list types as described.
 - [ ] The other scoped side stays as I left it.
-- [ ] `Manual 02 - Reference out of scope` in Anki still holds the original note.
+- [ ] `reference::02 - Reference out of scope` in Anki still holds the original note.
 - [ ] The reference vault note is still unchanged.

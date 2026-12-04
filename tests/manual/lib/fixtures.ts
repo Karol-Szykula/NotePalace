@@ -2,12 +2,12 @@ import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { builtInModels } from "src/services/anki/anki-models";
+import { normalizeDeckName } from "src/conf/normalize-settings";
 import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
 import { deckFolder } from "src/services/vault/paths";
 import fixtureData from "../fixtures/manual-notes.json";
 
-const manualFixtureVersion = 2;
-const manualDeckPrefix = "Manual ";
+const manualFixtureVersion = 3;
 const manualSlugPattern = /^[a-z][a-z0-9-]*$/u;
 
 export const fixtureMediaPattern = "manual-*";
@@ -25,15 +25,16 @@ interface ManualAnkiSide {
 
 export interface ManualTarget {
   deck: string;
-  folder?: string;
-  root?: string;
 }
 
 type ManualNoteTarget = "outside" | "reference" | "scoped";
 type ManualRecord = "clean" | "none";
 
-export function isManualDeckName(name: string): boolean {
-  return name.startsWith(manualDeckPrefix);
+export function isFixtureDeckName(
+  name: string,
+  roots: readonly string[],
+): boolean {
+  return roots.some((root) => name === root || name.startsWith(`${root}::`));
 }
 
 export interface ManualNote {
@@ -71,9 +72,9 @@ export interface ManualMedia {
 }
 
 export interface ManualFixtures {
+  deckName: string;
   media: readonly ManualMedia[];
   models: readonly ManualModel[];
-  rootFolder: string;
   scenarios: readonly ManualScenario[];
   version: number;
 }
@@ -100,22 +101,6 @@ const fixtureSource: ManualFixtureSource = fixtureData;
 
 function fail(message: string): never {
   throw new Error(`manual fixtures: ${message}`);
-}
-
-function requireText(value: string, context: string): string {
-  const text = value.trim();
-  if (text === "") {
-    fail(`${context} must be a non-empty string`);
-  }
-  return text;
-}
-
-function requirePath(value: string, context: string): string {
-  const text = requireText(value, context).replace(/\/+$/u, "");
-  if (text === "." || text.startsWith("/") || text.split("/").includes("..")) {
-    fail(`${context} must be a relative path without ".."`);
-  }
-  return text;
 }
 
 function toNote(source: ManualNoteSource): ManualNote {
@@ -151,33 +136,29 @@ function toFixtures(
   source: ManualFixtureSource,
   testsManualDir: string,
 ): ManualFixtures {
+  const deckName = normalizeDeckName(source.deckName);
+  if (deckName === "") {
+    fail("deckName must name the deck the sync runs on");
+  }
   const fixtures: ManualFixtures = {
     ...source,
-    rootFolder: requirePath(source.rootFolder, "rootFolder"),
+    deckName,
     scenarios: source.scenarios.map(toScenario),
   };
   validateFixtures(fixtures, testsManualDir);
   return fixtures;
 }
 
-export function targetFolderPath(
-  fixtures: ManualFixtures,
-  entry: ManualTarget,
-): string {
-  if (entry.root !== undefined) {
-    if (entry.folder === undefined) {
-      fail(`outside target ${entry.deck} needs a folder`);
-    }
-    return `${entry.root}/${entry.folder}`;
-  }
-  return deckFolder(entry.deck, fixtures.rootFolder);
+function fixtureRoot(fixtures: ManualFixtures): string {
+  return deckFolder(fixtures.deckName);
 }
 
-export function targetMediaFolder(
-  fixtures: ManualFixtures,
-  entry: ManualTarget,
-): string {
-  return `${targetFolderPath(fixtures, entry)}/attachments`;
+export function targetFolderPath(entry: ManualTarget): string {
+  return deckFolder(entry.deck);
+}
+
+export function targetMediaFolder(entry: ManualTarget): string {
+  return `${targetFolderPath(entry)}/attachments`;
 }
 
 function isOutsideRoot(candidate: string, root: string): boolean {
@@ -230,6 +211,14 @@ export function manualDecks(fixtures: ManualFixtures): string[] {
   return [...new Set(allTargets(fixtures).flatMap((entry) => [entry.deck]))];
 }
 
+export function fixtureDeckRoots(fixtures: ManualFixtures): string[] {
+  return [
+    ...new Set(
+      manualDecks(fixtures).map((deck) => deck.split("::")[0] ?? deck),
+    ),
+  ];
+}
+
 export function mediaByName(
   fixtures: ManualFixtures,
 ): Map<string, ManualMedia> {
@@ -250,12 +239,8 @@ function scenarioChoices(fixtures: ManualFixtures): ScenarioChoice[] {
   }));
 }
 
-export function deckUnderTest(fixtures: ManualFixtures): string {
-  const first = fixtures.scenarios[0];
-  if (first === undefined) {
-    fail("no scenario is prepared");
-  }
-  return first.scoped.deck;
+export function scopeDeckName(fixtures: ManualFixtures): string {
+  return fixtures.deckName;
 }
 
 function matchesSelector(scenario: ManualScenario, selector: string): boolean {
@@ -392,7 +377,7 @@ export function cardTargetPath(
   fixtures: ManualFixtures,
   scenario: ManualScenario,
 ): string {
-  return `${fixtures.rootFolder}/${scenario.id}-${scenario.slug}.md`;
+  return `${fixtureRoot(fixtures)}/${scenario.id}-${scenario.slug}.md`;
 }
 
 export function readmeSourcePath(testsManualDir: string): string {
@@ -400,7 +385,7 @@ export function readmeSourcePath(testsManualDir: string): string {
 }
 
 export function readmeTargetPath(fixtures: ManualFixtures): string {
-  return `${fixtures.rootFolder}/README.md`;
+  return `${fixtureRoot(fixtures)}/README.md`;
 }
 
 export function mediaSourcePath(
@@ -498,9 +483,6 @@ function validateScenarioTargets(fixtures: ManualFixtures): void {
       fail(`slug ${entry.slug} is used twice`);
     }
     slugs.add(entry.slug);
-    if (entry.outside !== undefined && entry.outside.root === undefined) {
-      fail(`scenario ${entry.id} outside target needs a root`);
-    }
     for (const targetEntry of [
       entry.scoped,
       entry.reference,
@@ -518,16 +500,7 @@ function validateTarget(
   decks: Set<string>,
   scenario: ManualScenario,
 ): void {
-  if (targetEntry.root === undefined) {
-    if (targetEntry.folder !== undefined) {
-      fail(
-        `target ${targetEntry.deck} derives its folder from the deck inside ${fixtures.rootFolder}`,
-      );
-    }
-  } else if (targetEntry.folder === undefined) {
-    fail(`outside target ${targetEntry.deck} needs a folder`);
-  }
-  const folder = targetFolderPath(fixtures, targetEntry);
+  const folder = targetFolderPath(targetEntry);
   if (folders.has(folder)) {
     fail(`folder ${folder} is used twice`);
   }
@@ -544,11 +517,9 @@ function validateTarget(
       `deck ${targetEntry.deck} is inside the scoped deck ${scenario.scoped.deck}`,
     );
   }
-  if (
-    targetEntry === scenario.outside &&
-    !isOutsideRoot(folder, fixtures.rootFolder)
-  ) {
-    fail(`outside folder ${folder} is not outside ${fixtures.rootFolder}`);
+  const root = fixtureRoot(fixtures);
+  if (targetEntry === scenario.outside && !isOutsideRoot(folder, root)) {
+    fail(`outside folder ${folder} is not outside ${root}`);
   }
 }
 

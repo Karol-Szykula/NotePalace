@@ -1,5 +1,6 @@
 import type { App } from "obsidian";
 import { Notice, PluginSettingTab, Setting } from "obsidian";
+import { normalizeDeckName } from "src/conf/normalize-settings";
 import { t } from "src/i18n";
 import { Anki } from "src/services/anki/anki";
 import { logger } from "src/services/logger";
@@ -73,27 +74,14 @@ export class SettingsTab extends PluginSettingTab {
     new Setting(containerEl).setName(t("settings.syncScope")).setHeading();
 
     new Setting(containerEl)
-      .setName(t("settings.rootFolder"))
-      .setDesc(t("settings.rootFolderDesc"))
+      .setName(t("settings.deckName"))
+      .setDesc(t("settings.deckNameDesc"))
       .addText((text) => {
         text
-          .setValue(plugin.settings.rootFolder)
-          .setPlaceholder(t("settings.rootFolderPlaceholder"))
+          .setValue(plugin.settings.deckName)
+          .setPlaceholder(t("settings.deckNamePlaceholder"))
           .onChange((value) => {
-            plugin.settings.rootFolder = value;
-            void plugin.saveData(plugin.settings);
-          });
-      });
-
-    new Setting(containerEl)
-      .setName(t("settings.ankiDeck"))
-      .setDesc(t("settings.ankiDeckDesc"))
-      .addText((text) => {
-        text
-          .setValue(plugin.settings.ankiDeck)
-          .setPlaceholder(t("settings.ankiDeckPlaceholder"))
-          .onChange((value) => {
-            plugin.settings.ankiDeck = value;
+            plugin.settings.deckName = normalizeDeckName(value);
             void plugin.saveData(plugin.settings);
           });
       });

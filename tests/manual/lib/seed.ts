@@ -11,10 +11,10 @@ import {
 import {
   cardSourcePath,
   cardTargetPath,
-  deckUnderTest,
+  fixtureDeckRoots,
   fixtureMediaPattern,
   hasAnkiSide,
-  isManualDeckName,
+  isFixtureDeckName,
   loadFixtures,
   loadMediaBytes,
   manualDecks,
@@ -23,6 +23,7 @@ import {
   readmeSourcePath,
   readmeTargetPath,
   scenarioTarget,
+  scopeDeckName,
   selectFixtures,
   targetFolderPath,
   targetMediaFolder,
@@ -124,9 +125,10 @@ async function recreateDecks(
   fixtures: ManualFixtures,
 ): Promise<string[]> {
   const existing = await anki.deckNames();
-  const manual = existing.filter(isManualDeckName);
-  if (manual.length > 0) {
-    await anki.deleteDecks(manual);
+  const roots = fixtureDeckRoots(fixtures);
+  const owned = existing.filter((deck) => isFixtureDeckName(deck, roots));
+  if (owned.length > 0) {
+    await anki.deleteDecks(owned);
   }
   const decks = manualDecks(fixtures);
   for (const deck of decks) {
@@ -219,7 +221,6 @@ async function seedAnki(
 
 async function copyMediaToVault(
   vaultDir: string,
-  fixtures: ManualFixtures,
   testsManualDir: string,
   target: ManualTarget,
   names: readonly string[],
@@ -232,14 +233,13 @@ async function copyMediaToVault(
     }
     await copyBinary(
       mediaSourcePath(testsManualDir, entry),
-      path.join(vaultDir, targetMediaFolder(fixtures, target), name),
+      path.join(vaultDir, targetMediaFolder(target), name),
     );
   }
 }
 
 async function writeVaultNote(
   options: ManualCommandOptions,
-  fixtures: ManualFixtures,
   note: ManualNote,
   target: ManualTarget,
   id: number,
@@ -249,7 +249,7 @@ async function writeVaultNote(
   if (content === null) {
     return null;
   }
-  const relativePath = `${targetFolderPath(fixtures, target)}/${noteFileName(content.front, id)}`;
+  const relativePath = `${targetFolderPath(target)}/${noteFileName(content.front, id)}`;
   await writeText(
     path.join(options.vaultDir, relativePath),
     serializeNoteForm({
@@ -262,7 +262,6 @@ async function writeVaultNote(
   );
   await copyMediaToVault(
     options.vaultDir,
-    fixtures,
     options.testsManualDir,
     target,
     note.media ?? [],
@@ -309,7 +308,6 @@ async function writeVaultNotes(
       }
       await writeVaultNote(
         options,
-        fixtures,
         note,
         scenarioTarget(scenario, note),
         id,
@@ -413,8 +411,7 @@ async function writeManualSettings(
   const settings = preparedSettings(
     stored,
     {
-      ankiDeck: deckUnderTest(fixtures),
-      rootFolder: fixtures.rootFolder,
+      deckName: scopeDeckName(fixtures),
     },
     records,
   );

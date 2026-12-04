@@ -43,13 +43,9 @@ async function importedFields(
   scope: ImportWriteScope,
   item: PlannedImport,
 ): Promise<YamlNoteFields> {
-  const media = await importDeckMedia(
-    scope.anki,
-    scope.vault,
-    item.deckName,
-    [...item.mediaNames],
-    scope.settings.rootFolder,
-  );
+  const media = await importDeckMedia(scope.anki, scope.vault, item.deckName, [
+    ...item.mediaNames,
+  ]);
   return {
     back: rewriteMarkdownMediaReferences(item.fields.back, media.written),
     front: rewriteMarkdownMediaReferences(item.fields.front, media.written),
@@ -64,7 +60,7 @@ async function importedMediaHash(
   const digests: MediaDigest[] | null = await vaultMediaDigests(
     {
       byName: mediaFilesByName(scope.vault),
-      folder: deckAttachmentsFolder(item.deckName, scope.settings.rootFolder),
+      folder: deckAttachmentsFolder(item.deckName),
       names: item.mediaNames,
       vault: scope.vault,
     },
@@ -79,7 +75,7 @@ async function writeImport(
   taken: Set<string>,
 ): Promise<void> {
   const fields = await importedFields(scope, item);
-  const folder = deckFolder(item.deckName, scope.settings.rootFolder);
+  const folder = deckFolder(item.deckName);
   await ensureFolderExists(scope.vault, folder);
   const fileName = yamlNoteFileName(item.deckName, fields.front, item.noteId);
   const path = await uniquePath(

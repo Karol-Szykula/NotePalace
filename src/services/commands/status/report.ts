@@ -5,6 +5,7 @@ import {
   NOTE_LIFECYCLE_STATUSES,
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
+import { deckFolder } from "src/services/vault/paths";
 import { collectVaultScan, deckForPath } from "src/services/vault/vault";
 
 export interface StatusReport {
@@ -31,11 +32,11 @@ export async function buildStatusReport(
     }
     counts[record.status] += 1;
   }
-  const scan = await collectVaultScan(vault, settings.rootFolder);
+  const scan = await collectVaultScan(vault, deckFolder(settings.deckName));
   const decks = [
     ...new Set(
       [...scan.tracked.values()].flatMap((entry) =>
-        entry.paths.map((path) => deckForPath(path, settings.rootFolder)),
+        entry.paths.map((path) => deckForPath(path, settings.deckName)),
       ),
     ),
   ].sort((first, second) => first.localeCompare(second));

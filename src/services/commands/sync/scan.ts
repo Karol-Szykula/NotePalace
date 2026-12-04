@@ -138,7 +138,7 @@ async function mediaSides(
   const vaultDigests = await vaultMediaDigests(
     {
       byName: context.mediaIndex,
-      folder: deckAttachmentsFolder(deck, context.settings.rootFolder),
+      folder: deckAttachmentsFolder(deck),
       names,
       vault: context.vault,
     },
@@ -218,7 +218,7 @@ export async function stepForPresentNote(
   pack: NotePack,
 ): Promise<PresentStep> {
   const record = context.ledger[note.noteId];
-  const blockDeck = deckForPath(file.path, context.settings.rootFolder);
+  const blockDeck = deckForPath(file.path, context.settings.deckName);
   const media = isMediaTracked(record)
     ? await mediaSides(context, note, blockDeck)
     : undefined;

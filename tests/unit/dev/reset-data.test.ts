@@ -42,6 +42,7 @@ describe("resetPluginData", () => {
       ankiConnectPermission: true,
       fieldMappings: { Basic: { Front: "Front" } },
       isImportNewNotesEnabled: false,
+      deckName: "Archive",
       noteLifecycle: {
         101: syncedCleanRecord({
           deck: "",
@@ -50,7 +51,6 @@ describe("resetPluginData", () => {
           mod: 1,
         }),
       },
-      rootFolder: "Archive",
     });
 
     // when
