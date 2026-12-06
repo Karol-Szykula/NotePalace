@@ -42,16 +42,16 @@ test("given a card with a note-form fence when verifying then it is rejected", a
     deckName: "manual",
     media: [],
     models: [],
-    scenarios: [
+    scenarios: [{ id: "01", seed: "01", slug: "import" }],
+    seeds: [
       {
         id: "01",
         notes: [],
         reference: { deck: "reference::01 - Reference out of scope" },
         scoped: { deck: "manual::01 - Import in scope" },
-        slug: "import",
       },
     ],
-    version: 4,
+    version: 5,
   };
   const readme = "# Manual vault\n";
   const card = "# Scenario\n\n```note-form\n{}\n```\n";

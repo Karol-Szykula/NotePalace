@@ -11,7 +11,7 @@ async function prepare(args: readonly string[]): Promise<void> {
     parsed.isKeep,
   );
   console.log(
-    `Manual prepare-test: ready (${result.report.scenarios.join(", ")}). ${String(result.report.decks)} decks, ${String(result.report.notes)} notes, ${String(result.report.vaultNotes)} vault notes, ${String(result.report.media)} media.`,
+    `Manual prepare-test: ready (${result.report.scenarios.join(", ")}; seeds ${result.report.seeds.join(", ")}). ${String(result.report.decks)} decks, ${String(result.report.notes)} notes, ${String(result.report.vaultNotes)} vault notes, ${String(result.report.media)} media.`,
   );
   console.log(`Anki: ${result.ankiUrl}`);
   console.log(`Vault: ${result.vaultPath}`);

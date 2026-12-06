@@ -1,9 +1,8 @@
 # Manual 03 - Mapping in scope
 
 Prepare: `pnpm run manual:prepare-test mapping`. Sync scope: `manual`.
-Scenario deck: `manual::03 - Mapping in scope`.
-Reference: `reference::03 - Reference out of scope`, in Anki only; do not
-edit.
+Scoped: `manual::mapping`.
+Reference: `reference::mapping` (outside `manual`; do not edit).
 
 The scoped note and the reference use the custom `Manual mapping` model. No
 pack exists before the walk, so the scoped note starts under `Needs mapping`.
@@ -12,7 +11,7 @@ pack exists before the walk, so the scoped note starts under `Needs mapping`.
    `Needs mapping`; the reference is out of scope and must not appear.
 2. Choose `Map fields`, map `Question` to `Front` and `Answer` to `Back`, then
    save.
-3. Apply the import and open the note under `manual/03 - Mapping in scope/`.
+3. Apply the import and open the note under `manual/mapping/`.
 4. Compare the imported note with the reference in Anki.
 
 - [ ] Only the scoped note appears under `Needs mapping`.

@@ -7,7 +7,7 @@ import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
 import { deckFolder } from "src/services/vault/paths";
 import fixtureData from "../fixtures/manual-notes.json";
 
-const manualFixtureVersion = 4;
+const manualFixtureVersion = 5;
 const manualSlugPattern = /^[a-z][a-z0-9-]*$/u;
 
 export const fixtureMediaPattern = "manual-*";
@@ -49,11 +49,16 @@ export interface ManualNote {
   vault?: ManualNoteContent | false;
 }
 
-export interface ManualScenario {
+export interface ManualSeed {
   id: string;
   notes: readonly ManualNote[];
   reference: ManualTarget;
   scoped: ManualTarget;
+}
+
+export interface ManualScenario {
+  id: string;
+  seed: string;
   slug: string;
 }
 
@@ -75,6 +80,7 @@ export interface ManualFixtures {
   media: readonly ManualMedia[];
   models: readonly ManualModel[];
   scenarios: readonly ManualScenario[];
+  seeds: readonly ManualSeed[];
   version: number;
 }
 
@@ -88,12 +94,16 @@ interface ManualNoteSource extends Omit<
   vault?: ManualNoteContent | boolean;
 }
 
-interface ManualScenarioSource extends Omit<ManualScenario, "notes"> {
+interface ManualSeedSource extends Omit<ManualSeed, "notes"> {
   notes: ManualNoteSource[];
 }
 
-interface ManualFixtureSource extends Omit<ManualFixtures, "scenarios"> {
-  scenarios: ManualScenarioSource[];
+interface ManualFixtureSource extends Omit<
+  ManualFixtures,
+  "scenarios" | "seeds"
+> {
+  scenarios: ManualScenario[];
+  seeds: ManualSeedSource[];
 }
 
 const fixtureSource: ManualFixtureSource = fixtureData;
@@ -127,7 +137,7 @@ function toNote(source: ManualNoteSource): ManualNote {
   };
 }
 
-function toScenario(source: ManualScenarioSource): ManualScenario {
+function toSeed(source: ManualSeedSource): ManualSeed {
   return { ...source, notes: source.notes.map(toNote) };
 }
 
@@ -142,7 +152,8 @@ function toFixtures(
   const fixtures: ManualFixtures = {
     ...source,
     deckName,
-    scenarios: source.scenarios.map(toScenario),
+    scenarios: source.scenarios,
+    seeds: source.seeds.map(toSeed),
   };
   validateFixtures(fixtures, testsManualDir);
   return fixtures;
@@ -160,11 +171,8 @@ export function targetMediaFolder(entry: ManualTarget): string {
   return `${targetFolderPath(entry)}/attachments`;
 }
 
-export function scenarioTarget(
-  scenario: ManualScenario,
-  note: ManualNote,
-): ManualTarget {
-  return note.target === "scoped" ? scenario.scoped : scenario.reference;
+export function seedTarget(seed: ManualSeed, note: ManualNote): ManualTarget {
+  return note.target === "scoped" ? seed.scoped : seed.reference;
 }
 
 export function vaultContentFor(note: ManualNote): ManualNoteContent | null {
@@ -184,8 +192,8 @@ function hasVaultSide(note: ManualNote): boolean {
 
 function allTargets(fixtures: ManualFixtures): ManualTarget[] {
   const targets: ManualTarget[] = [];
-  for (const scenario of fixtures.scenarios) {
-    targets.push(scenario.scoped, scenario.reference);
+  for (const seed of fixtures.seeds) {
+    targets.push(seed.scoped, seed.reference);
   }
   return targets;
 }
@@ -211,15 +219,33 @@ export function mediaByName(
 interface ScenarioChoice {
   deck: string;
   id: string;
+  seed: string;
   slug: string;
 }
 
+function seedFor(
+  scenario: ManualScenario,
+  fixtures: ManualFixtures,
+): ManualSeed {
+  const seed = fixtures.seeds.find((entry) => entry.id === scenario.seed);
+  if (seed === undefined) {
+    fail(
+      `scenario ${scenario.id} references the missing seed ${scenario.seed}`,
+    );
+  }
+  return seed;
+}
+
 function scenarioChoices(fixtures: ManualFixtures): ScenarioChoice[] {
-  return fixtures.scenarios.map((scenario) => ({
-    deck: scenario.scoped.deck,
-    id: scenario.id,
-    slug: scenario.slug,
-  }));
+  return fixtures.scenarios.map((scenario) => {
+    const seed = seedFor(scenario, fixtures);
+    return {
+      deck: seed.scoped.deck,
+      id: scenario.id,
+      seed: seed.id,
+      slug: scenario.slug,
+    };
+  });
 }
 
 export function scopeDeckName(fixtures: ManualFixtures): string {
@@ -238,25 +264,24 @@ export class ManualUsageError extends Error {}
 
 function unknownScenario(selector: string, fixtures: ManualFixtures): Error {
   const choices = scenarioChoices(fixtures)
-    .map((choice) => `${choice.id} ${choice.slug} (${choice.deck})`)
+    .map(
+      (choice) =>
+        `${choice.id} ${choice.slug} (seed ${choice.seed}, ${choice.deck})`,
+    )
     .join(", ");
   return new ManualUsageError(
     `unknown manual scenario "${selector}"; choose one of: ${choices}`,
   );
 }
 
-function mediaUsedBy(scenarios: readonly ManualScenario[]): Set<string> {
+function mediaUsedBy(seeds: readonly ManualSeed[]): Set<string> {
   return new Set(
-    scenarios.flatMap((scenario) =>
-      scenario.notes.flatMap((note) => note.media ?? []),
-    ),
+    seeds.flatMap((seed) => seed.notes.flatMap((note) => note.media ?? [])),
   );
 }
 
-function modelsUsedBy(scenarios: readonly ManualScenario[]): Set<string> {
-  return new Set(
-    scenarios.flatMap((scenario) => scenario.notes.map((note) => note.model)),
-  );
+function modelsUsedBy(seeds: readonly ManualSeed[]): Set<string> {
+  return new Set(seeds.flatMap((seed) => seed.notes.map((note) => note.model)));
 }
 
 export function selectFixtures(
@@ -273,13 +298,19 @@ export function selectFixtures(
   if (scenarios.length !== 1) {
     throw unknownScenario(wanted, fixtures);
   }
-  const media = mediaUsedBy(scenarios);
-  const models = modelsUsedBy(scenarios);
+  const scenario = scenarios[0];
+  if (scenario === undefined) {
+    throw unknownScenario(wanted, fixtures);
+  }
+  const seeds = [seedFor(scenario, fixtures)];
+  const media = mediaUsedBy(seeds);
+  const models = modelsUsedBy(seeds);
   return {
     ...fixtures,
     media: fixtures.media.filter((entry) => media.has(entry.name)),
     models: fixtures.models.filter((entry) => models.has(entry.modelName)),
     scenarios,
+    seeds,
   };
 }
 
@@ -398,6 +429,9 @@ function validateVersion(fixtures: ManualFixtures): void {
       `version ${String(fixtures.version)} is not supported; expected ${String(manualFixtureVersion)}`,
     );
   }
+  if (fixtures.seeds.length === 0) {
+    fail("at least one seed is required");
+  }
   if (fixtures.scenarios.length === 0) {
     fail("at least one scenario is required");
   }
@@ -449,26 +483,40 @@ function validateMedia(
   return names;
 }
 
-function validateScenarioTargets(fixtures: ManualFixtures): void {
-  const scenarioIds = new Set<string>();
-  const slugs = new Set<string>();
+function validateSeeds(fixtures: ManualFixtures): void {
+  const seedIds = new Set<string>();
   const folders = new Set<string>();
   const decks = new Set<string>();
-  for (const entry of fixtures.scenarios) {
-    if (scenarioIds.has(entry.id)) {
-      fail(`scenario id ${entry.id} is used twice`);
+  for (const seed of fixtures.seeds) {
+    if (seedIds.has(seed.id)) {
+      fail(`seed id ${seed.id} is used twice`);
     }
-    scenarioIds.add(entry.id);
-    if (!manualSlugPattern.test(entry.slug)) {
-      fail(`scenario ${entry.id} has an invalid slug ${entry.slug}`);
+    seedIds.add(seed.id);
+    if (seed.notes.length === 0) {
+      fail(`seed ${seed.id} has no notes`);
     }
-    if (slugs.has(entry.slug)) {
-      fail(`slug ${entry.slug} is used twice`);
+    for (const targetEntry of [seed.scoped, seed.reference]) {
+      validateTarget(targetEntry, folders, decks, seed);
     }
-    slugs.add(entry.slug);
-    for (const targetEntry of [entry.scoped, entry.reference]) {
-      validateTarget(targetEntry, folders, decks, entry);
+  }
+}
+
+function validateScenarios(fixtures: ManualFixtures): void {
+  const scenarioIds = new Set<string>();
+  const slugs = new Set<string>();
+  for (const scenario of fixtures.scenarios) {
+    if (scenarioIds.has(scenario.id)) {
+      fail(`scenario id ${scenario.id} is used twice`);
     }
+    scenarioIds.add(scenario.id);
+    if (!manualSlugPattern.test(scenario.slug)) {
+      fail(`scenario ${scenario.id} has an invalid slug ${scenario.slug}`);
+    }
+    if (slugs.has(scenario.slug)) {
+      fail(`slug ${scenario.slug} is used twice`);
+    }
+    slugs.add(scenario.slug);
+    seedFor(scenario, fixtures);
   }
 }
 
@@ -476,7 +524,7 @@ function validateTarget(
   targetEntry: ManualTarget,
   folders: Set<string>,
   decks: Set<string>,
-  scenario: ManualScenario,
+  seed: ManualSeed,
 ): void {
   const folder = targetFolderPath(targetEntry);
   if (folders.has(folder)) {
@@ -488,22 +536,22 @@ function validateTarget(
   folders.add(folder);
   decks.add(targetEntry.deck);
   if (
-    isDeckNameInScope(targetEntry.deck, scenario.scoped.deck) &&
-    targetEntry !== scenario.scoped
+    isDeckNameInScope(targetEntry.deck, seed.scoped.deck) &&
+    targetEntry !== seed.scoped
   ) {
     fail(
-      `deck ${targetEntry.deck} is inside the scoped deck ${scenario.scoped.deck}`,
+      `deck ${targetEntry.deck} is inside the scoped deck ${seed.scoped.deck}`,
     );
   }
 }
 
 function validateNote(
   fixtures: ManualFixtures,
-  scenario: ManualScenario,
+  seed: ManualSeed,
   noteEntry: ManualNote,
   mediaNames: ReadonlySet<string>,
 ): void {
-  const context = `scenario ${scenario.id} note ${noteEntry.key}`;
+  const context = `seed ${seed.id} note ${noteEntry.key}`;
   if (!isKnownModel(fixtures, noteEntry.model)) {
     fail(`${context} uses unknown model ${noteEntry.model}`);
   }
@@ -537,17 +585,17 @@ function validateNote(
   }
 }
 
-function validateScenarioNotes(
+function validateSeedNotes(
   fixtures: ManualFixtures,
   mediaNames: ReadonlySet<string>,
 ): Set<string> {
   const keys = new Set<string>();
-  for (const scenario of fixtures.scenarios) {
-    for (const noteEntry of scenario.notes) {
+  for (const seed of fixtures.seeds) {
+    for (const noteEntry of seed.notes) {
       if (keys.has(noteEntry.key)) {
         fail(`note key ${noteEntry.key} is used twice`);
       }
-      validateNote(fixtures, scenario, noteEntry, mediaNames);
+      validateNote(fixtures, seed, noteEntry, mediaNames);
       keys.add(noteEntry.key);
     }
   }
@@ -556,15 +604,15 @@ function validateScenarioNotes(
 
 function validateTwin(
   note: ManualNote,
-  scenarioKeys: ReadonlySet<string>,
+  seedKeys: ReadonlySet<string>,
   allKeys: ReadonlySet<string>,
 ): void {
   for (const twin of note.twins ?? []) {
     if (!allKeys.has(twin)) {
       fail(`note ${note.key} points at the missing twin ${twin}`);
     }
-    if (!scenarioKeys.has(twin)) {
-      fail(`note ${note.key} points at the twin ${twin} outside its scenario`);
+    if (!seedKeys.has(twin)) {
+      fail(`note ${note.key} points at the twin ${twin} outside its seed`);
     }
   }
 }
@@ -573,10 +621,10 @@ function validateTwins(
   fixtures: ManualFixtures,
   allKeys: ReadonlySet<string>,
 ): void {
-  for (const scenario of fixtures.scenarios) {
-    const scenarioKeys = new Set(scenario.notes.map((note) => note.key));
-    for (const note of scenario.notes) {
-      validateTwin(note, scenarioKeys, allKeys);
+  for (const seed of fixtures.seeds) {
+    const seedKeys = new Set(seed.notes.map((note) => note.key));
+    for (const note of seed.notes) {
+      validateTwin(note, seedKeys, allKeys);
     }
   }
 }
@@ -588,8 +636,9 @@ function validateFixtures(
   validateVersion(fixtures);
   validateModels(fixtures.models);
   const mediaNames = validateMedia(fixtures.media, testsManualDir);
-  validateScenarioTargets(fixtures);
-  validateTwins(fixtures, validateScenarioNotes(fixtures, mediaNames));
+  validateSeeds(fixtures);
+  validateScenarios(fixtures);
+  validateTwins(fixtures, validateSeedNotes(fixtures, mediaNames));
 }
 
 export function loadFixtures(testsManualDir: string): ManualFixtures {

@@ -1,6 +1,6 @@
 /**
- * Selecting one manual scenario narrows the fixture to that scenario alone, and
- * the preparation must reject anything left outside it.
+ * Selecting one manual scenario narrows the fixture to that scenario and its
+ * seed, and the preparation must reject anything left outside it.
  */
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -50,7 +50,7 @@ afterEach(async () => {
   );
 });
 
-test("given all fixtures when selecting the conflict scenario then only 02 remains", () => {
+test("given all fixtures when selecting the conflict scenario then it resolves to the clean seed", () => {
   // given
   const selector = "conflict";
 
@@ -59,11 +59,12 @@ test("given all fixtures when selecting the conflict scenario then only 02 remai
 
   // then
   expect(selected.scenarios.map((scenario) => scenario.id)).toEqual(["02"]);
+  expect(selected.seeds.map((seed) => seed.id)).toEqual(["clean"]);
   expect(selected.media.map((entry) => entry.name)).toEqual([
-    "manual-02-scoped.png",
-    "manual-02-alt.png",
-    "manual-02-reference.png",
+    "manual-clean.png",
+    "manual-clean-alt.png",
   ]);
+  expect(selected.models).toEqual([]);
 });
 
 test("given the bare id when selecting then the padded scenario matches", () => {
@@ -75,14 +76,25 @@ test("given the bare id when selecting then the padded scenario matches", () => 
 
   // then
   expect(selected.scenarios.map((scenario) => scenario.id)).toEqual(["02"]);
+  expect(selected.seeds.map((seed) => seed.id)).toEqual(["clean"]);
 });
 
-test("given no selector when selecting then all five scenarios remain", () => {
+test("given no selector when selecting then all three seeds and five scenarios remain", () => {
   // when
   const selected = selectFixtures(fixtures);
 
   // then
+  expect(selected.seeds.map((seed) => seed.id)).toEqual([
+    "clean",
+    "import",
+    "mapping",
+  ]);
   expect(selected.scenarios).toHaveLength(5);
+  expect(selected.media.map((entry) => entry.name)).toEqual([
+    "manual-clean.png",
+    "manual-clean-alt.png",
+    "manual-import.png",
+  ]);
 });
 
 test("given an unknown selector when selecting then the error lists the slugs", () => {
@@ -124,10 +136,12 @@ test("given the mapping scenario when selected then it holds the custom model an
 
   // when
   const selected = selectFixtures(fixtures, selector);
-  const scenario = selected.scenarios[0];
-  const notes = scenario?.notes ?? [];
+  const seed = selected.seeds[0];
+  const notes = seed?.notes ?? [];
 
   // then
+  expect(selected.scenarios.map((scenario) => scenario.id)).toEqual(["03"]);
+  expect(seed?.id).toBe("mapping");
   expect(selected.models.map((entry) => entry.modelName)).toEqual([
     "Manual mapping",
   ]);
@@ -138,50 +152,102 @@ test("given the mapping scenario when selected then it holds the custom model an
     "Manual mapping",
   ]);
   expect(notes.map((note) => note.vault)).toEqual([false, false]);
+  expect(notes.map((note) => note.media ?? [])).toEqual([[], []]);
+  expect(selected.media).toEqual([]);
+  expect(seed?.reference.deck).toBe("reference::mapping");
 });
 
-test("given the deletion scenario when selected then it holds two clean notes sharing one media file", () => {
+test("given the import scenario when selected then it holds two Anki-only notes and the import media", () => {
   // given
-  const selector = "deletion";
+  const selector = "import";
 
   // when
   const selected = selectFixtures(fixtures, selector);
-  const notes = selected.scenarios[0]?.notes ?? [];
+  const seed = selected.seeds[0];
+  const notes = seed?.notes ?? [];
 
   // then
+  expect(selected.scenarios.map((scenario) => scenario.id)).toEqual(["01"]);
+  expect(seed?.id).toBe("import");
   expect(notes).toHaveLength(2);
   expect(notes.map((note) => note.target)).toEqual(["scoped", "reference"]);
-  expect(notes.map((note) => note.record)).toEqual(["clean", "clean"]);
+  expect(notes.map((note) => note.model)).toEqual(["Basic", "Basic"]);
+  expect(notes.map((note) => note.vault)).toEqual([false, false]);
   expect(notes.map((note) => note.media)).toEqual([
-    ["manual-04.png"],
-    ["manual-04.png"],
+    ["manual-import.png"],
+    ["manual-import.png"],
   ]);
-  expect(selected.media.map((entry) => entry.name)).toEqual(["manual-04.png"]);
-  expect(notes[0]?.twins).toEqual(["04-reference"]);
+  expect(selected.media.map((entry) => entry.name)).toEqual([
+    "manual-import.png",
+  ]);
+  expect(seed?.reference.deck).toBe("reference::import");
 });
 
-test("given the no-op scenario when selected then it holds two clean notes sharing one media file", () => {
+const cleanScenarios = [
+  ["02", "conflict"],
+  ["04", "deletion"],
+  ["05", "noop"],
+] as const;
+
+test.each(cleanScenarios)(
+  "given the %s %s scenario when selected then it resolves to the clean seed",
+  (id, slug) => {
+    // given
+    const selector = slug;
+
+    // when
+    const selected = selectFixtures(fixtures, selector);
+    const seed = selected.seeds[0];
+    const notes = seed?.notes ?? [];
+
+    // then
+    expect(selected.scenarios.map((scenario) => scenario.id)).toEqual([id]);
+    expect(seed?.id).toBe("clean");
+    expect(notes).toHaveLength(2);
+    expect(notes.map((note) => note.target)).toEqual(["scoped", "reference"]);
+    expect(notes.map((note) => note.record)).toEqual(["clean", "clean"]);
+    expect(notes.map((note) => note.media)).toEqual([
+      ["manual-clean.png", "manual-clean-alt.png"],
+      ["manual-clean.png"],
+    ]);
+    expect(selected.media.map((entry) => entry.name)).toEqual([
+      "manual-clean.png",
+      "manual-clean-alt.png",
+    ]);
+    expect(notes[0]?.twins).toEqual(["clean-reference"]);
+    expect(seed?.reference.deck).toBe("reference::clean");
+  },
+);
+
+test("given the clean scenarios when selected then they share the clean seed", () => {
   // given
-  const selector = "noop";
+  const selectors = ["conflict", "deletion", "noop"];
 
   // when
-  const selected = selectFixtures(fixtures, selector);
-  const scenario = selected.scenarios[0];
-  const notes = scenario?.notes ?? [];
-
-  // then
-  expect(notes).toHaveLength(2);
-  expect(notes.map((note) => note.target)).toEqual(["scoped", "reference"]);
-  expect(notes.map((note) => note.record)).toEqual(["clean", "clean"]);
-  expect(notes.map((note) => note.media)).toEqual([
-    ["manual-05.png"],
-    ["manual-05.png"],
-  ]);
-  expect(selected.media.map((entry) => entry.name)).toEqual(["manual-05.png"]);
-  expect(notes[0]?.twins).toEqual(["05-reference"]);
-  expect(scenario?.reference.deck).toBe(
-    "reference::05 - Reference out of scope",
+  const selections = selectors.map((selector) =>
+    selectFixtures(fixtures, selector),
   );
+
+  // then
+  expect(selections.map((selected) => selected.seeds[0]?.id)).toEqual([
+    "clean",
+    "clean",
+    "clean",
+  ]);
+  expect(selections.map((selected) => selected.scenarios[0]?.id)).toEqual([
+    "02",
+    "04",
+    "05",
+  ]);
+  expect(
+    selections.map((selected) =>
+      selected.seeds[0]?.notes.map((note) => note.key),
+    ),
+  ).toEqual([
+    ["clean-scoped", "clean-reference"],
+    ["clean-scoped", "clean-reference"],
+    ["clean-scoped", "clean-reference"],
+  ]);
 });
 
 test("given one prepared scenario when listing its cards then the card sits at the manual root", () => {

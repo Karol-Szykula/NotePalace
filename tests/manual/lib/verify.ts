@@ -16,7 +16,7 @@ import {
   mediaSourcePath,
   readmeSourcePath,
   readmeTargetPath,
-  scenarioTarget,
+  seedTarget,
   scopeDeckName,
   targetFolderPath,
   targetMediaFolder,
@@ -83,16 +83,11 @@ function sameTwinContent(
   );
 }
 
-function noteIndex(
-  fixtures: ManualFixtures,
-): Map<string, { note: ManualNote; scenario: ManualScenario }> {
-  const index = new Map<
-    string,
-    { note: ManualNote; scenario: ManualScenario }
-  >();
-  for (const scenario of fixtures.scenarios) {
-    for (const note of scenario.notes) {
-      index.set(note.key, { note, scenario });
+function noteIndex(fixtures: ManualFixtures): Map<string, ManualNote> {
+  const index = new Map<string, ManualNote>();
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
+      index.set(note.key, note);
     }
   }
   return index;
@@ -101,8 +96,8 @@ function noteIndex(
 function checkTwins(fixtures: ManualFixtures, problems: string[]): void {
   const entries = mediaByName(fixtures);
   const notes = noteIndex(fixtures);
-  for (const scenario of fixtures.scenarios) {
-    for (const note of scenario.notes) {
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
       for (const twinKey of note.twins ?? []) {
         const twin = notes.get(twinKey);
         if (twin === undefined) {
@@ -111,12 +106,12 @@ function checkTwins(fixtures: ManualFixtures, problems: string[]): void {
           );
           continue;
         }
-        if (note.model !== twin.note.model) {
+        if (note.model !== twin.model) {
           problems.push(
             `note ${note.key} and twin ${twinKey} use different models`,
           );
         }
-        if (!sameTwinContent(note.content, twin.note.content, entries)) {
+        if (!sameTwinContent(note.content, twin.content, entries)) {
           problems.push(
             `note ${note.key} and twin ${twinKey} have different content`,
           );
@@ -133,9 +128,7 @@ async function checkCard(
 ): Promise<void> {
   const source = cardSourcePath(prepared.testsManualDir, scenario.id);
   if (!(await isFile(source))) {
-    if (scenario.notes.length > 0) {
-      problems.push(`scenario ${scenario.id} has notes but no card`);
-    }
+    problems.push(`scenario ${scenario.id} has no card`);
     return;
   }
   const targetRelative = cardTargetPath(prepared.fixtures, scenario);
@@ -249,14 +242,9 @@ async function checkVault(
   prepared: PreparedVault,
   problems: string[],
 ): Promise<void> {
-  for (const scenario of prepared.fixtures.scenarios) {
-    for (const note of scenario.notes) {
-      await checkVaultNote(
-        prepared,
-        note,
-        scenarioTarget(scenario, note),
-        problems,
-      );
+  for (const seed of prepared.fixtures.seeds) {
+    for (const note of seed.notes) {
+      await checkVaultNote(prepared, note, seedTarget(seed, note), problems);
     }
   }
 }
@@ -422,13 +410,13 @@ async function expectedVaultPaths(check: IsolationCheck): Promise<Set<string>> {
   )) {
     addFile(card);
   }
-  for (const scenario of check.fixtures.scenarios) {
-    for (const note of scenario.notes) {
+  for (const seed of check.fixtures.seeds) {
+    for (const note of seed.notes) {
       const id = check.ids.get(note.key);
       if (id === undefined) {
         continue;
       }
-      const target = scenarioTarget(scenario, note);
+      const target = seedTarget(seed, note);
       const relative = notePath(note, target, id);
       if (relative !== null) {
         addFile(relative);

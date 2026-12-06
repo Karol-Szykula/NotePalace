@@ -21,7 +21,7 @@ import {
   mediaSourcePath,
   readmeSourcePath,
   readmeTargetPath,
-  scenarioTarget,
+  seedTarget,
   scopeDeckName,
   targetFolderPath,
   targetMediaFolder,
@@ -62,6 +62,7 @@ export interface PrepareReport {
   media: number;
   notes: number;
   scenarios: readonly string[];
+  seeds: readonly string[];
   vaultNotes: number;
 }
 
@@ -87,8 +88,8 @@ function isSameFields(
 
 function pendingAnkiNotes(fixtures: ManualFixtures): PendingAnkiNote[] {
   const pending: PendingAnkiNote[] = [];
-  for (const scenario of fixtures.scenarios) {
-    for (const note of scenario.notes) {
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
       if (
         !hasAnkiSide(note) ||
         note.anki === undefined ||
@@ -99,7 +100,7 @@ function pendingAnkiNotes(fixtures: ManualFixtures): PendingAnkiNote[] {
       pending.push({
         key: note.key,
         note,
-        target: scenarioTarget(scenario, note),
+        target: seedTarget(seed, note),
       });
     }
   }
@@ -275,8 +276,8 @@ function noteIds(
 ): Map<string, number> {
   const ids = new Map<string, number>();
   let vaultOnlyCounter = 0;
-  for (const scenario of fixtures.scenarios) {
-    for (const note of scenario.notes) {
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
       if (hasAnkiSide(note)) {
         const ankiId = ankiIds.get(note.key);
         if (ankiId === undefined) {
@@ -299,19 +300,13 @@ async function writeVaultNotes(
 ): Promise<Map<string, number>> {
   const sources = mediaByName(fixtures);
   const ids = noteIds(fixtures, ankiSeed.ids);
-  for (const scenario of fixtures.scenarios) {
-    for (const note of scenario.notes) {
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
       const id = ids.get(note.key);
       if (id === undefined) {
         throw new Error(`note ${note.key} has no id`);
       }
-      await writeVaultNote(
-        options,
-        note,
-        scenarioTarget(scenario, note),
-        id,
-        sources,
-      );
+      await writeVaultNote(options, note, seedTarget(seed, note), id, sources);
     }
   }
   return ids;
@@ -346,8 +341,8 @@ async function collectRecords(
   ankiSeed: AnkiSeed,
 ): Promise<Record<number, NoteLifecycleRecord>> {
   const records: Record<number, NoteLifecycleRecord> = {};
-  for (const scenario of fixtures.scenarios) {
-    for (const note of scenario.notes) {
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
       if (note.record !== "clean") {
         continue;
       }
@@ -357,7 +352,7 @@ async function collectRecords(
       }
       records[id] = await recordFor(
         note,
-        scenarioTarget(scenario, note).deck,
+        seedTarget(seed, note).deck,
         id,
         ankiSeed,
       );
@@ -373,10 +368,7 @@ async function copyScenarioCard(
 ): Promise<void> {
   const source = cardSourcePath(options.testsManualDir, scenario.id);
   if (!(await isFile(source))) {
-    if (scenario.notes.length > 0) {
-      throw new Error(`missing the scenario card ${source}`);
-    }
-    return;
+    throw new Error(`missing the scenario card ${source}`);
   }
   await copyFileIfExists(
     source,
@@ -481,10 +473,11 @@ async function seedPreparedVault(
     media: fixtures.media.length,
     notes: ids.size,
     scenarios: fixtures.scenarios.map((scenario) => scenario.slug),
-    vaultNotes: fixtures.scenarios.reduce(
-      (total, scenario) =>
+    seeds: fixtures.seeds.map((seed) => seed.id),
+    vaultNotes: fixtures.seeds.reduce(
+      (total, seed) =>
         total +
-        scenario.notes.filter((note) => vaultContentFor(note) !== null).length,
+        seed.notes.filter((note) => vaultContentFor(note) !== null).length,
       0,
     ),
   };
