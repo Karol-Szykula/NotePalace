@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "scenarios": [
     {
       "id": "01",
@@ -210,11 +210,48 @@
       "reference": {
         "deck": "reference::05 - Reference out of scope"
       },
-      "outside": {
-        "deck": "outside::05 - Reference outside root"
-      },
       "slug": "noop",
-      "notes": []
+      "notes": [
+        {
+          "key": "05-scoped",
+          "target": "scoped",
+          "model": "Basic",
+          "record": "clean",
+          "media": ["manual-05.png"],
+          "content": {
+            "front": "Which two parts of a no-op sync stay unchanged?",
+            "back": "1. The scoped note keeps its block.\n2. The reference note keeps its block.\n\n- The image stays in place.\n- Both list types stay intact.\n\n![[manual/05 - No-op in scope/attachments/manual-05.png]]",
+            "tags": "manual scenario-05"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two parts of a no-op sync stay unchanged?",
+              "Back": "<ol><li>The scoped note keeps its block.</li><li>The reference note keeps its block.</li></ol><br><ul><li>The image stays in place.</li><li>Both list types stay intact.</li></ul><br><img src=\"manual-05.png\">"
+            },
+            "tags": ["manual", "scenario-05"]
+          },
+          "twins": ["05-reference"]
+        },
+        {
+          "key": "05-reference",
+          "target": "reference",
+          "model": "Basic",
+          "record": "clean",
+          "media": ["manual-05.png"],
+          "content": {
+            "front": "Which two parts of a no-op sync stay unchanged?",
+            "back": "1. The scoped note keeps its block.\n2. The reference note keeps its block.\n\n- The image stays in place.\n- Both list types stay intact.\n\n![[reference/05 - Reference out of scope/attachments/manual-05.png]]",
+            "tags": "manual scenario-05"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two parts of a no-op sync stay unchanged?",
+              "Back": "<ol><li>The scoped note keeps its block.</li><li>The reference note keeps its block.</li></ol><br><ul><li>The image stays in place.</li><li>Both list types stay intact.</li></ul><br><img src=\"manual-05.png\">"
+            },
+            "tags": ["manual", "scenario-05"]
+          }
+        }
+      ]
     }
   ],
   "models": [
@@ -255,6 +292,10 @@
     },
     {
       "name": "manual-04.png",
+      "source": "media/scenario-02.png"
+    },
+    {
+      "name": "manual-05.png",
       "source": "media/scenario-02.png"
     }
   ],

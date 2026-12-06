@@ -51,7 +51,7 @@ test("given a card with a note-form fence when verifying then it is rejected", a
         slug: "import",
       },
     ],
-    version: 3,
+    version: 4,
   };
   const readme = "# Manual vault\n";
   const card = "# Scenario\n\n```note-form\n{}\n```\n";

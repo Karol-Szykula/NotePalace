@@ -160,6 +160,30 @@ test("given the deletion scenario when selected then it holds two clean notes sh
   expect(notes[0]?.twins).toEqual(["04-reference"]);
 });
 
+test("given the no-op scenario when selected then it holds two clean notes sharing one media file", () => {
+  // given
+  const selector = "noop";
+
+  // when
+  const selected = selectFixtures(fixtures, selector);
+  const scenario = selected.scenarios[0];
+  const notes = scenario?.notes ?? [];
+
+  // then
+  expect(notes).toHaveLength(2);
+  expect(notes.map((note) => note.target)).toEqual(["scoped", "reference"]);
+  expect(notes.map((note) => note.record)).toEqual(["clean", "clean"]);
+  expect(notes.map((note) => note.media)).toEqual([
+    ["manual-05.png"],
+    ["manual-05.png"],
+  ]);
+  expect(selected.media.map((entry) => entry.name)).toEqual(["manual-05.png"]);
+  expect(notes[0]?.twins).toEqual(["05-reference"]);
+  expect(scenario?.reference.deck).toBe(
+    "reference::05 - Reference out of scope",
+  );
+});
+
 test("given one prepared scenario when listing its cards then the card sits at the manual root", () => {
   // given
   const selected = selectFixtures(fixtures, "import");
@@ -184,6 +208,7 @@ test("given all scenarios when listing their cards then each id leads the name",
     "manual/02-conflict.md",
     "manual/03-mapping.md",
     "manual/04-deletion.md",
+    "manual/05-noop.md",
   ]);
 });
 

@@ -7,7 +7,7 @@ import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
 import { deckFolder } from "src/services/vault/paths";
 import fixtureData from "../fixtures/manual-notes.json";
 
-const manualFixtureVersion = 3;
+const manualFixtureVersion = 4;
 const manualSlugPattern = /^[a-z][a-z0-9-]*$/u;
 
 export const fixtureMediaPattern = "manual-*";
@@ -27,7 +27,7 @@ export interface ManualTarget {
   deck: string;
 }
 
-type ManualNoteTarget = "outside" | "reference" | "scoped";
+type ManualNoteTarget = "reference" | "scoped";
 type ManualRecord = "clean" | "none";
 
 export function isFixtureDeckName(
@@ -52,7 +52,6 @@ export interface ManualNote {
 export interface ManualScenario {
   id: string;
   notes: readonly ManualNote[];
-  outside?: ManualTarget;
   reference: ManualTarget;
   scoped: ManualTarget;
   slug: string;
@@ -105,7 +104,7 @@ function fail(message: string): never {
 
 function toNote(source: ManualNoteSource): ManualNote {
   const target = source.target;
-  if (target !== "scoped" && target !== "reference" && target !== "outside") {
+  if (target !== "scoped" && target !== "reference") {
     fail(`note ${source.key} has an invalid target ${target}`);
   }
   const record = source.record ?? "none";
@@ -161,24 +160,11 @@ export function targetMediaFolder(entry: ManualTarget): string {
   return `${targetFolderPath(entry)}/attachments`;
 }
 
-function isOutsideRoot(candidate: string, root: string): boolean {
-  return candidate !== root && !candidate.startsWith(`${root}/`);
-}
-
 export function scenarioTarget(
   scenario: ManualScenario,
   note: ManualNote,
 ): ManualTarget {
-  if (note.target === "scoped") {
-    return scenario.scoped;
-  }
-  if (note.target === "reference") {
-    return scenario.reference;
-  }
-  if (scenario.outside === undefined) {
-    fail(`scenario ${scenario.id} has no outside target for ${note.key}`);
-  }
-  return scenario.outside;
+  return note.target === "scoped" ? scenario.scoped : scenario.reference;
 }
 
 export function vaultContentFor(note: ManualNote): ManualNoteContent | null {
@@ -200,9 +186,6 @@ function allTargets(fixtures: ManualFixtures): ManualTarget[] {
   const targets: ManualTarget[] = [];
   for (const scenario of fixtures.scenarios) {
     targets.push(scenario.scoped, scenario.reference);
-    if (scenario.outside !== undefined) {
-      targets.push(scenario.outside);
-    }
   }
   return targets;
 }
@@ -483,18 +466,13 @@ function validateScenarioTargets(fixtures: ManualFixtures): void {
       fail(`slug ${entry.slug} is used twice`);
     }
     slugs.add(entry.slug);
-    for (const targetEntry of [
-      entry.scoped,
-      entry.reference,
-      ...(entry.outside === undefined ? [] : [entry.outside]),
-    ]) {
-      validateTarget(fixtures, targetEntry, folders, decks, entry);
+    for (const targetEntry of [entry.scoped, entry.reference]) {
+      validateTarget(targetEntry, folders, decks, entry);
     }
   }
 }
 
 function validateTarget(
-  fixtures: ManualFixtures,
   targetEntry: ManualTarget,
   folders: Set<string>,
   decks: Set<string>,
@@ -517,10 +495,6 @@ function validateTarget(
       `deck ${targetEntry.deck} is inside the scoped deck ${scenario.scoped.deck}`,
     );
   }
-  const root = fixtureRoot(fixtures);
-  if (targetEntry === scenario.outside && !isOutsideRoot(folder, root)) {
-    fail(`outside folder ${folder} is not outside ${root}`);
-  }
 }
 
 function validateNote(
@@ -530,9 +504,6 @@ function validateNote(
   mediaNames: ReadonlySet<string>,
 ): void {
   const context = `scenario ${scenario.id} note ${noteEntry.key}`;
-  if (noteEntry.target === "outside" && scenario.outside === undefined) {
-    fail(`${context} targets an outside folder the scenario does not have`);
-  }
   if (!isKnownModel(fixtures, noteEntry.model)) {
     fail(`${context} uses unknown model ${noteEntry.model}`);
   }
