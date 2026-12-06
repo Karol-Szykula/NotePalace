@@ -15,7 +15,6 @@ import {
   fixtureMediaPattern,
   hasAnkiSide,
   isFixtureDeckName,
-  loadFixtures,
   loadMediaBytes,
   manualDecks,
   mediaByName,
@@ -24,7 +23,6 @@ import {
   readmeTargetPath,
   scenarioTarget,
   scopeDeckName,
-  selectFixtures,
   targetFolderPath,
   targetMediaFolder,
   vaultContentFor,
@@ -54,6 +52,7 @@ import { verifyIsolation, verifyPrepared } from "./verify";
 const manualVaultOnlyNoteIdBase = 4_000_000_000_000;
 
 export interface ManualCommandOptions {
+  ankiConnectUrl?: string;
   testsManualDir: string;
   vaultDir: string;
 }
@@ -411,6 +410,7 @@ async function writeManualSettings(
   const settings = preparedSettings(
     stored,
     {
+      ankiConnectUrl: options.ankiConnectUrl ?? defaultAnkiConnectUrl,
       deckName: scopeDeckName(fixtures),
     },
     records,
@@ -420,15 +420,11 @@ async function writeManualSettings(
 
 export async function prepareTest(
   options: ManualCommandOptions,
-  selector?: string,
+  fixtures: ManualFixtures,
 ): Promise<PrepareReport> {
-  const fixtures = selectFixtures(
-    loadFixtures(options.testsManualDir),
-    selector,
-  );
   await assertPluginInstalled(options.vaultDir);
   const stored = await readSettings(settingsFile(options.vaultDir));
-  const anki = new AnkiConnect(defaultAnkiConnectUrl);
+  const anki = new AnkiConnect(options.ankiConnectUrl ?? defaultAnkiConnectUrl);
   await anki.version();
 
   await wipeVault(options.vaultDir);

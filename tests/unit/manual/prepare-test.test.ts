@@ -122,6 +122,24 @@ test("given stored settings when preparing then only the fixture records remain"
   });
 });
 
+test("given a custom AnkiConnect URL when preparing then it is kept", () => {
+  // given
+  const scope = {
+    ankiConnectUrl: "http://127.0.0.1:20000",
+    deckName: "manual",
+  };
+
+  // when
+  const next = preparedSettings({}, scope);
+
+  // then
+  expect(next).toEqual({
+    ankiConnectUrl: "http://127.0.0.1:20000",
+    deckName: "manual",
+    noteLifecycle: {},
+  });
+});
+
 test("given deck names when selecting the fixture roots then only their tree matches", () => {
   // given
   const deckNames = [

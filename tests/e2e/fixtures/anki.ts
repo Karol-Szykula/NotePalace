@@ -51,19 +51,27 @@ export interface RunningAnki {
   readonly url: string;
 }
 
+export interface StartAnkiOptions {
+  readonly baseDir?: string;
+  readonly detached?: boolean;
+}
+
 interface SpawnedAnki {
   readonly child: ChildProcess;
   readonly exited: Promise<never>;
 }
 
-export async function startAnki(workerIndex: number): Promise<RunningAnki> {
+export async function startAnki(
+  workerIndex: number,
+  options: StartAnkiOptions = {},
+): Promise<RunningAnki> {
   const [binary, connectDir] = await Promise.all([
     resolveAnkiBinary(),
     resolveAnkiConnectDir(),
   ]);
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await startWithFreePort(binary, connectDir, workerIndex);
+      return await startWithFreePort(binary, connectDir, workerIndex, options);
     } catch (error) {
       const isLastAttempt = attempt >= startAttempts;
       if (!(error instanceof AnkiNotReadyError) || isLastAttempt) {
@@ -79,11 +87,12 @@ async function startWithFreePort(
   binary: string,
   connectDir: string,
   workerIndex: number,
+  options: StartAnkiOptions,
 ): Promise<RunningAnki> {
   const port = await freePortInRange(workerIndex);
-  const base = await prepareProfile(connectDir, port);
+  const base = await prepareProfile(connectDir, port, options.baseDir);
   const url = `http://127.0.0.1:${String(port)}`;
-  const { child, exited } = spawnAnki(binary, base);
+  const { child, exited } = spawnAnki(binary, base, options.detached === true);
   try {
     await Promise.race([waitForApi(url), exited]);
   } catch (error) {
@@ -165,9 +174,12 @@ function exists(target: string): Promise<boolean> {
 async function prepareProfile(
   connectDir: string,
   port: number,
+  baseDir?: string,
 ): Promise<string> {
-  const base = await mkdtemp(path.join(tmpdir(), "notepalace-anki-"));
+  const base =
+    baseDir ?? (await mkdtemp(path.join(tmpdir(), "notepalace-anki-")));
   try {
+    await mkdir(base, { recursive: true });
     const addonPath = path.join(base, "addons21", ankiConnectAddonId);
     await mkdir(addonPath, { recursive: true });
     await copyFile(ankiProfileTemplate, path.join(base, "prefs21.db")).catch(
@@ -249,8 +261,13 @@ function isMissingFile(error: unknown): boolean {
   );
 }
 
-function spawnAnki(binary: string, base: string): SpawnedAnki {
+function spawnAnki(
+  binary: string,
+  base: string,
+  isDetached: boolean,
+): SpawnedAnki {
   const child = spawn(binary, ["-b", base], {
+    detached: isDetached,
     env: {
       ...process.env,
       HOME: path.join(base, "home"),
@@ -264,6 +281,9 @@ function spawnAnki(binary: string, base: string): SpawnedAnki {
     },
     stdio: "ignore",
   });
+  if (isDetached) {
+    child.unref();
+  }
   const exited = new Promise<never>((_, reject) => {
     child.once("error", (error) => {
       reject(

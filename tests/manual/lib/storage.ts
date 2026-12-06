@@ -15,6 +15,7 @@ import type { NoteLifecycleRecord } from "src/services/notes/lifecycle-records";
 export type StoredSettings = Record<string, unknown>;
 
 export interface ManualScope {
+  ankiConnectUrl?: string;
   deckName: string;
 }
 
@@ -34,7 +35,7 @@ export function preparedSettings(
       next[key] = stored[key];
     }
   }
-  next["ankiConnectUrl"] = defaultAnkiConnectUrl;
+  next["ankiConnectUrl"] = scope.ankiConnectUrl ?? defaultAnkiConnectUrl;
   next["deckName"] = scope.deckName;
   next["noteLifecycle"] = records;
   return next;

@@ -111,16 +111,23 @@ export interface VaultSeed {
   readonly settings?: Readonly<Record<string, unknown>>;
 }
 
+export interface PrepareVaultOptions {
+  readonly root?: string;
+}
+
 export async function prepareVault(
   repoRoot: string,
   ankiConnectUrl: string,
   seed: VaultSeed = {},
+  options: PrepareVaultOptions = {},
 ): Promise<E2eVault> {
   const missing = await firstMissingPluginFile(repoRoot);
   if (missing !== null) {
     throw new Error(`${missing} is missing; run pnpm run build first`);
   }
-  const root = await mkdtemp(path.join(tmpdir(), "notepalace-e2e-"));
+  const root =
+    options.root ?? (await mkdtemp(path.join(tmpdir(), "notepalace-e2e-")));
+  await mkdir(root, { recursive: true });
   const vaultPath = path.join(root, "vault");
   const userData = path.join(root, "obsidian");
   const settingsPath = path.join(vaultPath, ".obsidian");
