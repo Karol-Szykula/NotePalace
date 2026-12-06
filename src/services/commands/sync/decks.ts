@@ -9,11 +9,13 @@ import {
   emptyDeckReport,
   type SyncDeckReport,
 } from "src/services/commands/sync/report";
+import type { PlannedNoteDeletion } from "src/services/commands/sync/deletions";
 import {
   blockedModelsFor,
   collectStep,
   decideMissingFile,
   enrollmentFor,
+  noteFront,
   recordBlockedNote,
   stepForPresentNote,
   type PlannedBlockedModel,
@@ -45,7 +47,7 @@ export interface DeckPlan {
   blockedModels: PlannedBlockedModel[];
   conflicts: PlannedConflict[];
   enrollments: PlannedEnrollment[];
-  forgets: number[];
+  noteDeletions: PlannedNoteDeletion[];
   planned: PlannedDeck;
   purged: number;
   untrackedMedia: number[];
@@ -56,7 +58,7 @@ interface DeckScan {
   context: SyncContext;
   counts: SyncDeckReport;
   enrollments: PlannedEnrollment[];
-  forgetIds: number[];
+  noteDeletions: PlannedNoteDeletion[];
   purged: number;
 }
 
@@ -72,7 +74,7 @@ function createDeckScan(scope: SyncScope, deckName: string): DeckScan {
     },
     counts: emptyDeckReport(deckName),
     enrollments: [],
-    forgetIds: [],
+    noteDeletions: [],
     purged: 0,
   };
 }
@@ -86,9 +88,9 @@ function withoutNote(
   );
 }
 
-function forgetMissingRecord(scan: DeckScan, noteId: number): void {
-  scan.context.ledger = withoutNote(scan.context.ledger, noteId);
-  scan.forgetIds.push(noteId);
+function planNoteDeletion(scan: DeckScan, note: AnkiNoteInfo): void {
+  scan.context.ledger = withoutNote(scan.context.ledger, note.noteId);
+  scan.noteDeletions.push({ front: noteFront(note), noteId: note.noteId });
   scan.purged += 1;
 }
 
@@ -98,7 +100,7 @@ function scanMissingFile(scan: DeckScan, note: AnkiNoteInfo): void {
     scan.counts.awaitingImport += 1;
     return;
   }
-  forgetMissingRecord(scan, note.noteId);
+  planNoteDeletion(scan, note);
 }
 
 async function enrollIfLinked(
@@ -191,7 +193,7 @@ function deckPlanFor(scan: DeckScan): DeckPlan {
     blockedModels: blockedModelsFor(scan.blocked),
     conflicts: scan.context.conflicts,
     enrollments: scan.enrollments,
-    forgets: scan.forgetIds,
+    noteDeletions: scan.noteDeletions,
     planned: {
       deckName: scan.counts.deckName,
       pushes: scan.context.pushes,

@@ -36,12 +36,12 @@ function appliedResult(
 ): SyncApplyResult {
   return {
     applied: {
-      deletions: [],
       enrollments: [],
-      forgets: [],
       imports: [],
+      noteDeletions: [],
       pulls: [],
       pushes: [],
+      vaultDeletions: [],
     },
     appliedCount,
     isStopped: false,
@@ -53,13 +53,13 @@ const emptyPlan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
   conflicts: [],
-  deletions: [],
   enrollments: [],
-  forgets: [],
   imports: [],
+  noteDeletions: [],
   pushes: [],
   report: emptyReport,
   untrackedMedia: [],
+  vaultDeletions: [],
 };
 
 const reportWithConflicts: SyncReport = {
@@ -326,8 +326,8 @@ describe("SyncDialogHost", () => {
     const user = userEvent.setup();
     const plan: SyncPlan = {
       ...emptyPlan,
-      deletions: [{ noteId: 404, path: "Languages/Gone.md" }],
       report: { ...emptyReport, deleted: 1, purgedRecords: 1 },
+      vaultDeletions: [{ noteId: 404, path: "Languages/Gone.md" }],
     };
     const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 1));
     const actions = {
@@ -358,13 +358,13 @@ describe("SyncDialogHost", () => {
     );
   });
 
-  test("given only forgotten records when the review settles then the deletions section carries the confirmation", async () => {
+  test("given an Anki note deletion when the review settles then Apply waits for the Anki confirmation", async () => {
     // given
     const user = userEvent.setup();
     const plan: SyncPlan = {
       ...emptyPlan,
-      forgets: [404],
-      report: { ...emptyReport, purgedRecords: 1 },
+      noteDeletions: [{ front: "Gone in Anki", noteId: 404 }],
+      report: { ...emptyReport, deleted: 1, purgedRecords: 1 },
     };
     const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 1));
     const actions = {
@@ -378,7 +378,44 @@ describe("SyncDialogHost", () => {
     render(<SyncDialogHost actions={actions} onClose={onClose} />);
     const applyButton = await screen.findByRole("button", { name: "Apply" });
     const confirmation = await screen.findByRole("checkbox", {
-      name: "Forget 1 record whose vault file is gone",
+      name: "Delete 1 note from Anki",
+    });
+
+    // then
+    expect(applyButton).toBeDisabled();
+    expect(screen.getByText("1 decision left")).toBeVisible();
+    await user.click(confirmation);
+    expect(applyButton).toBeEnabled();
+    await user.click(applyButton);
+    expect(apply).toHaveBeenCalledWith(
+      plan,
+      {},
+      true,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+  });
+
+  test("given only forgotten records when the review settles then the deletions section carries the confirmation", async () => {
+    // given
+    const user = userEvent.setup();
+    const plan: SyncPlan = {
+      ...emptyPlan,
+      report: { ...emptyReport, purgedRecords: 1 },
+      vaultDeletions: [{ noteId: 404, path: null }],
+    };
+    const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 1));
+    const actions = {
+      apply,
+      mappingModels: async () => [],
+      plan: () => Promise.resolve(plan),
+      saveMappings: async () => undefined,
+    };
+
+    // when
+    render(<SyncDialogHost actions={actions} onClose={onClose} />);
+    const applyButton = await screen.findByRole("button", { name: "Apply" });
+    const confirmation = await screen.findByRole("checkbox", {
+      name: "Forget 1 record whose Anki note is gone",
     });
 
     // then
@@ -399,12 +436,12 @@ describe("SyncDialogHost", () => {
     const user = userEvent.setup();
     const plan: SyncPlan = {
       ...emptyPlan,
-      deletions: [
+      noteDeletions: [{ front: "Gone in Anki", noteId: 403 }],
+      report: { ...emptyReport, deleted: 2, purgedRecords: 3 },
+      vaultDeletions: [
         { noteId: 401, path: "Languages/Gone.md" },
         { noteId: 402, path: null },
       ],
-      forgets: [403],
-      report: { ...emptyReport, deleted: 1, purgedRecords: 3 },
     };
     const apply = jest.fn().mockResolvedValue(appliedResult(plan.report, 3));
     const actions = {
@@ -415,8 +452,8 @@ describe("SyncDialogHost", () => {
     };
     const labels = [
       "Delete 1 note from the vault",
+      "Delete 1 note from Anki",
       "Forget 1 record whose Anki note is gone",
-      "Forget 1 record whose vault file is gone",
     ];
 
     // when

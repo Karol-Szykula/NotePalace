@@ -6,7 +6,7 @@
 ## 1. State Machine Topology
 
 **Location:** `src/services/notes/lifecycle-machine.ts`  
-**11 states, 12 events, 18 transitions between states**
+**11 states, 12 events, 17 transitions between states**
 
 This is the **single source of truth** for legal state transitions. The xstate machine, Mermaid diagram, and runtime validation all derive from this table.
 
@@ -29,8 +29,8 @@ stateDiagram-v2
   state "orphaned" as orphaned
   ankiOnly_neverImported --> synced_clean: IMPORT
   ankiOnly_neverImported --> ankiOnly_neverImported: SKIP
+  ankiOnly_fileDeleted --> orphaned: DELETE_NOTE
   ankiOnly_fileDeleted --> synced_ankiNewer: RESURRECT
-  ankiOnly_fileDeleted --> orphaned: PURGE
   synced_clean --> synced_clean: CHECK
   synced_ankiNewer --> synced_clean: PULL
   synced_ankiNewer --> synced_clean: FORCE_PUSH
@@ -44,7 +44,6 @@ stateDiagram-v2
   vaultOnly_unenrolled --> synced_clean: ENROLL
   vaultOnly_ankiDeleted --> orphaned: DELETE_FILE
   vaultOnly_ankiDeleted --> synced_clean: EXPORT
-  orphaned --> orphaned: PURGE
 ```
 
 Rendered: [`diagrams/state-machine-topology.svg`](diagrams/state-machine-topology.svg).
@@ -90,7 +89,7 @@ Rendered: [`diagrams/decision-table.svg`](diagrams/decision-table.svg).
 | State | Action | Outcome | Component | Why |
 |-------|--------|---------|-----------|-----|
 | `ankiOnly.neverImported` | IMPORT | create | create-from-anki | Untracked Anki note: counted as needing import. |
-| `ankiOnly.fileDeleted` | RESURRECT | missing | bidirectional-sync | No file: Sync resurrects it when Anki changed after the deletion, otherwise forgets it. |
+| `ankiOnly.fileDeleted` | RESURRECT | missing | bidirectional-sync | No file: Sync resurrects it when Anki changed after the deletion, otherwise deletes the Anki note after confirmation. |
 | `synced.clean` | CHECK | quiet | bidirectional-sync | Both sides match: nothing to do. |
 | `synced.ankiNewer` | PULL | overwrite | bidirectional-sync | Newer in Anki: refreshes the vault file. |
 | `synced.vaultNewer` | PUSH | overwrite | bidirectional-sync | Newer in Obsidian: pushes to Anki. |

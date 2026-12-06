@@ -29,13 +29,13 @@ const emptyPlan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
   conflicts: [],
-  deletions: [],
   enrollments: [],
-  forgets: [],
   imports: [],
+  noteDeletions: [],
   pushes: [],
   report: emptyReport,
   untrackedMedia: [],
+  vaultDeletions: [],
 };
 
 function applyResult(
@@ -44,12 +44,12 @@ function applyResult(
 ): SyncApplyResult {
   return {
     applied: {
-      deletions: [],
       enrollments: [],
-      forgets: [],
       imports: [],
+      noteDeletions: [],
       pulls: [],
       pushes: [],
+      vaultDeletions: [],
     },
     appliedCount,
     isStopped,

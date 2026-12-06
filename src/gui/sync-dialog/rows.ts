@@ -9,7 +9,13 @@ import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncRows } from "./components/SyncBody";
 
 type ChipKey =
-  "conflict" | "deletion" | "enrollment" | "import" | "noPack" | "push";
+  | "conflict"
+  | "enrollment"
+  | "import"
+  | "noPack"
+  | "noteDeletion"
+  | "push"
+  | "vaultDeletion";
 
 function chip(kind: StatusChipProps["kind"], key: ChipKey): StatusChipProps {
   return {
@@ -66,11 +72,17 @@ function conflictRows(
   });
 }
 
-function deletionRows(deletions: SyncPlan["deletions"]) {
+function vaultDeletionRows(deletions: SyncPlan["vaultDeletions"]) {
   return deletions.flatMap((deletion) =>
     deletion.path === null
       ? []
-      : [noteRow(deletion.noteId, deletion.path, "missing", "deletion")],
+      : [noteRow(deletion.noteId, deletion.path, "missing", "vaultDeletion")],
+  );
+}
+
+function noteDeletionRows(noteDeletions: SyncPlan["noteDeletions"]) {
+  return noteDeletions.map((deletion) =>
+    noteRow(deletion.noteId, deletion.front, "missing", "noteDeletion"),
   );
 }
 
@@ -87,7 +99,10 @@ export function rowsForPlan(
   const enrollments = plan.enrollments.map((enrollment) =>
     noteRow(enrollment.noteId, enrollment.front, "quiet", "enrollment"),
   );
-  const deletions = deletionRows(plan.deletions);
+  const deletions = [
+    ...vaultDeletionRows(plan.vaultDeletions),
+    ...noteDeletionRows(plan.noteDeletions),
+  ];
   const blockedGroups = plan.blockedModels.map((model) => ({
     count: model.count,
     id: model.modelName,

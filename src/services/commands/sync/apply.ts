@@ -15,8 +15,9 @@ import {
   hasDestructiveActions,
 } from "src/services/commands/sync/decisions";
 import {
-  applyAnkiDeletions,
-  type PlannedDeletion,
+  applyDeletions,
+  type PlannedNoteDeletion,
+  type PlannedVaultDeletion,
 } from "src/services/commands/sync/deletions";
 import { applyBlockIdFills } from "src/services/commands/sync/fill";
 import {
@@ -37,12 +38,12 @@ export interface SyncApplyOptions {
 }
 
 export interface SyncApplied {
-  readonly deletions: readonly PlannedDeletion[];
   readonly enrollments: readonly PlannedEnrollment[];
-  readonly forgets: readonly number[];
   readonly imports: readonly PlannedImport[];
+  readonly noteDeletions: readonly PlannedNoteDeletion[];
   readonly pulls: readonly PlannedConflict[];
   readonly pushes: readonly PushedNote[];
+  readonly vaultDeletions: readonly PlannedVaultDeletion[];
 }
 
 export interface SyncApplyResult {
@@ -53,12 +54,12 @@ export interface SyncApplyResult {
 }
 
 interface MutableApplied {
-  deletions: PlannedDeletion[];
   enrollments: PlannedEnrollment[];
-  forgets: number[];
   imports: PlannedImport[];
+  noteDeletions: PlannedNoteDeletion[];
   pulls: PlannedConflict[];
   pushes: PushedNote[];
+  vaultDeletions: PlannedVaultDeletion[];
 }
 
 interface RunState {
@@ -104,12 +105,12 @@ function applyEnrollment(
 
 function emptyApplied(): MutableApplied {
   return {
-    deletions: [],
     enrollments: [],
-    forgets: [],
     imports: [],
+    noteDeletions: [],
     pulls: [],
     pushes: [],
+    vaultDeletions: [],
   };
 }
 
@@ -215,24 +216,24 @@ async function applyDeletionPhase(
   plan: SyncPlan,
   state: RunState,
 ): Promise<void> {
-  const result = await applyAnkiDeletions(
+  const result = await applyDeletions(
     scope,
-    plan.deletions,
-    plan.forgets,
+    plan.vaultDeletions,
+    plan.noteDeletions,
     state.control?.signal,
   );
   state.deleted = result.deleted;
-  for (const deletion of result.deletions) {
-    state.applied.deletions.push(deletion);
+  for (const deletion of result.vaultDeletions) {
+    state.applied.vaultDeletions.push(deletion);
     step(
       state,
       deletion.path === null ? "forget" : "delete",
       deletion.path ?? String(deletion.noteId),
     );
   }
-  for (const noteId of result.forgets) {
-    state.applied.forgets.push(noteId);
-    step(state, "forget", String(noteId));
+  for (const noteDeletion of result.noteDeletions) {
+    state.applied.noteDeletions.push(noteDeletion);
+    step(state, "delete", noteDeletion.front);
   }
 }
 

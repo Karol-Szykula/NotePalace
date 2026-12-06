@@ -21,12 +21,12 @@ const emptyReport: SyncReport = {
 function result(appliedCount: number, isStopped = false): SyncApplyResult {
   return {
     applied: {
-      deletions: [],
       enrollments: [],
-      forgets: [],
       imports: [],
+      noteDeletions: [],
       pulls: [],
       pushes: [],
+      vaultDeletions: [],
     },
     appliedCount,
     isStopped,

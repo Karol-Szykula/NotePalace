@@ -64,13 +64,13 @@ function emptyPlan(): SyncPlan {
     blockIdFills: [],
     blockedModels: [],
     conflicts: [],
-    deletions: [],
     enrollments: [],
-    forgets: [],
     imports: [],
+    noteDeletions: [],
     pushes: [],
     report: emptyReport,
     untrackedMedia: [],
+    vaultDeletions: [],
   };
 }
 

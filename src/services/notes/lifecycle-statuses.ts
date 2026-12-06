@@ -24,7 +24,7 @@ export const NOTE_LIFECYCLE_EVENTS = [
   "ENROLL",
   "RESURRECT",
   "DELETE_FILE",
-  "PURGE",
+  "DELETE_NOTE",
   "SKIP",
   "CHECK",
 ] as const;

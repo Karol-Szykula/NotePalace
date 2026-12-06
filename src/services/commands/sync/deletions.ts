@@ -1,4 +1,3 @@
-import type { Vault } from "obsidian";
 import type { Anki } from "src/services/anki/anki";
 import type { ISettings } from "src/conf/settings";
 import { fetchNotesByIds } from "src/services/anki/read";
@@ -9,9 +8,9 @@ import {
   type NoteLifecycleStatus,
 } from "src/services/notes/lifecycle";
 import { syncActFor } from "src/services/notes/decision-table";
-import type { YamlEngine } from "src/services/yaml-engine";
 import {
   isNoteSkipped,
+  type SyncApplyScope,
   type SyncScope,
 } from "src/services/commands/sync/scope";
 import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
@@ -21,14 +20,14 @@ import {
 } from "src/services/commands/sync/note-fence";
 import { soleVaultPath } from "src/services/vault/vault";
 
-export interface PlannedDeletion {
+export interface PlannedVaultDeletion {
   noteId: number;
   path: string | null;
 }
 
-export interface PlannedDeletions {
-  deletions: PlannedDeletion[];
-  purgedRecords: number;
+export interface PlannedNoteDeletion {
+  front: string;
+  noteId: number;
 }
 
 function forgetRecords(settings: ISettings, noteIds: readonly number[]): void {
@@ -121,48 +120,36 @@ function isMissingFromAnki(
   return !existingIds.has(noteId);
 }
 
-function isNotForgotten(noteId: number, skipped: ReadonlySet<number>): boolean {
-  return !skipped.has(noteId);
-}
-
-function isUnforgottenMissingRecord(
+function isMissingRecord(
   record: NoteLifecycleRecord | undefined,
   noteId: number,
   existingIds: ReadonlySet<number>,
-  skipped: ReadonlySet<number>,
 ): record is NoteLifecycleRecord {
-  return (
-    record !== undefined &&
-    isMissingFromAnki(noteId, existingIds) &&
-    isNotForgotten(noteId, skipped)
-  );
+  return record !== undefined && isMissingFromAnki(noteId, existingIds);
 }
 
-async function planDeletion(
+async function planVaultDeletion(
   scope: SyncScope,
   record: NoteLifecycleRecord,
   noteId: number,
-): Promise<PlannedDeletion> {
+): Promise<PlannedVaultDeletion> {
   return { noteId, path: await planVaultRemoval(scope, record, noteId) };
 }
 
-export async function planAnkiDeletions(
+export async function planVaultDeletions(
   scope: SyncScope,
   liveIds: Set<number>,
-  alreadyForgotten: ReadonlySet<number>,
-): Promise<PlannedDeletions> {
+): Promise<PlannedVaultDeletion[]> {
   const { anki, settings } = scope;
   const records = settings.noteLifecycle;
   const existingIds = await liveNoteIds(anki, liveIds, records);
-  const deletions: PlannedDeletion[] = [];
+  const vaultDeletions: PlannedVaultDeletion[] = [];
   for (const [key, record] of Object.entries(records)) {
     const noteId = Number(key);
     if (isNoteSkipped(scope, noteId)) {
       continue;
     }
-    if (
-      !isUnforgottenMissingRecord(record, noteId, existingIds, alreadyForgotten)
-    ) {
+    if (!isMissingRecord(record, noteId, existingIds)) {
       continue;
     }
     if (
@@ -171,20 +158,14 @@ export async function planAnkiDeletions(
     ) {
       continue;
     }
-    deletions.push(await planDeletion(scope, record, noteId));
+    vaultDeletions.push(await planVaultDeletion(scope, record, noteId));
   }
-  return { deletions, purgedRecords: deletions.length };
-}
-
-export interface DeletionApplyScope {
-  settings: ISettings;
-  vault: Vault;
-  yaml: YamlEngine;
+  return vaultDeletions;
 }
 
 async function removePlannedFile(
-  scope: DeletionApplyScope,
-  deletion: PlannedDeletion,
+  scope: SyncApplyScope,
+  deletion: PlannedVaultDeletion,
 ): Promise<boolean> {
   if (deletion.path === null) {
     return false;
@@ -199,20 +180,20 @@ async function removePlannedFile(
 
 export interface AppliedDeletions {
   readonly deleted: number;
-  readonly deletions: readonly PlannedDeletion[];
-  readonly forgets: readonly number[];
+  readonly noteDeletions: readonly PlannedNoteDeletion[];
+  readonly vaultDeletions: readonly PlannedVaultDeletion[];
 }
 
-export async function applyAnkiDeletions(
-  scope: DeletionApplyScope,
-  deletions: readonly PlannedDeletion[],
-  forgotten: readonly number[],
+export async function applyDeletions(
+  scope: SyncApplyScope,
+  vaultDeletions: readonly PlannedVaultDeletion[],
+  noteDeletions: readonly PlannedNoteDeletion[],
   signal?: AbortSignal,
 ): Promise<AppliedDeletions> {
-  const appliedDeletions: PlannedDeletion[] = [];
-  const appliedForgets: number[] = [];
+  const appliedVaultDeletions: PlannedVaultDeletion[] = [];
+  const appliedNoteDeletions: PlannedNoteDeletion[] = [];
   let deleted = 0;
-  for (const deletion of deletions) {
+  for (const deletion of vaultDeletions) {
     if (signal?.aborted === true) {
       break;
     }
@@ -220,18 +201,20 @@ export async function applyAnkiDeletions(
       deleted += 1;
     }
     forgetRecords(scope.settings, [deletion.noteId]);
-    appliedDeletions.push(deletion);
+    appliedVaultDeletions.push(deletion);
   }
-  for (const noteId of forgotten) {
+  for (const noteDeletion of noteDeletions) {
     if (signal?.aborted === true) {
       break;
     }
-    forgetRecords(scope.settings, [noteId]);
-    appliedForgets.push(noteId);
+    await scope.anki.deleteNotes([noteDeletion.noteId]);
+    forgetRecords(scope.settings, [noteDeletion.noteId]);
+    appliedNoteDeletions.push(noteDeletion);
+    deleted += 1;
   }
   return {
     deleted,
-    deletions: appliedDeletions,
-    forgets: appliedForgets,
+    noteDeletions: appliedNoteDeletions,
+    vaultDeletions: appliedVaultDeletions,
   };
 }

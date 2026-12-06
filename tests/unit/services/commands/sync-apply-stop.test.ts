@@ -15,6 +15,7 @@ import { jsonEngine } from "../../../helpers/json-engine";
 import { vaultWith } from "../../../helpers/vault-with";
 import {
   formBlock,
+  mutatingRequests,
   respondWithDecks,
   syncedSettings,
 } from "../../../helpers/sync-fixtures";
@@ -38,13 +39,13 @@ function emptyPlan(): SyncPlan {
     blockIdFills: [],
     blockedModels: [],
     conflicts: [],
-    deletions: [],
     enrollments: [],
-    forgets: [],
     imports: [],
+    noteDeletions: [],
     pushes: [],
     report: emptyReport,
     untrackedMedia: [],
+    vaultDeletions: [],
   };
 }
 
@@ -121,7 +122,7 @@ test("given a stop after the first deletion when applied then the second note an
   const secondFile = "Languages/Second.md";
   const plan: SyncPlan = {
     ...emptyPlan(),
-    deletions: [
+    vaultDeletions: [
       { noteId: firstNote, path: firstFile },
       { noteId: secondNote, path: secondFile },
     ],
@@ -159,9 +160,59 @@ test("given a stop after the first deletion when applied then the second note an
 
   // then
   expect(result.isStopped).toBe(true);
-  expect(result.applied.deletions).toHaveLength(1);
+  expect(result.applied.vaultDeletions).toHaveLength(1);
   expect(vault.getAbstractFileByPath(firstFile)).toBeNull();
   expect(vault.getAbstractFileByPath(secondFile)).not.toBeNull();
   expect(settings.noteLifecycle[firstNote]).toBeUndefined();
   expect(settings.noteLifecycle[secondNote]).toBeDefined();
+});
+
+test("given a stop after the first Anki note deletion when applied then the second note and record stay", async () => {
+  // given
+  const firstNote = 201;
+  const secondNote = 202;
+  const plan: SyncPlan = {
+    ...emptyPlan(),
+    noteDeletions: [
+      { front: "First", noteId: firstNote },
+      { front: "Second", noteId: secondNote },
+    ],
+  };
+  const settings = await syncedSettings({
+    [firstNote]: { back: "A", front: "Q", mod: 100 },
+    [secondNote]: { back: "A", front: "Q", mod: 100 },
+  });
+  const controller = new AbortController();
+  const originalDeleteNotes = Anki.prototype.deleteNotes;
+  let deletes = 0;
+  const deleteNotes = jest
+    .spyOn(Anki.prototype, "deleteNotes")
+    .mockImplementation(async function (this: Anki, noteIds: number[]) {
+      const result = await originalDeleteNotes.call(this, noteIds);
+      deletes += 1;
+      if (deletes === 1) {
+        controller.abort();
+      }
+      return result;
+    });
+  respondWithDecks({});
+
+  // when
+  const result = await applySyncRun(
+    { anki: new Anki(), settings, vault: vaultWith({}), yaml: jsonEngine },
+    plan,
+    {
+      control: { signal: controller.signal },
+      decisions: {},
+      isDeletionConfirmed: true,
+    },
+  );
+
+  // then
+  expect(result.isStopped).toBe(true);
+  expect(result.applied.noteDeletions).toHaveLength(1);
+  expect(settings.noteLifecycle[firstNote]).toBeUndefined();
+  expect(settings.noteLifecycle[secondNote]).toBeDefined();
+  expect(mutatingRequests()).toEqual(["deleteNotes"]);
+  deleteNotes.mockRestore();
 });

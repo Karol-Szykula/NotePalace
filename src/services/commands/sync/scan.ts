@@ -72,11 +72,11 @@ export function recordBlockedNote(
 ): void {
   const modelName = note.modelName ?? "Unknown";
   const notes = blocked.get(modelName) ?? [];
-  notes.push({ front: blockedFront(note), noteId: note.noteId });
+  notes.push({ front: noteFront(note), noteId: note.noteId });
   blocked.set(modelName, notes);
 }
 
-function blockedFront(note: AnkiNoteInfo): string {
+export function noteFront(note: AnkiNoteInfo): string {
   for (const field of Object.values(note.fields)) {
     const text = plainText(field.value);
     if (text !== "") {
@@ -183,7 +183,7 @@ function isMediaTracked(
 export function decideMissingFile(
   note: AnkiNoteInfo,
   record: NoteLifecycleRecord | undefined,
-): "RESURRECT" | "PURGE" {
+): "RESURRECT" | "DELETE_NOTE" {
   return resolveDeletedFile(note.mod, record?.deletedAt);
 }
 

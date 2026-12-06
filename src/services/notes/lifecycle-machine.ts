@@ -17,8 +17,8 @@ export const lifecycleTransitions: TransitionTable = {
     SKIP: "ankiOnly.neverImported",
   },
   "ankiOnly.fileDeleted": {
+    DELETE_NOTE: "orphaned",
     RESURRECT: "synced.ankiNewer",
-    PURGE: "orphaned",
   },
   "synced.clean": { CHECK: "synced.clean" },
   "synced.ankiNewer": {
@@ -41,7 +41,7 @@ export const lifecycleTransitions: TransitionTable = {
     DELETE_FILE: "orphaned",
     EXPORT: "synced.clean",
   },
-  orphaned: { PURGE: "orphaned" },
+  orphaned: {},
 };
 
 const knownEvents = new Set<string>(NOTE_LIFECYCLE_EVENTS);

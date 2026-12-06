@@ -32,16 +32,11 @@ function group(
 export function runReportGroups(
   applied: SyncApplied,
 ): readonly RunReportGroup[] {
-  const forgotten = [
-    ...applied.deletions
-      .filter((deletion) => deletion.path === null)
-      .map((deletion) =>
-        note(deletion.noteId, t("syncDialog.noteId", { id: deletion.noteId })),
-      ),
-    ...applied.forgets.map((noteId) =>
-      note(noteId, t("syncDialog.noteId", { id: noteId })),
-    ),
-  ];
+  const forgotten = applied.vaultDeletions
+    .filter((deletion) => deletion.path === null)
+    .map((deletion) =>
+      note(deletion.noteId, t("syncDialog.noteId", { id: deletion.noteId })),
+    );
   return [
     group(
       "created",
@@ -69,13 +64,14 @@ export function runReportGroups(
         note(enrollment.noteId, enrollment.front),
       ),
     ),
-    group(
-      "deleted",
-      "syncDialog.categories.deletions",
-      applied.deletions
+    group("deleted", "syncDialog.categories.deletions", [
+      ...applied.vaultDeletions
         .filter((deletion) => deletion.path !== null)
         .map((deletion) => note(deletion.noteId, deletion.path ?? "")),
-    ),
+      ...applied.noteDeletions.map((deletion) =>
+        note(deletion.noteId, deletion.front),
+      ),
+    ]),
     group("forgotten", "syncDialog.categories.forgottenRecords", forgotten),
   ].filter((item): item is RunReportGroup => item !== null);
 }

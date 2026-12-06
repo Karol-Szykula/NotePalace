@@ -128,8 +128,8 @@ test("given a tracked note in another deck when planned then it is left alone", 
   // then
   expect(plan.pushes).toEqual([]);
   expect(plan.conflicts).toEqual([]);
-  expect(plan.deletions).toEqual([]);
-  expect(plan.forgets).toEqual([]);
+  expect(plan.vaultDeletions).toEqual([]);
+  expect(plan.noteDeletions).toEqual([]);
   expect(settings.noteLifecycle[noteId]).toBeDefined();
 });
 
@@ -155,8 +155,8 @@ test("given a missing note whose lastDeck is outside the scope when planned then
   const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
   // then
-  expect(plan.deletions).toEqual([]);
-  expect(plan.forgets).toEqual([]);
+  expect(plan.vaultDeletions).toEqual([]);
+  expect(plan.noteDeletions).toEqual([]);
   expect(settings.noteLifecycle[noteId]).toBeDefined();
 });
 
@@ -183,8 +183,8 @@ test("given a live note outside the deck when planned then its record is left al
   const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
   // then
-  expect(plan.deletions).toEqual([]);
-  expect(plan.forgets).toEqual([]);
+  expect(plan.vaultDeletions).toEqual([]);
+  expect(plan.noteDeletions).toEqual([]);
   expect(settings.noteLifecycle[noteId]).toBeDefined();
 });
 
@@ -210,7 +210,7 @@ test("given a missing note whose lastDeck is selected when planned then it is de
   const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
   // then
-  expect(plan.deletions.map((item) => item.noteId)).toEqual([noteId]);
+  expect(plan.vaultDeletions.map((item) => item.noteId)).toEqual([noteId]);
 });
 
 test("given a record outside the deck when ids are filled then the block keeps no id", async () => {

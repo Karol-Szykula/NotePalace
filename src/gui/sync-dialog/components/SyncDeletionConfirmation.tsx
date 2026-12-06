@@ -3,7 +3,7 @@ import { plural } from "src/i18n";
 import { syncDialogClasses } from "../classes";
 
 export type DeletionConfirmationKind =
-  "delete" | "forgetAnkiGone" | "forgetVaultGone";
+  "deleteNote" | "deleteVault" | "forgetAnkiGone";
 
 export interface DeletionConfirmation {
   readonly count: number;
@@ -17,9 +17,9 @@ export interface SyncDeletionConfirmationProps {
 }
 
 const labelKeys: Record<DeletionConfirmationKind, string> = {
-  delete: "syncDialog.confirmDeletions",
+  deleteNote: "syncDialog.confirmDeleteNotes",
+  deleteVault: "syncDialog.confirmDeleteVault",
   forgetAnkiGone: "syncDialog.confirmForgetAnkiGone",
-  forgetVaultGone: "syncDialog.confirmForgetVaultGone",
 };
 
 export function SyncDeletionConfirmation({

@@ -82,8 +82,8 @@ describe("planSync outside the deck folder", () => {
 
     // then
     expect(plan.pushes).toEqual([]);
-    expect(plan.deletions).toEqual([]);
-    expect(plan.forgets).toEqual([]);
+    expect(plan.vaultDeletions).toEqual([]);
+    expect(plan.noteDeletions).toEqual([]);
     expect(Object.keys(settings.noteLifecycle)).toEqual(["101"]);
   });
 
@@ -103,8 +103,8 @@ describe("planSync outside the deck folder", () => {
     const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
     // then
-    expect(plan.deletions).toEqual([]);
-    expect(plan.forgets).toEqual([]);
+    expect(plan.vaultDeletions).toEqual([]);
+    expect(plan.noteDeletions).toEqual([]);
     expect(plan.report).toMatchObject({ deleted: 0, purgedRecords: 0 });
   });
 

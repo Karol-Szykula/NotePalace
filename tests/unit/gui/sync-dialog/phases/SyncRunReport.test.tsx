@@ -16,10 +16,6 @@ import { basicAnkiNote } from "../../../../helpers/sync-fixtures";
 
 function appliedFixture(): SyncApplied {
   return {
-    deletions: [
-      { noteId: 401, path: "Languages/Gone.md" },
-      { noteId: 402, path: null },
-    ],
     enrollments: [
       {
         front: "Enrolled note",
@@ -33,7 +29,6 @@ function appliedFixture(): SyncApplied {
         }),
       },
     ],
-    forgets: [403],
     imports: [
       {
         deckName: "Languages",
@@ -75,6 +70,12 @@ function appliedFixture(): SyncApplied {
         source: basicAnkiNote(104, 100, "Q4", "A4"),
       },
     ],
+    noteDeletions: [],
+    vaultDeletions: [
+      { noteId: 401, path: "Languages/Gone.md" },
+      { noteId: 402, path: null },
+      { noteId: 403, path: null },
+    ],
   };
 }
 
@@ -101,6 +102,21 @@ test("given applied notes when the result renders then it groups them by outcome
   expect(screen.getByText("Languages/Gone.md")).toBeVisible();
   expect(screen.getByText("Note 402")).toBeVisible();
   expect(screen.getByText("Note 403")).toBeVisible();
+});
+
+test("given an Anki note deletion when the result renders then it lists under deletions", () => {
+  // given
+  const applied = {
+    ...appliedFixture(),
+    noteDeletions: [{ front: "Gone in Anki", noteId: 404 }],
+  };
+
+  // when
+  render(<SyncResult applied={8} data={applied} outcome="done" />);
+
+  // then
+  expect(screen.getByRole("heading", { name: "Deletions 2" })).toBeVisible();
+  expect(screen.getByText("Gone in Anki")).toBeVisible();
 });
 
 test("given a grouped report when Copy report is pressed then the text contains the groups and notes", async () => {

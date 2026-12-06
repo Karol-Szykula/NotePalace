@@ -19,22 +19,24 @@ export interface DeletionConfirmations {
 }
 
 const emptyState: DeletionState = {
-  delete: false,
+  deleteNote: false,
+  deleteVault: false,
   forgetAnkiGone: false,
-  forgetVaultGone: false,
 };
 
 function groupsFor(plan: SyncPlan): readonly DeletionGroup[] {
   const groups: DeletionGroup[] = [
     {
-      count: plan.deletions.filter((deletion) => deletion.path !== null).length,
-      kind: "delete",
+      count: plan.vaultDeletions.filter((deletion) => deletion.path !== null)
+        .length,
+      kind: "deleteVault",
     },
+    { count: plan.noteDeletions.length, kind: "deleteNote" },
     {
-      count: plan.deletions.filter((deletion) => deletion.path === null).length,
+      count: plan.vaultDeletions.filter((deletion) => deletion.path === null)
+        .length,
       kind: "forgetAnkiGone",
     },
-    { count: plan.forgets.length, kind: "forgetVaultGone" },
   ];
   return groups.filter((group) => group.count > 0);
 }

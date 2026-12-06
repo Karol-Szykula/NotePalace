@@ -219,7 +219,7 @@ describe("createSyncCliHandler", () => {
     expect(plan.blockIdFills.map((fill) => fill.path)).toEqual([
       "Languages/Q-105.md",
     ]);
-    expect(plan.deletions).toEqual([
+    expect(plan.vaultDeletions).toEqual([
       { noteId: 104, path: "Languages/Q-104.md" },
     ]);
     expect(plan.report.decks[0]?.awaitingImport).toBe(1);

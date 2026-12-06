@@ -123,9 +123,9 @@ function syncStatus(
 export function resolveDeletedFile(
   ankiMod: number | undefined,
   deletedAt: number | undefined,
-): "RESURRECT" | "PURGE" {
+): "RESURRECT" | "DELETE_NOTE" {
   if (deletedAt === undefined) {
-    return "PURGE";
+    return "DELETE_NOTE";
   }
-  return (ankiMod ?? 0) * 1000 > deletedAt ? "RESURRECT" : "PURGE";
+  return (ankiMod ?? 0) * 1000 > deletedAt ? "RESURRECT" : "DELETE_NOTE";
 }

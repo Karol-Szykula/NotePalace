@@ -10,12 +10,12 @@ import {
 import { isInScope, syncDecisionFor } from "src/services/notes/decision-table";
 
 const eventsWithoutRow: Record<string, string> = {
+  DELETE_NOTE:
+    "the sync emits it when the vault deletion is newer than the Anki change; the table keeps the resurrect row",
   FORCE_PULL:
     "the user picks Anki in a conflict; the dialog emits it, not the table",
   FORCE_PUSH:
     "the user picks Obsidian in a conflict; the dialog emits it, not the table",
-  PURGE:
-    "sync forgets a record at run time, when the deletion is newer than the Anki change",
 };
 
 function emittedEvents(): Set<string> {

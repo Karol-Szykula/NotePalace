@@ -55,8 +55,8 @@ const definedTransitions: Array<
 > = [
   ["ankiOnly.neverImported", "IMPORT", "synced.clean"],
   ["ankiOnly.neverImported", "SKIP", "ankiOnly.neverImported"],
+  ["ankiOnly.fileDeleted", "DELETE_NOTE", "orphaned"],
   ["ankiOnly.fileDeleted", "RESURRECT", "synced.ankiNewer"],
-  ["ankiOnly.fileDeleted", "PURGE", "orphaned"],
   ["synced.clean", "CHECK", "synced.clean"],
   ["synced.ankiNewer", "PULL", "synced.clean"],
   ["synced.ankiNewer", "FORCE_PUSH", "synced.clean"],
@@ -70,7 +70,6 @@ const definedTransitions: Array<
   ["vaultOnly.unenrolled", "ENROLL", "synced.clean"],
   ["vaultOnly.ankiDeleted", "EXPORT", "synced.clean"],
   ["vaultOnly.ankiDeleted", "DELETE_FILE", "orphaned"],
-  ["orphaned", "PURGE", "orphaned"],
 ];
 
 const definedPairs = new Set(
@@ -406,12 +405,12 @@ describe("resolveDeletedFile", () => {
     expect(resolveDeletedFile(200, 100_000)).toBe("RESURRECT");
   });
 
-  test("given anki changed before the deletion when resolved then purges", () => {
-    expect(resolveDeletedFile(100, 200_000)).toBe("PURGE");
+  test("given anki changed before the deletion when resolved then deletes the note", () => {
+    expect(resolveDeletedFile(100, 200_000)).toBe("DELETE_NOTE");
   });
 
-  test("given no recorded deletion when resolved then purges", () => {
-    expect(resolveDeletedFile(999, undefined)).toBe("PURGE");
+  test("given no recorded deletion when resolved then deletes the note", () => {
+    expect(resolveDeletedFile(999, undefined)).toBe("DELETE_NOTE");
   });
 });
 

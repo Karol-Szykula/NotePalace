@@ -67,7 +67,7 @@ const en = {
       fileDeleted: {
         sync: {
           rationale:
-            "No file: Sync resurrects it when Anki changed after the deletion, otherwise forgets it.",
+            "No file: Sync resurrects it when Anki changed after the deletion, otherwise deletes the Anki note after confirmation.",
         },
       },
     },
@@ -173,10 +173,6 @@ const en = {
         label: "Conflict",
         tooltip: "Both sides changed since the last sync.",
       },
-      deletion: {
-        label: "Delete",
-        tooltip: "The vault file is gone; Anki loses the note.",
-      },
       enrollment: {
         label: "Enrolled",
         tooltip: "Both sides agree; the note joins the ledger without a write.",
@@ -189,9 +185,17 @@ const en = {
         label: "No pack",
         tooltip: "No field pack is mapped to this model.",
       },
+      noteDeletion: {
+        label: "Delete",
+        tooltip: "The vault file is gone; the Anki note will be deleted.",
+      },
       push: {
         label: "Update",
         tooltip: "The vault side changed; the update goes to Anki.",
+      },
+      vaultDeletion: {
+        label: "Delete",
+        tooltip: "The Anki note is gone; the vault file will be deleted.",
       },
     },
     close: "Close",
@@ -208,17 +212,17 @@ const en = {
       one: "1 conflict",
       other: "{count} conflicts",
     },
-    confirmDeletions: {
+    confirmDeleteNotes: {
+      one: "Delete 1 note from Anki",
+      other: "Delete {count} notes from Anki",
+    },
+    confirmDeleteVault: {
       one: "Delete 1 note from the vault",
       other: "Delete {count} notes from the vault",
     },
     confirmForgetAnkiGone: {
       one: "Forget 1 record whose Anki note is gone",
       other: "Forget {count} records whose Anki note is gone",
-    },
-    confirmForgetVaultGone: {
-      one: "Forget 1 record whose vault file is gone",
-      other: "Forget {count} records whose vault file is gone",
     },
     decisionsLeft: {
       one: "1 decision left",

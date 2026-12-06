@@ -299,7 +299,7 @@ describe("planSync", () => {
     expect(remove).not.toHaveBeenCalled();
     expect(plan.blockIdFills).toHaveLength(1);
     expect(plan.blockIdFills[0]?.path).toBe("Languages/Q-105.md");
-    expect(plan.deletions).toEqual([
+    expect(plan.vaultDeletions).toEqual([
       { noteId: 104, path: "Languages/Q-104.md" },
     ]);
     expect(plan.report).toMatchObject({ deleted: 1, purgedRecords: 1 });

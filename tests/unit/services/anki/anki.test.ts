@@ -343,6 +343,22 @@ describe("Anki - decks and notes lookup", () => {
       params: { cards: movedCardIds, deck: targetDeck },
     });
   });
+
+  test("given note ids when deleted then sends deleteNotes and returns null", async () => {
+    // given
+    const deletedNoteIds = [5, 6];
+    AnkiConnectMock.respondWith(null);
+
+    // when
+    const result = await new Anki().deleteNotes(deletedNoteIds);
+
+    // then
+    expect(result).toBeNull();
+    expect(AnkiConnectMock.requests[0]).toMatchObject({
+      action: "deleteNotes",
+      params: { notes: deletedNoteIds },
+    });
+  });
 });
 
 describe("Anki - media", () => {

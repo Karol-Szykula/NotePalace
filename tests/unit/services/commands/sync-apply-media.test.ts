@@ -61,13 +61,13 @@ function mediaPlan(blockFront: string, note: AnkiNoteInfo): SyncPlan {
         status: "synced.diverged",
       },
     ],
-    deletions: [],
     enrollments: [],
-    forgets: [],
     imports: [],
+    noteDeletions: [],
     pushes: [],
     report: emptyReport,
     untrackedMedia: [],
+    vaultDeletions: [],
   };
 }
 

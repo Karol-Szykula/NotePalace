@@ -9,7 +9,7 @@ import { ankiFieldNames } from "src/conf/constants";
 import { rowsForPlan } from "src/gui/sync-dialog/rows";
 import type { PushedNote } from "src/services/commands/push";
 import type { SyncPlan } from "src/services/commands/sync/contract";
-import type { PlannedDeletion } from "src/services/commands/sync/deletions";
+import type { PlannedVaultDeletion } from "src/services/commands/sync/deletions";
 import type { PlannedImport } from "src/services/commands/sync/import";
 import {
   emptyDeckReport,
@@ -37,13 +37,13 @@ const emptyPlan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
   conflicts: [],
-  deletions: [],
   enrollments: [],
-  forgets: [],
   imports: [],
+  noteDeletions: [],
   pushes: [],
   report: emptyReport,
   untrackedMedia: [],
+  vaultDeletions: [],
 };
 
 function conflictWith(noteId: number, front: string): PlannedConflict {
@@ -92,12 +92,12 @@ const enrollment: PlannedEnrollment = {
   }),
 };
 
-const pathedDeletion: PlannedDeletion = {
+const vaultDeletion: PlannedVaultDeletion = {
   noteId: 404,
   path: "Languages/Gone.md",
 };
 
-const pathlessDeletion: PlannedDeletion = {
+const recordForget: PlannedVaultDeletion = {
   noteId: 405,
   path: null,
 };
@@ -257,9 +257,9 @@ test("given an enrollment when the rows are built then the note lists under enro
   ]);
 });
 
-test("given a pathed deletion when the rows are built then the file lists under deletions with a missing chip", () => {
+test("given a vault file deletion when the rows are built then the file lists under deletions with a vault deletion chip", () => {
   // given
-  const plan: SyncPlan = { ...emptyPlan, deletions: [pathedDeletion] };
+  const plan: SyncPlan = { ...emptyPlan, vaultDeletions: [vaultDeletion] };
 
   // when
   const rows = rowsForPlan(plan);
@@ -270,7 +270,7 @@ test("given a pathed deletion when the rows are built then the file lists under 
       chip: {
         kind: "missing",
         label: "Delete",
-        tooltip: "The vault file is gone; Anki loses the note.",
+        tooltip: "The Anki note is gone; the vault file will be deleted.",
       },
       id: "note-404",
       kind: "note",
@@ -279,11 +279,11 @@ test("given a pathed deletion when the rows are built then the file lists under 
   ]);
 });
 
-test("given a pathless deletion when the rows are built then it stays out of the rows", () => {
+test("given a record-only vault deletion when the rows are built then it stays out of the rows", () => {
   // given
   const plan: SyncPlan = {
     ...emptyPlan,
-    deletions: [pathedDeletion, pathlessDeletion],
+    vaultDeletions: [vaultDeletion, recordForget],
   };
 
   // when
@@ -291,6 +291,29 @@ test("given a pathless deletion when the rows are built then it stays out of the
 
   // then
   expect(rows.deletions?.map((row) => row.id)).toEqual(["note-404"]);
+});
+
+test("given an Anki note deletion when the rows are built then the note lists under deletions with a note deletion chip", () => {
+  // given
+  const noteDeletion = { front: "Gone in Anki", noteId: 406 };
+  const plan: SyncPlan = { ...emptyPlan, noteDeletions: [noteDeletion] };
+
+  // when
+  const rows = rowsForPlan(plan);
+
+  // then
+  expect(rows.deletions).toEqual([
+    {
+      chip: {
+        kind: "missing",
+        label: "Delete",
+        tooltip: "The vault file is gone; the Anki note will be deleted.",
+      },
+      id: "note-406",
+      kind: "note",
+      title: "Gone in Anki",
+    },
+  ]);
 });
 
 test("given a note that enrolls and pushes when the rows are built then it lists in both sections", () => {

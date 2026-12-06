@@ -26,6 +26,7 @@ import { vaultWith } from "../../../helpers/vault-with";
 import {
   basicAnkiNote,
   formBlock,
+  mutatingRequests,
   recordedRequests,
   respondWithDecks,
   syncedSettings,
@@ -442,7 +443,7 @@ describe("executeSync", () => {
     expect(reread).toBe(before);
   });
 
-  test("given a tracked note whose file is gone and no deletion time when executed then forgets the record without recreating", async () => {
+  test("given a tracked note whose file is gone and no deletion time when executed then deletes the Anki note and purges the record", async () => {
     // given
     const vault = vaultWith({});
     const settings = await syncedSettings({
@@ -459,10 +460,11 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report).toMatchObject({ purgedRecords: 1 });
+    expect(report).toMatchObject({ deleted: 1, purgedRecords: 1 });
     expect(report.decks).toEqual([]);
     expect(vault.getMarkdownFiles()).toHaveLength(0);
     expect(settings.noteLifecycle[101]).toBeUndefined();
+    expect(mutatingRequests()).toContain("deleteNotes");
   });
 
   test("given a deleted file with a newer Anki note when executed then awaits an import and keeps the deletion", async () => {
@@ -488,7 +490,7 @@ describe("executeSync", () => {
     expect(settings.noteLifecycle[101]?.deletedAt).toBe(100_000);
   });
 
-  test("given a deleted file with an older Anki note when executed then forgets the record", async () => {
+  test("given a deleted file with an older Anki note when executed then deletes the Anki note and purges the record", async () => {
     // given
     const vault = vaultWith({});
     const settings = await syncedSettings({
@@ -506,10 +508,11 @@ describe("executeSync", () => {
     );
 
     // then
-    expect(report).toMatchObject({ purgedRecords: 1 });
+    expect(report).toMatchObject({ deleted: 1, purgedRecords: 1 });
     expect(report.decks).toEqual([]);
     expect(vault.getMarkdownFiles()).toHaveLength(0);
     expect(settings.noteLifecycle[101]).toBeUndefined();
+    expect(mutatingRequests()).toContain("deleteNotes");
   });
 
   test("given a note deleted in anki when executed then deletes its file and purges records", async () => {

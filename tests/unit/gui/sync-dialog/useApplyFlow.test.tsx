@@ -29,9 +29,7 @@ const plan: SyncPlan = {
   blockIdFills: [],
   blockedModels: [],
   conflicts: [],
-  deletions: [],
   enrollments: [],
-  forgets: [],
   imports: [
     {
       deckName: "Languages",
@@ -42,9 +40,11 @@ const plan: SyncPlan = {
       noteId: 101,
     },
   ],
+  noteDeletions: [],
   pushes: [],
   report: emptyReport,
   untrackedMedia: [],
+  vaultDeletions: [],
 };
 
 test("given a run is writing when the flow resets then the run is aborted", () => {

@@ -185,26 +185,26 @@ describe("SyncBody", () => {
     };
     const labels = [
       "Delete 1 note from the vault",
+      "Delete 1 note from Anki",
       "Forget 1 record whose Anki note is gone",
-      "Forget 1 record whose vault file is gone",
     ];
     const confirmations: readonly DeletionConfirmation[] = [
       {
         count: 1,
         isConfirmed: false,
-        kind: "delete",
+        kind: "deleteVault",
+        onChange: () => undefined,
+      },
+      {
+        count: 1,
+        isConfirmed: false,
+        kind: "deleteNote",
         onChange: () => undefined,
       },
       {
         count: 1,
         isConfirmed: false,
         kind: "forgetAnkiGone",
-        onChange: () => undefined,
-      },
-      {
-        count: 1,
-        isConfirmed: false,
-        kind: "forgetVaultGone",
         onChange: () => undefined,
       },
     ];

@@ -28,18 +28,18 @@ function confirmation(
 const confirmations = [
   {
     count: 2,
-    kind: "delete",
+    kind: "deleteVault",
     label: "Delete 2 notes from the vault",
+  },
+  {
+    count: 1,
+    kind: "deleteNote",
+    label: "Delete 1 note from Anki",
   },
   {
     count: 1,
     kind: "forgetAnkiGone",
     label: "Forget 1 record whose Anki note is gone",
-  },
-  {
-    count: 1,
-    kind: "forgetVaultGone",
-    label: "Forget 1 record whose vault file is gone",
   },
 ] as const;
 
@@ -47,7 +47,7 @@ test("given an unchecked destructive confirmation when it is checked then it rep
   // given
   const user = userEvent.setup();
   const onChange = jest.fn();
-  const kind: DeletionConfirmationKind = "delete";
+  const kind: DeletionConfirmationKind = "deleteVault";
   const data = confirmation(kind, { onChange });
   render(<SyncDeletionConfirmation confirmation={data} />);
   const checkbox = screen.getByRole("checkbox", {

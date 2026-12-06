@@ -14,15 +14,16 @@ import {
 import { isNoteInDeckScope } from "src/services/commands/sync/deck-scope";
 import { obsidianYamlEngine, type YamlEngine } from "src/services/yaml-engine";
 import {
-  planAnkiDeletions,
-  type PlannedDeletions,
+  planVaultDeletions,
+  type PlannedNoteDeletion,
+  type PlannedVaultDeletion,
 } from "src/services/commands/sync/deletions";
 import {
   planBlockIdFills,
   type BlockIdFill,
 } from "src/services/commands/sync/fill";
 import { planDeck } from "src/services/commands/sync/decks";
-import { decideMissingFile } from "src/services/commands/sync/scan";
+import { decideMissingFile, noteFront } from "src/services/commands/sync/scan";
 import { isNoteSkipped } from "src/services/commands/sync/scope";
 import type { SyncPlan } from "src/services/commands/sync/contract";
 import type { SyncReport } from "src/services/commands/sync/report";
@@ -152,7 +153,7 @@ function trackedIdsByDeck(scope: SyncScope): Map<string, number[]> {
 }
 
 interface MissingFilePlan {
-  forgets: number[];
+  noteDeletions: PlannedNoteDeletion[];
   resurrectedByDeck: Map<string, AnkiNoteInfo[]>;
 }
 
@@ -160,7 +161,7 @@ async function planMissingFiles(
   scope: SyncScope,
   notesById: ReadonlyMap<number, AnkiNoteInfo>,
 ): Promise<MissingFilePlan> {
-  const forgotten: number[] = [];
+  const noteDeletions: PlannedNoteDeletion[] = [];
   const resurrected: AnkiNoteInfo[] = [];
   for (const [key, record] of Object.entries(scope.settings.noteLifecycle)) {
     const noteId = Number(key);
@@ -177,7 +178,7 @@ async function planMissingFiles(
     if (decideMissingFile(note, record) === "RESURRECT") {
       resurrected.push(note);
     } else {
-      forgotten.push(noteId);
+      noteDeletions.push({ front: noteFront(note), noteId });
     }
   }
   const resurrectedWithDecks = await withDeckNames(scope.anki, resurrected);
@@ -189,7 +190,7 @@ async function planMissingFiles(
       note,
     ]);
   }
-  return { forgets: forgotten, resurrectedByDeck };
+  return { noteDeletions, resurrectedByDeck };
 }
 
 async function planPlannedDecks(
@@ -218,26 +219,35 @@ async function planPlannedDecks(
 }
 
 interface SyncReportInputs {
-  readonly deletions: PlannedDeletions;
   readonly duplicates: SyncReport["duplicates"];
   readonly invalidFiles: SyncReport["invalidFiles"];
+  readonly noteDeletions: readonly PlannedNoteDeletion[];
   readonly operations: PlannedOperations;
   readonly outsideRoot: number;
+  readonly vaultDeletions: readonly PlannedVaultDeletion[];
 }
 
 function reportFor(inputs: SyncReportInputs): SyncReport {
-  const { deletions, duplicates, invalidFiles, operations, outsideRoot } =
-    inputs;
+  const {
+    duplicates,
+    invalidFiles,
+    noteDeletions,
+    operations,
+    outsideRoot,
+    vaultDeletions,
+  } = inputs;
   return {
     decks: operations.deckReports,
-    deleted: deletions.deletions.filter((item) => item.path !== null).length,
+    deleted:
+      vaultDeletions.filter((item) => item.path !== null).length +
+      noteDeletions.length,
     duplicated: duplicates.length,
     duplicates,
     enrolled: operations.enrollments.length,
     invalid: invalidFiles.length,
     invalidFiles,
     outsideRoot,
-    purgedRecords: deletions.purgedRecords + operations.purgedFromMissing,
+    purgedRecords: vaultDeletions.length + operations.purgedFromMissing,
   };
 }
 
@@ -270,29 +280,29 @@ export async function planSync(
     new Set(plannedNoteIds(scope, scope.settings)),
     operations,
   );
-  operations.forgets.push(...missing.forgets);
-  operations.purgedFromMissing += missing.forgets.length;
-  const deletions = await planAnkiDeletions(
+  operations.purgedFromMissing += missing.noteDeletions.length;
+  const noteDeletions = [...missing.noteDeletions, ...operations.noteDeletions];
+  const vaultDeletions = await planVaultDeletions(
     scope,
     new Set(notesById.keys()),
-    new Set(operations.forgets),
   );
   return {
     blockIdFills,
     blockedModels: blockedModelsFor(operations.blocked),
     conflicts: operations.conflicts,
-    deletions: deletions.deletions,
     enrollments: operations.enrollments,
-    forgets: operations.forgets,
     imports: operations.imports,
+    noteDeletions,
     pushes: operations.pushes,
     report: reportFor({
-      deletions,
       duplicates: duplicateNoteIds(scope.scan.tracked),
       invalidFiles: scope.scan.invalidFiles,
+      noteDeletions,
       operations,
       outsideRoot: scope.scan.outsideRoot.size,
+      vaultDeletions,
     }),
     untrackedMedia: [...new Set(operations.untrackedMedia)],
+    vaultDeletions,
   };
 }

@@ -43,13 +43,13 @@ function emptyPlan(): SyncPlan {
     blockIdFills: [],
     blockedModels: [],
     conflicts: [],
-    deletions: [],
     enrollments: [],
-    forgets: [],
     imports: [],
+    noteDeletions: [],
     pushes: [],
     report: filledReport,
     untrackedMedia: [],
+    vaultDeletions: [],
   };
 }
 
@@ -131,7 +131,7 @@ test("given an unconfirmed destructive plan when applied then it refuses before 
   // given
   const plan = {
     ...emptyPlan(),
-    deletions: [{ noteId, path }],
+    vaultDeletions: [{ noteId, path }],
   };
   respondWithDecks({});
   const scope = {
@@ -156,7 +156,7 @@ test("given only forgotten records when the plan is unconfirmed then it refuses 
   // given
   const plan = {
     ...emptyPlan(),
-    forgets: [noteId],
+    vaultDeletions: [{ noteId, path: null }],
   };
   respondWithDecks({});
   const settings = await syncedSettings({
@@ -185,7 +185,7 @@ test("given the compatibility options when a destructive plan is applied then th
   // given
   const plan = {
     ...emptyPlan(),
-    deletions: [{ noteId, path }],
+    vaultDeletions: [{ noteId, path }],
   };
   respondWithDecks({});
   const settings = await syncedSettings({
@@ -200,4 +200,64 @@ test("given the compatibility options when a destructive plan is applied then th
   // then
   expect(report.deleted).toBe(1);
   expect(settings.noteLifecycle[noteId]).toBeUndefined();
+});
+
+test("given a plan with an Anki note deletion when applied then it deletes the note and purges the record", async () => {
+  // given
+  const front = "Gone in Anki";
+  const plan = {
+    ...emptyPlan(),
+    noteDeletions: [{ front, noteId }],
+  };
+  respondWithDecks({});
+  const settings = await syncedSettings({
+    [noteId]: { back: "A", front: "Q", mod: 100 },
+  });
+  const scope = {
+    anki: new Anki(),
+    settings,
+    vault: vaultWith({}),
+    yaml: jsonEngine,
+  };
+
+  // when
+  const report = await applySync(scope, plan, {
+    decisions: {},
+    isDeletionConfirmed: true,
+  });
+
+  // then
+  expect(report.deleted).toBe(1);
+  expect(settings.noteLifecycle[noteId]).toBeUndefined();
+  expect(mutatingRequests()).toEqual(["deleteNotes"]);
+});
+
+test("given only an Anki note deletion when the plan is unconfirmed then it refuses and keeps the ledger", async () => {
+  // given
+  const front = "Gone in Anki";
+  const plan = {
+    ...emptyPlan(),
+    noteDeletions: [{ front, noteId }],
+  };
+  respondWithDecks({});
+  const settings = await syncedSettings({
+    [noteId]: { back: "A", front: "Q", mod: 100 },
+  });
+  const scope = {
+    anki: new Anki(),
+    settings,
+    vault: vaultWith({}),
+    yaml: jsonEngine,
+  };
+
+  // when
+  const apply = applySync(scope, plan, {
+    decisions: {},
+    isDeletionConfirmed: false,
+  });
+
+  // then
+  await expect(apply).rejects.toThrow("not confirmed");
+  expect(settings.noteLifecycle[noteId]).toBeDefined();
+  expect(mutatingRequests()).toEqual([]);
 });

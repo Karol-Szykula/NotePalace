@@ -2,7 +2,7 @@ import type { ConflictDecisions } from "src/entities/conflict-choice";
 import type { SyncPlan } from "./contract";
 
 export function hasDestructiveActions(plan: SyncPlan): boolean {
-  return plan.deletions.length > 0 || plan.forgets.length > 0;
+  return plan.vaultDeletions.length > 0 || plan.noteDeletions.length > 0;
 }
 
 export function pendingDecisionCount(
@@ -26,7 +26,7 @@ export function applyTotalFor(
     return choice !== undefined && choice !== "skip";
   }).length;
   const destructive = isDeletionConfirmed
-    ? plan.deletions.length + plan.forgets.length
+    ? plan.vaultDeletions.length + plan.noteDeletions.length
     : 0;
   return (
     plan.imports.length +

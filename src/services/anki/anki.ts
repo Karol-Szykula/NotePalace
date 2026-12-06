@@ -159,6 +159,10 @@ export class Anki {
     });
   }
 
+  public async deleteNotes(noteIds: number[]): Promise<unknown> {
+    return this.invoke<unknown>("deleteNotes", 6, { notes: noteIds });
+  }
+
   public async getDeckNames(): Promise<string[]> {
     return await this.invoke<string[]>("deckNames", 6);
   }

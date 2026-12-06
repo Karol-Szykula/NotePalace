@@ -35,9 +35,7 @@ function importPlan(): SyncPlan {
     blockIdFills: [],
     blockedModels: [],
     conflicts: [],
-    deletions: [],
     enrollments: [],
-    forgets: [],
     imports: [
       {
         deckName: "Languages",
@@ -48,24 +46,26 @@ function importPlan(): SyncPlan {
         noteId: 101,
       },
     ],
+    noteDeletions: [],
     pushes: [],
     report: {
       ...emptyReport,
       decks: [{ ...emptyDeckReport("Languages"), awaitingImport: 1 }],
     },
     untrackedMedia: [],
+    vaultDeletions: [],
   };
 }
 
 function appliedResult(appliedCount: number): SyncApplyResult {
   return {
     applied: {
-      deletions: [],
       enrollments: [],
-      forgets: [],
       imports: [],
+      noteDeletions: [],
       pulls: [],
       pushes: [],
+      vaultDeletions: [],
     },
     appliedCount,
     isStopped: false,
