@@ -160,7 +160,47 @@
         "deck": "reference::04 - Reference out of scope"
       },
       "slug": "deletion",
-      "notes": []
+      "notes": [
+        {
+          "key": "04-scoped",
+          "target": "scoped",
+          "model": "Basic",
+          "record": "clean",
+          "media": ["manual-04.png"],
+          "content": {
+            "front": "Which two deletion directions must stay symmetric?",
+            "back": "1. Deleting the Anki note removes the vault note.\n2. Deleting the vault note removes the Anki note.\n\n- The shared image stays for the reference.\n- The ledger record is purged.\n\n![[manual/04 - Deletion in scope/attachments/manual-04.png]]",
+            "tags": "manual scenario-04"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two deletion directions must stay symmetric?",
+              "Back": "<ol><li>Deleting the Anki note removes the vault note.</li><li>Deleting the vault note removes the Anki note.</li></ol><br><ul><li>The shared image stays for the reference.</li><li>The ledger record is purged.</li></ul><br><img src=\"manual-04.png\">"
+            },
+            "tags": ["manual", "scenario-04"]
+          },
+          "twins": ["04-reference"]
+        },
+        {
+          "key": "04-reference",
+          "target": "reference",
+          "model": "Basic",
+          "record": "clean",
+          "media": ["manual-04.png"],
+          "content": {
+            "front": "Which two deletion directions must stay symmetric?",
+            "back": "1. Deleting the Anki note removes the vault note.\n2. Deleting the vault note removes the Anki note.\n\n- The shared image stays for the reference.\n- The ledger record is purged.\n\n![[reference/04 - Reference out of scope/attachments/manual-04.png]]",
+            "tags": "manual scenario-04"
+          },
+          "anki": {
+            "fields": {
+              "Front": "Which two deletion directions must stay symmetric?",
+              "Back": "<ol><li>Deleting the Anki note removes the vault note.</li><li>Deleting the vault note removes the Anki note.</li></ol><br><ul><li>The shared image stays for the reference.</li><li>The ledger record is purged.</li></ul><br><img src=\"manual-04.png\">"
+            },
+            "tags": ["manual", "scenario-04"]
+          }
+        }
+      ]
     },
     {
       "id": "05",
@@ -211,6 +251,10 @@
     },
     {
       "name": "manual-02-reference.png",
+      "source": "media/scenario-02.png"
+    },
+    {
+      "name": "manual-04.png",
       "source": "media/scenario-02.png"
     }
   ],
