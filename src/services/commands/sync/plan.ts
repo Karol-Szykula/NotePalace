@@ -37,7 +37,7 @@ import {
   blockedModelsFor,
   recordBlockedNote,
 } from "src/services/commands/sync/scan";
-import type { NotePack } from "src/services/notes/packs";
+import { isPackCompatible, type NotePack } from "src/services/notes/packs";
 import { buildYamlNoteFields } from "src/services/notes/fields";
 import { noteMediaNames } from "src/services/notes/media-hash";
 import {
@@ -109,7 +109,10 @@ async function planImports(
   for (const note of await notesWithoutVaultEntry(scope, known)) {
     const report = deckReportFor(operations, note.deckName ?? "");
     const pack = await scope.packFor(note.modelName ?? "Unknown");
-    if (pack === undefined) {
+    if (
+      pack === undefined ||
+      !isPackCompatible(pack, Object.keys(note.fields))
+    ) {
       recordBlockedNote(operations.blocked, note);
       report.skippedUnmapped += 1;
       continue;

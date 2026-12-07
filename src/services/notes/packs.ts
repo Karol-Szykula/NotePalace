@@ -224,6 +224,17 @@ export async function packForModel(
   return builtInPackFor(modelName) ?? (await loadPack(vault, modelName));
 }
 
+export function isPackCompatible(
+  pack: NotePack,
+  fieldNames: readonly string[],
+): boolean {
+  const mappedFields = Object.keys(pack.mapping);
+  return (
+    mappedFields.length === fieldNames.length &&
+    fieldNames.every((field) => mappedFields.includes(field))
+  );
+}
+
 export function cachedPackResolver(
   vault: Vault,
 ): (modelName: string) => Promise<NotePack | undefined> {

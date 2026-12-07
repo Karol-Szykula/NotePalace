@@ -30,6 +30,7 @@ import {
   type SyncApplyScope,
 } from "src/services/commands/sync/scope";
 import type { NoteLifecycleRecord } from "src/services/notes/lifecycle";
+import { isPackCompatible, type NotePack } from "src/services/notes/packs";
 import {
   deckForPath,
   findVaultNoteBlock,
@@ -107,6 +108,7 @@ async function enrollIfLinked(
   scan: DeckScan,
   note: AnkiNoteInfo,
   index: VaultNoteIndex,
+  pack: NotePack,
 ): Promise<boolean> {
   if (scan.context.ledger[note.noteId] !== undefined) {
     return true;
@@ -127,7 +129,13 @@ async function enrollIfLinked(
     file === null
       ? (note.deckName ?? "")
       : deckForPath(file.path, scan.context.settings.deckName);
-  const record = await enrollmentFor(scan.context, note, block, blockDeck);
+  const record = await enrollmentFor(
+    scan.context,
+    note,
+    block,
+    blockDeck,
+    pack,
+  );
   scan.context.ledger[note.noteId] = record;
   scan.enrollments.push({
     front: block.front,
@@ -142,14 +150,9 @@ async function scanPresentNote(
   scan: DeckScan,
   note: AnkiNoteInfo,
   index: VaultNoteIndex,
+  pack: NotePack,
 ): Promise<void> {
   const { contentReader, vault, yaml } = scan.context;
-  const pack = await scan.context.packFor(note.modelName ?? "Unknown");
-  if (pack === undefined) {
-    scan.counts.skippedUnmapped += 1;
-    recordBlockedNote(scan.blocked, note);
-    return;
-  }
   const block = await findVaultNoteBlock(
     vault,
     index,
@@ -178,10 +181,16 @@ async function scanTrackedNote(
   if (isNoteSkipped(scan.context, note.noteId)) {
     return;
   }
-  if (!(await enrollIfLinked(scan, note, index))) {
+  const pack = await scan.context.packFor(note.modelName ?? "Unknown");
+  if (pack === undefined || !isPackCompatible(pack, Object.keys(note.fields))) {
+    scan.counts.skippedUnmapped += 1;
+    recordBlockedNote(scan.blocked, note);
     return;
   }
-  await scanPresentNote(scan, note, index);
+  if (!(await enrollIfLinked(scan, note, index, pack))) {
+    return;
+  }
+  await scanPresentNote(scan, note, index, pack);
 }
 
 function finishScan(scan: DeckScan): void {
