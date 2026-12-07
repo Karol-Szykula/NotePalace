@@ -4,7 +4,7 @@
  * Field values convert HTML through showdown, which needs window.
  */
 import type { AnkiNoteInfo } from "src/entities/anki-note";
-import { mappedFieldValue } from "src/services/notes/text";
+import { mappedFieldValue, markdownToHtml } from "src/services/notes/text";
 
 function noteWithFront(html: string): AnkiNoteInfo {
   return {
@@ -20,6 +20,82 @@ function noteWithFront(html: string): AnkiNoteInfo {
 function frontValue(html: string): string {
   return mappedFieldValue(noteWithFront(html), { Front: "Front" }, "Front");
 }
+
+describe("markdownToHtml", () => {
+  test("given ordered and unordered lists when converted then each list keeps its items", () => {
+    // given
+    const markdown = [
+      "1. Ordered lists keep their numbers.",
+      "2. Unordered lists keep their bullets.",
+      "",
+      "- The first field becomes the front.",
+      "- The second field becomes the back.",
+    ].join("\n");
+
+    // when
+    const html = markdownToHtml(markdown);
+
+    // then
+    expect(html).toContain("<ol>");
+    expect(html).toContain("<li>Ordered lists keep their numbers.</li>");
+    expect(html).toContain("<li>Unordered lists keep their bullets.</li>");
+    expect(html).toContain("<ul>");
+    expect(html).toContain("<li>The first field becomes the front.</li>");
+    expect(html).toContain("<li>The second field becomes the back.</li>");
+    expect(html.indexOf("</ol>")).toBeLessThan(html.indexOf("<ul>"));
+  });
+
+  test("given a single line break when converted then it becomes a break", () => {
+    // given
+    const markdown = "line1\nline2";
+
+    // when
+    const html = markdownToHtml(markdown);
+
+    // then
+    expect(html).toContain("<br");
+  });
+
+  test("given an Anki sound tag when converted then it stays intact", () => {
+    // given
+    const markdown = "A [sound:answer.mp3] B";
+
+    // when
+    const html = markdownToHtml(markdown);
+
+    // then
+    expect(html).toContain("[sound:answer.mp3]");
+  });
+
+  test("given markdown lists when converted and mapped back then the content survives", () => {
+    // given
+    const markdown = [
+      "1. Ordered lists keep their numbers.",
+      "2. Unordered lists keep their bullets.",
+      "",
+      "- The first field becomes the front.",
+      "- The second field becomes the back.",
+    ].join("\n");
+
+    // when
+    const html = markdownToHtml(markdown);
+    const restored = mappedFieldValue(
+      {
+        cards: [7],
+        fields: { Back: { value: html } },
+        mod: 100,
+        modelName: "Basic",
+        noteId: 101,
+        tags: [],
+      },
+      { Back: "Back" },
+      "Back",
+    );
+
+    // then
+    expect(restored).toBe(markdown);
+  });
+});
 
 describe("mappedFieldValue", () => {
   test("given a field with an image when mapped then returns markdown without an img tag", () => {

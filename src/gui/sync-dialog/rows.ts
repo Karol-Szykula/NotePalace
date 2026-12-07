@@ -1,8 +1,8 @@
 import type { NoteDetailsData } from "@shared/components/NoteDetails";
 import type { StatusChipProps } from "@shared/components/StatusChip";
-import { ankiFieldNames } from "src/conf/constants";
 import type { ConflictDecisions } from "src/entities/conflict-choice";
 import { t } from "src/i18n";
+import { pushedNoteTitle } from "src/services/commands/push-title";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import type { PushedNote } from "src/services/commands/push";
 import type { SyncPlan } from "src/services/commands/sync/contract";
@@ -45,12 +45,7 @@ function noteRow(
 
 function pushedRows(pushes: SyncPlan["pushes"]) {
   return pushes.map((pushed: PushedNote) =>
-    noteRow(
-      pushed.source.noteId,
-      pushed.note.fields[ankiFieldNames.front] ?? pushed.file,
-      "overwrite",
-      "push",
-    ),
+    noteRow(pushed.source.noteId, pushedNoteTitle(pushed), "overwrite", "push"),
   );
 }
 

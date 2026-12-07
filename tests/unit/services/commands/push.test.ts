@@ -77,6 +77,30 @@ describe("pushedNoteTitle", () => {
     expect(title).toBe("Q");
   });
 
+  test("given a pushed note with an HTML front then the title is plain text", () => {
+    // given
+    const note = new CustomMappedNote({
+      deckName: "Languages",
+      fields: { Front: "<p>Q</p>" },
+      modelName: "Basic",
+      noteId: 101,
+      reversed: false,
+    });
+    const pushed: PushedNote = {
+      file: "Languages/Q-101.md",
+      hash: "hash",
+      mediaHash: "",
+      note,
+      source: { fields: {}, noteId: 101, tags: [] },
+    };
+
+    // when
+    const title = pushedNoteTitle(pushed);
+
+    // then
+    expect(title).toBe("Q");
+  });
+
   test("given a pushed note without a front field then the file names it", () => {
     // given
     const note = new CustomMappedNote({

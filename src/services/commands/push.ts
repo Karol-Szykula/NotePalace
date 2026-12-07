@@ -13,6 +13,7 @@ import { decodeBase64, encodeBase64 } from "src/entities/media";
 import type { MediaNameAllocator } from "src/services/vault/media";
 import { blockContentHash } from "src/services/notes/content-hash";
 import { combineMediaHash } from "src/services/notes/media-hash";
+import { markdownToHtml } from "src/services/notes/text";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
 import type { NotePack } from "src/services/notes/packs";
 import type { YamlNote } from "src/services/notes/document";
@@ -60,7 +61,7 @@ function ankiFieldsFor(
 ): Record<string, string> {
   const fields: Record<string, string> = {};
   for (const [field, target] of Object.entries(pack.mapping)) {
-    fields[field] = valueForTarget(target, block);
+    fields[field] = markdownToHtml(valueForTarget(target, block));
   }
   return fields;
 }

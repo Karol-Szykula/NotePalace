@@ -8,6 +8,13 @@ import type { FieldMapping, FieldTarget } from "src/entities/field-mapping";
  * is being written to the vault or shown in the notes preview.
  */
 const markdownConverter = new showdown.Converter();
+const markdownToHtmlConverter = new showdown.Converter({
+  simpleLineBreaks: true,
+});
+
+export function markdownToHtml(markdown: string): string {
+  return markdownToHtmlConverter.makeHtml(markdown);
+}
 
 const ankiImageTagPattern = /<img(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
 const imageSourcePattern = /src\s*=\s*(["'])(.*?)\1/i;

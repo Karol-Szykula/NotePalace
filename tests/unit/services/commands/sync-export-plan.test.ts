@@ -64,7 +64,10 @@ test("given a vault-only block when planned then it exports to the deck derived 
   expect(plan.exports[0]).toMatchObject({ file: path, front: "Q" });
   expect(plan.exports[0]?.note.deckName).toBe("manual::export");
   expect(plan.exports[0]?.note.modelName).toBe("Basic");
-  expect(plan.exports[0]?.note.fields).toEqual({ Back: "A", Front: "Q" });
+  expect(plan.exports[0]?.note.fields).toEqual({
+    Back: "<p>A</p>",
+    Front: "<p>Q</p>",
+  });
   expect(plan.report.decks).toEqual([
     expect.objectContaining({ deckName: "manual::export", exported: 1 }),
   ]);
@@ -95,8 +98,8 @@ test("given a cloze block when planned then the export uses the cloze pack", asy
 
   // then
   expect(plan.exports[0]?.note.fields).toEqual({
-    "Back Extra": "Extra",
-    Text: "{{c1::Q}}",
+    "Back Extra": "<p>Extra</p>",
+    Text: "<p>{{c1::Q}}</p>",
   });
 });
 
@@ -148,8 +151,8 @@ test("given a saved pack when planned then the export uses the model's field map
   expect(plan.exports).toHaveLength(1);
   expect(plan.exports[0]?.note.modelName).toBe(model);
   expect(plan.exports[0]?.note.fields).toEqual({
-    Answer: "A",
-    Question: "Q",
+    Answer: "<p>A</p>",
+    Question: "<p>Q</p>",
   });
 });
 
