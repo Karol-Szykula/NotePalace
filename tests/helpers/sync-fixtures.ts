@@ -279,6 +279,7 @@ const mutatingActions = new Set([
   "addNotes",
   "changeDeck",
   "createDeck",
+  "deleteDecks",
   "deleteNotes",
   "storeMediaFile",
   "updateNoteFields",

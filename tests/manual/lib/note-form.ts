@@ -10,7 +10,7 @@ import {
 } from "./fixtures";
 
 export interface ManualNoteForm extends ManualNoteContent {
-  id: number;
+  id?: number;
   model: string;
 }
 
@@ -26,7 +26,7 @@ export function serializeNoteForm(form: ManualNoteForm): string {
     {
       back: form.back,
       front: form.front,
-      id: form.id,
+      ...(form.id === undefined ? {} : { id: form.id }),
       model: form.model,
       tags: form.tags,
     },
@@ -43,7 +43,10 @@ function text(value: unknown, context: string): string {
   return value;
 }
 
-function noteId(value: unknown): number {
+function optionalNoteId(value: unknown): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
   if (typeof value === "number" && Number.isInteger(value)) {
     return value;
   }
@@ -66,10 +69,11 @@ export function parseNoteForms(source: string): ManualNoteForm[] {
     if (!isRecord(parsed)) {
       throw new Error("note-form body must be an object");
     }
+    const id = optionalNoteId(parsed["id"]);
     forms.push({
       back: text(parsed["back"] ?? "", "note-form back"),
       front: text(parsed["front"] ?? "", "note-form front"),
-      id: noteId(parsed["id"]),
+      ...(id === undefined ? {} : { id }),
       model: text(parsed["model"] ?? "Basic", "note-form model"),
       tags: text(parsed["tags"] ?? "", "note-form tags"),
     });
@@ -117,11 +121,12 @@ export async function noteHashes(
   };
 }
 
-export function noteFileName(front: string, id: number): string {
+export function noteFileName(front: string, id?: number): string {
   const stem = front
     .replace(/!\[\[[^\]]*\]\]/g, "")
     .replace(/<[^>\n]*>/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/gu, "");
-  return `${stem || "note"}-${String(id)}.md`;
+  const suffix = id === undefined ? "" : `-${String(id)}`;
+  return `${stem || "note"}${suffix}.md`;
 }

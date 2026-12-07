@@ -65,6 +65,7 @@ describe("AnkiConnectMock", () => {
       "createDeck",
       "createModel",
       "deckNames",
+      "deleteDecks",
       "deleteNotes",
       "findNotes",
       "modelFieldNames",

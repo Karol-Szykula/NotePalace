@@ -40,7 +40,8 @@ test("given a vault-only block when applied then Anki gets the note and the bloc
   const path = "manual/export/Q.md";
   const settings = createSettings({ deckName: "manual" });
   const vault = vaultWith({ [path]: `${formBlock("Q", "A", null)}\n` });
-  respondWithDecks({ Default: [] });
+  const decks: Record<string, AnkiNoteInfo[]> = { Default: [] };
+  respondWithDecks(decks);
   const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
   // when
@@ -53,6 +54,8 @@ test("given a vault-only block when applied then Anki gets the note and the bloc
   const noteId = plan.exports[0]?.note.noteId ?? -1;
   expect(noteId).toBeGreaterThan(0);
   expect(mutatingRequests()).toEqual(["createDeck", "addNotes"]);
+  expect(mutatingRequests()).not.toContain("deleteDecks");
+  expect(decks["Default"]).toEqual([]);
   expect(settings.noteLifecycle[noteId]).toMatchObject({
     lastDeck: "manual::export",
   });

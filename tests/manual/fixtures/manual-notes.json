@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "seeds": [
     {
       "id": "clean",
@@ -152,6 +152,44 @@
           "vault": false
         }
       ]
+    },
+    {
+      "id": "export",
+      "scoped": {
+        "deck": "manual::export"
+      },
+      "reference": {
+        "deck": "reference::export"
+      },
+      "notes": [
+        {
+          "key": "export-scoped",
+          "target": "scoped",
+          "model": "Basic",
+          "record": "none",
+          "isUnexported": true,
+          "content": {
+            "front": "Which two list types survive an export?",
+            "back": "1. Ordered lists keep their numbers.\n2. Unordered lists keep their bullets.\n\n- The first field becomes the front.\n- The second field becomes the back.\n\n![[manual/export/attachments/manual-export.png]]",
+            "tags": "manual export"
+          },
+          "media": ["manual-export.png"],
+          "twins": ["export-reference"]
+        },
+        {
+          "key": "export-reference",
+          "target": "reference",
+          "model": "Basic",
+          "record": "none",
+          "isUnexported": true,
+          "content": {
+            "front": "Which two list types survive an export?",
+            "back": "1. Ordered lists keep their numbers.\n2. Unordered lists keep their bullets.\n\n- The first field becomes the front.\n- The second field becomes the back.\n\n![[reference/export/attachments/manual-export.png]]",
+            "tags": "manual export"
+          },
+          "media": ["manual-export.png"]
+        }
+      ]
     }
   ],
   "scenarios": [
@@ -179,6 +217,11 @@
       "id": "05",
       "seed": "clean",
       "slug": "noop"
+    },
+    {
+      "id": "06",
+      "seed": "export",
+      "slug": "export"
     }
   ],
   "models": [
@@ -207,6 +250,10 @@
     },
     {
       "name": "manual-import.png",
+      "source": "media/scenario-01.png"
+    },
+    {
+      "name": "manual-export.png",
       "source": "media/scenario-01.png"
     }
   ],

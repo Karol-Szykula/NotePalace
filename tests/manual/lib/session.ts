@@ -8,6 +8,7 @@ import { startAnki } from "../../e2e/fixtures/anki";
 import { prepareVault, type E2eVault } from "../../e2e/fixtures/vault";
 import {
   ManualUsageError,
+  defaultAnkiDeckName,
   loadFixtures,
   selectFixtures,
   type ManualFixtures,
@@ -102,9 +103,14 @@ async function prepareSessionVault(
 }
 
 async function assertDefaultEmpty(ankiUrl: string): Promise<void> {
-  const defaultNotes = await new AnkiConnect(ankiUrl).findNotes(
-    'deck:"Default"',
-  );
+  const anki = new AnkiConnect(ankiUrl);
+  const [defaultNotes, deckNames] = await Promise.all([
+    anki.findNotes(`deck:"${defaultAnkiDeckName}"`),
+    anki.deckNames(),
+  ]);
+  if (!deckNames.includes(defaultAnkiDeckName)) {
+    throw new Error("the temporary Anki profile lost Default");
+  }
   if (defaultNotes.length > 0) {
     throw new Error("the temporary Anki profile has notes in Default");
   }

@@ -7,10 +7,11 @@ import { isDeckNameInScope } from "src/services/commands/sync/deck-scope";
 import { deckFolder } from "src/services/vault/paths";
 import fixtureData from "../fixtures/manual-notes.json";
 
-const manualFixtureVersion = 5;
+const manualFixtureVersion = 6;
 const manualSlugPattern = /^[a-z][a-z0-9-]*$/u;
 
 export const fixtureMediaPattern = "manual-*";
+export const defaultAnkiDeckName = "Default";
 
 export interface ManualNoteContent {
   back: string;
@@ -40,6 +41,7 @@ export function isFixtureDeckName(
 export interface ManualNote {
   anki?: ManualAnkiSide | false;
   content: ManualNoteContent;
+  isUnexported?: boolean;
   key: string;
   media?: readonly string[];
   model: string;
@@ -127,6 +129,12 @@ function toNote(source: ManualNoteSource): ManualNote {
   if (source.vault === true) {
     fail(`note ${source.key} vault must be false or an object`);
   }
+  if (
+    source.isUnexported !== undefined &&
+    typeof source.isUnexported !== "boolean"
+  ) {
+    fail(`note ${source.key} isUnexported must be a boolean`);
+  }
   const { anki, vault, ...rest } = source;
   return {
     ...rest,
@@ -200,6 +208,26 @@ function allTargets(fixtures: ManualFixtures): ManualTarget[] {
 
 export function manualDecks(fixtures: ManualFixtures): string[] {
   return [...new Set(allTargets(fixtures).flatMap((entry) => [entry.deck]))];
+}
+
+export function seededDecks(fixtures: ManualFixtures): string[] {
+  const decks = new Set<string>();
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
+      if (hasAnkiSide(note)) {
+        decks.add(seedTarget(seed, note).deck);
+      }
+    }
+  }
+  return [...decks];
+}
+
+export function seededDeckRoots(fixtures: ManualFixtures): string[] {
+  return [
+    ...new Set(
+      seededDecks(fixtures).map((deck) => deck.split("::")[0] ?? deck),
+    ),
+  ];
 }
 
 export function fixtureDeckRoots(fixtures: ManualFixtures): string[] {
@@ -278,6 +306,20 @@ function mediaUsedBy(seeds: readonly ManualSeed[]): Set<string> {
   return new Set(
     seeds.flatMap((seed) => seed.notes.flatMap((note) => note.media ?? [])),
   );
+}
+
+export function ankiMediaNames(fixtures: ManualFixtures): string[] {
+  const names = new Set<string>();
+  for (const seed of fixtures.seeds) {
+    for (const note of seed.notes) {
+      if (hasAnkiSide(note)) {
+        for (const name of note.media ?? []) {
+          names.add(name);
+        }
+      }
+    }
+  }
+  return [...names];
 }
 
 function modelsUsedBy(seeds: readonly ManualSeed[]): Set<string> {
@@ -559,6 +601,17 @@ function validateNote(
   const hasVault = hasVaultSide(noteEntry);
   if (!hasAnki && !hasVault) {
     fail(`${context} has neither an Anki note nor a vault block`);
+  }
+  if (noteEntry.isUnexported === true) {
+    if (hasAnki) {
+      fail(`${context} is unexported but has an Anki note`);
+    }
+    if (noteEntry.record !== "none") {
+      fail(`${context} is unexported and needs record none`);
+    }
+    if (!hasVault) {
+      fail(`${context} is unexported and needs a vault block`);
+    }
   }
   if (noteEntry.record === "clean" && !hasVault) {
     fail(`${context} needs a vault block for its clean record`);

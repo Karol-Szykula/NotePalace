@@ -79,7 +79,7 @@ test("given the bare id when selecting then the padded scenario matches", () => 
   expect(selected.seeds.map((seed) => seed.id)).toEqual(["clean"]);
 });
 
-test("given no selector when selecting then all three seeds and five scenarios remain", () => {
+test("given no selector when selecting then all four seeds and six scenarios remain", () => {
   // when
   const selected = selectFixtures(fixtures);
 
@@ -88,12 +88,14 @@ test("given no selector when selecting then all three seeds and five scenarios r
     "clean",
     "import",
     "mapping",
+    "export",
   ]);
-  expect(selected.scenarios).toHaveLength(5);
+  expect(selected.scenarios).toHaveLength(6);
   expect(selected.media.map((entry) => entry.name)).toEqual([
     "manual-clean.png",
     "manual-clean-alt.png",
     "manual-import.png",
+    "manual-export.png",
   ]);
 });
 
@@ -275,6 +277,7 @@ test("given all scenarios when listing their cards then each id leads the name",
     "manual/03-mapping.md",
     "manual/04-deletion.md",
     "manual/05-noop.md",
+    "manual/06-export.md",
   ]);
 });
 

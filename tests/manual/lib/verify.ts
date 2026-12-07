@@ -7,12 +7,14 @@ import {
   cardSourcePath,
   cardTargetPath,
   existingScenarioCards,
+  ankiMediaNames,
   fixtureDeckRoots,
   fixtureMediaPattern,
   isFixtureDeckName,
-  manualDecks,
   mediaByName,
   mediaNameForReference,
+  seededDeckRoots,
+  seededDecks,
   mediaSourcePath,
   readmeSourcePath,
   readmeTargetPath,
@@ -199,8 +201,9 @@ async function checkVaultNote(
   if (content === null) {
     return;
   }
-  const id = prepared.ids.get(note.key);
-  if (id === undefined) {
+  const id =
+    note.isUnexported === true ? undefined : prepared.ids.get(note.key);
+  if (note.isUnexported !== true && id === undefined) {
     problems.push(`note ${note.key} has no id`);
     return;
   }
@@ -381,7 +384,7 @@ async function vaultPaths(
 function notePath(
   note: ManualNote,
   target: ManualTarget,
-  id: number,
+  id: number | undefined,
 ): string | null {
   const content = vaultContentFor(note);
   if (content === null) {
@@ -412,8 +415,9 @@ async function expectedVaultPaths(check: IsolationCheck): Promise<Set<string>> {
   }
   for (const seed of check.fixtures.seeds) {
     for (const note of seed.notes) {
-      const id = check.ids.get(note.key);
-      if (id === undefined) {
+      const id =
+        note.isUnexported === true ? undefined : check.ids.get(note.key);
+      if (note.isUnexported !== true && id === undefined) {
         continue;
       }
       const target = seedTarget(seed, note);
@@ -450,7 +454,10 @@ async function checkDeckIsolation(
   const actual = (await check.anki.deckNames())
     .filter((deck) => isFixtureDeckName(deck, roots))
     .sort();
-  const expected = [...roots, ...manualDecks(check.fixtures)].sort();
+  const expected = [
+    ...seededDeckRoots(check.fixtures),
+    ...seededDecks(check.fixtures),
+  ].sort();
   for (const deck of actual) {
     if (!expected.includes(deck)) {
       problems.push(`unexpected Anki deck ${deck} remains`);
@@ -468,7 +475,7 @@ async function checkMediaIsolation(
   problems: string[],
 ): Promise<void> {
   const actual = (await check.anki.mediaFileNames(fixtureMediaPattern)).sort();
-  const expected = check.fixtures.media.map((entry) => entry.name).sort();
+  const expected = ankiMediaNames(check.fixtures).sort();
   for (const name of actual) {
     if (!expected.includes(name)) {
       problems.push(`unexpected Anki media ${name} remains`);

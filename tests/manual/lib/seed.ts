@@ -11,13 +11,14 @@ import {
 import {
   cardSourcePath,
   cardTargetPath,
+  ankiMediaNames,
   fixtureDeckRoots,
   fixtureMediaPattern,
   hasAnkiSide,
   isFixtureDeckName,
   loadMediaBytes,
-  manualDecks,
   mediaByName,
+  seededDecks,
   mediaSourcePath,
   readmeSourcePath,
   readmeTargetPath,
@@ -130,7 +131,7 @@ async function recreateDecks(
   if (owned.length > 0) {
     await anki.deleteDecks(owned);
   }
-  const decks = manualDecks(fixtures);
+  const decks = seededDecks(fixtures);
   for (const deck of decks) {
     await anki.createDeck(deck);
   }
@@ -208,7 +209,14 @@ async function seedAnki(
   testsManualDir: string,
 ): Promise<AnkiSeed> {
   await ensureModels(anki, fixtures);
-  const mediaBytes = await loadMediaBytes(fixtures, testsManualDir);
+  const ankiMedia = new Set(ankiMediaNames(fixtures));
+  const mediaBytes = await loadMediaBytes(
+    {
+      ...fixtures,
+      media: fixtures.media.filter((entry) => ankiMedia.has(entry.name)),
+    },
+    testsManualDir,
+  );
   await storeMedia(anki, mediaBytes);
   const ids = await createAnkiNotes(anki, pendingAnkiNotes(fixtures));
   const infos = ids.size === 0 ? [] : await anki.notesInfo([...ids.values()]);
@@ -242,7 +250,7 @@ async function writeVaultNote(
   options: ManualCommandOptions,
   note: ManualNote,
   target: ManualTarget,
-  id: number,
+  id: number | undefined,
   sources: ReadonlyMap<string, ManualMedia>,
 ): Promise<string | null> {
   const content = vaultContentFor(note);
@@ -255,7 +263,7 @@ async function writeVaultNote(
     serializeNoteForm({
       back: content.back,
       front: content.front,
-      id,
+      ...(id === undefined ? {} : { id }),
       model: note.model,
       tags: content.tags,
     }),
@@ -278,6 +286,9 @@ function noteIds(
   let vaultOnlyCounter = 0;
   for (const seed of fixtures.seeds) {
     for (const note of seed.notes) {
+      if (note.isUnexported === true) {
+        continue;
+      }
       if (hasAnkiSide(note)) {
         const ankiId = ankiIds.get(note.key);
         if (ankiId === undefined) {
@@ -302,8 +313,8 @@ async function writeVaultNotes(
   const ids = noteIds(fixtures, ankiSeed.ids);
   for (const seed of fixtures.seeds) {
     for (const note of seed.notes) {
-      const id = ids.get(note.key);
-      if (id === undefined) {
+      const id = note.isUnexported === true ? undefined : ids.get(note.key);
+      if (note.isUnexported !== true && id === undefined) {
         throw new Error(`note ${note.key} has no id`);
       }
       await writeVaultNote(options, note, seedTarget(seed, note), id, sources);

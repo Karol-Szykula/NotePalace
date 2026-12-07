@@ -31,6 +31,7 @@ export const supportedAnkiActions: ReadonlySet<string> = new Set([
   "createDeck",
   "createModel",
   "deckNames",
+  "deleteDecks",
   "deleteNotes",
   "findNotes",
   "modelFieldNames",
