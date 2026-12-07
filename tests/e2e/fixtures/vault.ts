@@ -106,6 +106,7 @@ export interface E2eVault {
 
 export interface VaultSeed {
   readonly activeFile?: string;
+  readonly binaryFiles?: Readonly<Record<string, string>>;
   readonly files?: Readonly<Record<string, string>>;
   readonly isFormNoteIncluded?: boolean;
   readonly settings?: Readonly<Record<string, unknown>>;
@@ -162,6 +163,11 @@ export async function prepareVault(
       const target = path.join(vaultPath, filePath);
       await mkdir(path.dirname(target), { recursive: true });
       await writeFile(target, content);
+    }
+    for (const [filePath, content] of Object.entries(seed.binaryFiles ?? {})) {
+      const target = path.join(vaultPath, filePath);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, Buffer.from(content, "base64"));
     }
     for (const file of pluginFiles) {
       await copyFile(path.join(repoRoot, file), path.join(pluginPath, file));
