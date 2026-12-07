@@ -21,7 +21,10 @@ import { Full as SyncSummaryFull } from "./stories/sync-dialog/SyncSummary.story
 import { Choices as SyncConflictChoiceChoices } from "./stories/sync-dialog/SyncConflictChoice.story";
 import { Rows as SyncNoteRowRows } from "./stories/sync-dialog/SyncNoteRow.story";
 import { Rows as SyncReferenceRowRows } from "./stories/sync-dialog/SyncReferenceRow.story";
-import { Sections as SyncSectionSections } from "./stories/sync-dialog/SyncSection.story";
+import {
+  Sections as SyncSectionSections,
+  SectionsWithAction as SyncSectionSectionsWithAction,
+} from "./stories/sync-dialog/SyncSection.story";
 import {
   RealCollection as SyncDialogRealCollection,
   RealMappings as SyncDialogRealMappings,
@@ -152,6 +155,10 @@ export const stories: Record<string, GalleryStory> = {
     render: SyncSectionSections,
     title: "Section — heading with a count",
   },
+  "sync-dialog/SectionAction": {
+    render: SyncSectionSectionsWithAction,
+    title: "Section — action in the heading",
+  },
   "sync-dialog/Summary": {
     prepare: prepareReview,
     render: SyncSummaryFull,
@@ -166,6 +173,7 @@ const frames: Record<string, StoryFrame> = {
   "sync-dialog/NoteRow": "dialog",
   "sync-dialog/ReferenceRow": "dialog",
   "sync-dialog/Section": "dialog",
+  "sync-dialog/SectionAction": "dialog",
   "sync-dialog/Summary": "dialog",
   "sync-dialog/SyncDialog/Applying": "dialog",
   "sync-dialog/SyncDialog/Empty": "dialog",

@@ -18,6 +18,7 @@ const screens = [
   "sync-dialog/NoteRow",
   "sync-dialog/ReferenceRow",
   "sync-dialog/Section",
+  "sync-dialog/SectionAction",
   "sync-dialog/Summary",
   "sync-dialog/SyncDialog/Applying",
   "sync-dialog/SyncDialog/Empty",

@@ -85,3 +85,21 @@ test("given the review when Map fields is pressed then the mapping screen lists 
   await expect(dialog.save()).toBeVisible();
   await expect(dialog.close()).not.toBeVisible();
 });
+
+for (const key of ["Enter", "Space"]) {
+  test(`given the review when Map fields is pressed with ${key} then the mapping screen lists the models`, async ({
+    mount,
+  }) => {
+    // given
+    const storyId = "sync-dialog/SyncDialog/Flow";
+    const root = await mount(storyId);
+    const dialog = syncDialog(root);
+
+    // when
+    await dialog.mapFields().press(key);
+
+    // then
+    await expect(dialog.title()).toHaveText("Map fields");
+    await expect(dialog.model("Exotic")).toBeVisible();
+  });
+}

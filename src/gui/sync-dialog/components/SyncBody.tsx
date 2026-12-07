@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { Button } from "src/gui/components/Button";
+import { mergeClasses } from "src/gui/classes";
 import type { NoteDetailsData } from "@shared/components/NoteDetails";
 import type { StatusChipProps } from "@shared/components/StatusChip";
 import type { ConflictChoice } from "src/entities/conflict-choice";
@@ -93,7 +94,14 @@ function sectionAction(
     return undefined;
   }
   return (
-    <Button className={syncDialogClasses.mapFields} onClick={onMapFields}>
+    <Button
+      className={syncDialogClasses.mapFields}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onMapFields();
+      }}
+    >
       {t("syncDialog.mapFields")}
     </Button>
   );
@@ -185,7 +193,12 @@ export function SyncBody({
   }
 
   return (
-    <div className={syncDialogClasses.body}>
+    <div
+      className={mergeClasses(
+        syncDialogClasses.body,
+        syncDialogClasses.reviewBody,
+      )}
+    >
       {categories
         .map((category) => ({ category, count: category.count(report) }))
         .filter(({ count }) => count > 0)

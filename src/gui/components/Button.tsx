@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { JSX, MouseEvent } from "react";
 import { mergeClasses } from "src/gui/classes";
 
 const buttonClasses = {
@@ -9,7 +9,7 @@ export interface ButtonProps {
   readonly children: string;
   readonly className?: string | undefined;
   readonly disabled?: boolean | undefined;
-  readonly onClick: () => void;
+  readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   readonly type?: "button" | "submit";
 }
 

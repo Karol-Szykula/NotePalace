@@ -112,7 +112,7 @@ export class SyncDialog {
 
   async categoryCount(title: string): Promise<Locator> {
     return (await this.categorySection(title)).locator(
-      "> summary > .notepalace-sync-dialog__section-count",
+      "> summary .notepalace-sync-dialog__section-count",
     );
   }
 

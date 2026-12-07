@@ -268,6 +268,24 @@ describe("SyncBody", () => {
     expect(screen.getByRole("button", { name: "Map fields" })).toBeVisible();
   });
 
+  test("given blocked models and a callback when rendered then the header carries Map fields after the count", () => {
+    // given
+    const report: SyncReport = {
+      ...emptyReport,
+      decks: [{ ...quietDeck, skippedUnmapped: 2, upToDate: 0 }],
+    };
+    const onMapFields = jest.fn();
+
+    // when
+    render(<SyncBody onMapFields={onMapFields} report={report} />);
+
+    // then
+    const header = screen.getByText("Needs mapping").closest("summary");
+    const button = screen.getByRole("button", { name: "Map fields" });
+    expect(header).toContainElement(button);
+    expect(header?.lastElementChild).toBe(button);
+  });
+
   test("given blocked models and no callback when rendered then there is no button", () => {
     // given
     const report: SyncReport = {
