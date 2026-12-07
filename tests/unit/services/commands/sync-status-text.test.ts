@@ -22,6 +22,7 @@ function result(appliedCount: number, isStopped = false): SyncApplyResult {
   return {
     applied: {
       enrollments: [],
+      exports: [],
       imports: [],
       noteDeletions: [],
       pulls: [],

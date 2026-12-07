@@ -65,6 +65,7 @@ function emptyPlan(): SyncPlan {
     blockedModels: [],
     conflicts: [],
     enrollments: [],
+    exports: [],
     imports: [],
     noteDeletions: [],
     pushes: [],

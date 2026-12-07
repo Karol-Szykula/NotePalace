@@ -102,6 +102,7 @@ function isFullyMapped(
 ): mapping is FieldMapping {
   return (
     mapping !== undefined &&
+    model.fields.length > 0 &&
     model.fields.length === Object.keys(mapping).length &&
     model.fields.every((field) => {
       const target = mapping[field];

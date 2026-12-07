@@ -32,6 +32,7 @@ import {
   RealPlan as SyncDialogRealPlan,
   RealStopped as SyncDialogRealStopped,
 } from "./stories/sync-dialog/RealSync.story";
+import { ExportReview as SyncDialogExportReview } from "./stories/sync-dialog/ExportReview.story";
 import {
   prepareDone,
   prepareFailure,
@@ -116,6 +117,10 @@ export const stories: Record<string, GalleryStory> = {
     prepare: prepareCollection,
     render: SyncDialogRealMappings,
     title: "Mapping — the captured models",
+  },
+  "sync-dialog/SyncDialog/Export": {
+    render: SyncDialogExportReview,
+    title: "Review — an export to Anki",
   },
   "sync-dialog/SyncDialog/RealPlan": {
     prepare: prepareReview,

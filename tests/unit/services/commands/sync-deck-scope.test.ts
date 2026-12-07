@@ -87,17 +87,18 @@ test("given a subdeck of the selected deck when planned then it imports", async 
   expect(plan.imports.map((item) => item.noteId)).toEqual([103]);
 });
 
-test("given a missing deck when planned then the sync fails visibly", async () => {
+test("given a missing deck with no vault notes when planned then the sync is a no-op", async () => {
   // given
   const settings = createSettings({ deckName: "Missing" });
   const vault = vaultWith({});
   respondWithDecks({ Alpha: [] });
 
   // when
-  const plan = planSync(new Anki(), vault, settings, jsonEngine);
+  const plan = await planSync(new Anki(), vault, settings, jsonEngine);
 
   // then
-  await expect(plan).rejects.toThrow('The Anki deck "Missing" does not exist.');
+  expect(plan.exports).toEqual([]);
+  expect(plan.report.decks).toEqual([]);
 });
 
 test("given a tracked note in another deck when planned then it is left alone", async () => {

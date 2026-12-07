@@ -30,6 +30,7 @@ const quietDeck = {
   conflicts: 0,
   created: 0,
   deckName: "Default",
+  exported: 0,
   missing: 0,
   pushed: 0,
   skippedImport: 0,

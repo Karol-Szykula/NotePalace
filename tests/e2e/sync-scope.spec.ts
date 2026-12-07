@@ -245,7 +245,7 @@ const missingDeckTest = base.extend<{ vaultSeed: VaultSeeder }>({
 });
 
 missingDeckTest(
-  "given a deck Anki does not know when the dialog opens then the scan fails visibly",
+  "given a deck Anki does not know when the dialog opens then the review is empty",
   async ({ obsidian }) => {
     // given
     const { app, step } = obsidian;
@@ -254,10 +254,6 @@ missingDeckTest(
     await step("open the dialog", () => app.runCommand(syncCommandId));
 
     // then
-    await expect(await app.syncDialog.failed()).toBeVisible();
-    await expect(await app.syncDialog.failed()).toContainText(
-      'The Anki deck "Missing" does not exist.',
-    );
-    await expect(await app.syncDialog.retry()).toBeVisible();
+    await expect(await app.syncDialog.empty()).toBeVisible();
   },
 );

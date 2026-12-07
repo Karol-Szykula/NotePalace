@@ -33,6 +33,14 @@ export interface PushedNote {
   source: AnkiNoteInfo;
 }
 
+export interface ExportDraft {
+  file: string;
+  front: string;
+  hash: string;
+  mediaHash: string;
+  note: AnkiNote;
+}
+
 function valueForTarget(target: FieldTarget, block: YamlNote): string {
   switch (target) {
     case ankiFieldNames.front:
@@ -192,7 +200,7 @@ interface DraftNoteParams {
   vault: Vault;
 }
 
-async function draftNote(params: DraftNoteParams): Promise<NoteDraft> {
+export async function draftNote(params: DraftNoteParams): Promise<NoteDraft> {
   const { allocator, cards, noteId, pack, target, vault } = params;
   const media = await mediaAwareBlock(vault, target, allocator);
   const note = new CustomMappedNote({

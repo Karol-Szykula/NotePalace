@@ -10,6 +10,7 @@ export interface SyncDeckReport {
   conflicts: number;
   created: number;
   deckName: string;
+  exported: number;
   missing: number;
   pushed: number;
   skippedImport: number;
@@ -35,6 +36,7 @@ export function emptyDeckReport(deckName: string): SyncDeckReport {
     conflicts: 0,
     created: 0,
     deckName,
+    exported: 0,
     missing: 0,
     pushed: 0,
     skippedImport: 0,
@@ -47,6 +49,7 @@ interface SyncTotals {
   awaitingImport: number;
   conflicts: number;
   created: number;
+  exported: number;
   missing: number;
   pushed: number;
   skippedImport: number;
@@ -59,6 +62,7 @@ function syncTotals(report: SyncReport): SyncTotals {
     awaitingImport: 0,
     conflicts: 0,
     created: 0,
+    exported: 0,
     missing: 0,
     pushed: 0,
     skippedImport: 0,
@@ -69,6 +73,7 @@ function syncTotals(report: SyncReport): SyncTotals {
     totals.awaitingImport += deck.awaitingImport;
     totals.created += deck.created;
     totals.conflicts += deck.conflicts;
+    totals.exported += deck.exported;
     totals.skippedImport += deck.skippedImport;
     totals.pushed += deck.pushed;
     totals.upToDate += deck.upToDate;
@@ -84,6 +89,7 @@ function deckLine(deck: SyncDeckReport): string {
     conflicts: deck.conflicts,
     created: deck.created,
     deck: deck.deckName,
+    exported: deck.exported,
     missing: deck.missing,
     pushed: deck.pushed,
     skippedImport: deck.skippedImport,

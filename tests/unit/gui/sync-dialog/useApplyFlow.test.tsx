@@ -30,6 +30,7 @@ const plan: SyncPlan = {
   blockedModels: [],
   conflicts: [],
   enrollments: [],
+  exports: [],
   imports: [
     {
       deckName: "Languages",

@@ -4,7 +4,13 @@ import { pushedNoteTitle } from "src/services/commands/push-title";
 import type { SyncApplied } from "src/services/commands/sync/apply";
 
 type RunReportGroupId =
-  "created" | "deleted" | "enrolled" | "forgotten" | "pulled" | "pushed";
+  | "created"
+  | "deleted"
+  | "enrolled"
+  | "exported"
+  | "forgotten"
+  | "pulled"
+  | "pushed";
 
 interface RunReportNote {
   readonly id: string;
@@ -42,6 +48,11 @@ export function runReportGroups(
       "created",
       "syncDialog.categories.newInVault",
       applied.imports.map((item) => note(item.noteId, item.fields.front)),
+    ),
+    group(
+      "exported",
+      "syncDialog.categories.newInAnki",
+      applied.exports.map((item) => note(item.note.noteId, item.front)),
     ),
     group(
       "pushed",

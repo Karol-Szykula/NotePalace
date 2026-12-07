@@ -21,6 +21,7 @@ const screens = [
   "sync-dialog/Summary",
   "sync-dialog/SyncDialog/Applying",
   "sync-dialog/SyncDialog/Empty",
+  "sync-dialog/SyncDialog/Export",
   "sync-dialog/SyncDialog/Flow",
   "sync-dialog/SyncDialog/Mapping",
   "sync-dialog/SyncDialog/RealCollection",

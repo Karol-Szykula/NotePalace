@@ -1,7 +1,8 @@
 import type { JSX } from "react";
 import type { ConflictChoice } from "src/entities/conflict-choice";
 import type { SyncReport } from "src/services/commands/sync/report";
-import { hasSections, SyncBody, type SyncRows } from "../components/SyncBody";
+import { SyncBody, type SyncRows } from "../components/SyncBody";
+import { hasSections } from "../components/categories";
 import type { DeletionConfirmation } from "../components/SyncDeletionConfirmation";
 import { SyncEmpty } from "./SyncEmpty";
 import {

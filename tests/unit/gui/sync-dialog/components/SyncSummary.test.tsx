@@ -11,7 +11,10 @@ import {
   summaryForReport,
   SyncSummary,
 } from "src/gui/sync-dialog/components/SyncSummary";
-import type { SyncReport } from "src/services/commands/sync/report";
+import {
+  emptyDeckReport,
+  type SyncReport,
+} from "src/services/commands/sync/report";
 
 const noCounts = { changes: 0, conflicts: 0, deletions: 0 };
 
@@ -82,6 +85,7 @@ describe("SyncSummary", () => {
           conflicts: 1,
           created: 2,
           deckName: "Default",
+          exported: 0,
           missing: 0,
           pushed: 3,
           skippedImport: 0,
@@ -104,6 +108,27 @@ describe("SyncSummary", () => {
 
     // then
     expect(counts).toEqual({ changes: 5, conflicts: 1, deletions: 4 });
+  });
+
+  test("given exported notes when summarised then changes count them", () => {
+    // given
+    const report: SyncReport = {
+      decks: [{ ...emptyDeckReport("Default"), exported: 4 }],
+      deleted: 0,
+      duplicated: 0,
+      duplicates: [],
+      enrolled: 0,
+      invalid: 0,
+      invalidFiles: [],
+      outsideRoot: 0,
+      purgedRecords: 0,
+    };
+
+    // when
+    const counts = summaryForReport(report);
+
+    // then
+    expect(counts.changes).toBe(4);
   });
 
   test("given conflicts when rendered then only their count carries the warning", () => {

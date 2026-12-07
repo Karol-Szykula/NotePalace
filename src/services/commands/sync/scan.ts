@@ -53,10 +53,8 @@ export interface PlannedBlockedModel {
   notes: PlannedBlockedNote[];
 }
 
-export interface PlannedBlockedNote {
-  front: string;
-  noteId: number;
-}
+export type PlannedBlockedNote =
+  { file: string; front: string } | { front: string; noteId: number };
 
 export interface PlannedConflict {
   block: YamlNote;
@@ -74,6 +72,16 @@ export function recordBlockedNote(
   const notes = blocked.get(modelName) ?? [];
   notes.push({ front: noteFront(note), noteId: note.noteId });
   blocked.set(modelName, notes);
+}
+
+export function recordBlockedExport(
+  blocked: Map<string, PlannedBlockedNote[]>,
+  block: YamlNote,
+  file: string,
+): void {
+  const notes = blocked.get(block.model) ?? [];
+  notes.push({ file, front: block.front });
+  blocked.set(block.model, notes);
 }
 
 export function noteFront(note: AnkiNoteInfo): string {
@@ -97,6 +105,22 @@ export function mergeBlockedModels(
   }
 }
 
+function compareBlockedNotes(
+  left: PlannedBlockedNote,
+  right: PlannedBlockedNote,
+): number {
+  if ("noteId" in left && "noteId" in right) {
+    return left.noteId - right.noteId;
+  }
+  if ("noteId" in left) {
+    return -1;
+  }
+  if ("noteId" in right) {
+    return 1;
+  }
+  return left.file.localeCompare(right.file);
+}
+
 export function blockedModelsFor(
   blocked: ReadonlyMap<string, readonly PlannedBlockedNote[]>,
 ): PlannedBlockedModel[] {
@@ -104,7 +128,7 @@ export function blockedModelsFor(
     .map(([modelName, notes]) => ({
       count: notes.length,
       modelName,
-      notes: [...notes].sort((left, right) => left.noteId - right.noteId),
+      notes: [...notes].sort(compareBlockedNotes),
     }))
     .sort((left, right) => left.modelName.localeCompare(right.modelName));
 }

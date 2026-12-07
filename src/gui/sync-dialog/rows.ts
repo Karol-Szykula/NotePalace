@@ -6,11 +6,13 @@ import { t } from "src/i18n";
 import { syncDecisionFor } from "src/services/notes/decision-table";
 import type { PushedNote } from "src/services/commands/push";
 import type { SyncPlan } from "src/services/commands/sync/contract";
+import type { PlannedBlockedNote } from "src/services/commands/sync/scan";
 import type { SyncRows } from "./components/SyncBody";
 
 type ChipKey =
   | "conflict"
   | "enrollment"
+  | "export"
   | "import"
   | "noPack"
   | "noteDeletion"
@@ -72,6 +74,24 @@ function conflictRows(
   });
 }
 
+function exportRows(exports: SyncPlan["exports"]) {
+  return exports.map((item) => ({
+    chip: chip("create", "export"),
+    id: `export-${item.file}`,
+    kind: "note" as const,
+    title: item.front,
+  }));
+}
+
+function blockedRow(note: PlannedBlockedNote) {
+  return {
+    chip: chip("skip", "noPack"),
+    id: "noteId" in note ? `note-${note.noteId}` : `export-${note.file}`,
+    kind: "note" as const,
+    title: note.front,
+  };
+}
+
 function vaultDeletionRows(deletions: SyncPlan["vaultDeletions"]) {
   return deletions.flatMap((deletion) =>
     deletion.path === null
@@ -103,13 +123,12 @@ export function rowsForPlan(
     ...vaultDeletionRows(plan.vaultDeletions),
     ...noteDeletionRows(plan.noteDeletions),
   ];
+  const exports = exportRows(plan.exports);
   const blockedGroups = plan.blockedModels.map((model) => ({
     count: model.count,
     id: model.modelName,
     kind: "group" as const,
-    rows: model.notes.map((note) =>
-      noteRow(note.noteId, note.front, "skip", "noPack"),
-    ),
+    rows: model.notes.map(blockedRow),
     title: model.modelName,
   }));
   if (conflicts.length > 0) {
@@ -117,6 +136,9 @@ export function rowsForPlan(
   }
   if (imports.length > 0) {
     rows.newInVault = imports;
+  }
+  if (exports.length > 0) {
+    rows.newInAnki = exports;
   }
   if (pushes.length > 0) {
     rows.updatesPushed = pushes;

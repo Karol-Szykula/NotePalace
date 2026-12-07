@@ -30,6 +30,7 @@ export function applyTotalFor(
     : 0;
   return (
     plan.imports.length +
+    plan.exports.length +
     plan.pushes.length +
     plan.enrollments.length +
     chosenConflicts +

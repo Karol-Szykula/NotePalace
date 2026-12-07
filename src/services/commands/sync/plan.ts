@@ -1,4 +1,4 @@
-import type { TFile, Vault } from "obsidian";
+import type { Vault } from "obsidian";
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import type { ISettings } from "src/conf/settings";
 import type { Anki } from "src/services/anki/anki";
@@ -18,10 +18,7 @@ import {
   type PlannedNoteDeletion,
   type PlannedVaultDeletion,
 } from "src/services/commands/sync/deletions";
-import {
-  planBlockIdFills,
-  type BlockIdFill,
-} from "src/services/commands/sync/fill";
+import { planBlockIdFills } from "src/services/commands/sync/fill";
 import { planDeck } from "src/services/commands/sync/decks";
 import { decideMissingFile, noteFront } from "src/services/commands/sync/scan";
 import { isNoteSkipped } from "src/services/commands/sync/scope";
@@ -30,10 +27,12 @@ import type { SyncReport } from "src/services/commands/sync/report";
 import type { PlannedImport } from "src/services/commands/sync/import";
 import {
   addDeckPlan,
+  deckReportFor,
   emptyOperations,
-  importReportFor,
   type PlannedOperations,
 } from "src/services/commands/sync/operations";
+import { planExports } from "src/services/commands/sync/exports";
+import { contentReaderFor } from "src/services/commands/sync/content-reader";
 import {
   blockedModelsFor,
   recordBlockedNote,
@@ -47,12 +46,6 @@ import {
   duplicateNoteIds,
   type ScanProgress,
 } from "src/services/vault/vault";
-
-function contentReaderFor(vault: Vault, fills: readonly BlockIdFill[]) {
-  const filled = new Map(fills.map((fill) => [fill.path, fill.preview]));
-  return async (file: TFile): Promise<string> =>
-    filled.get(file.path) ?? (await vault.read(file));
-}
 
 async function noteIdsInAllDecks(anki: Anki): Promise<number[]> {
   const deckNames = await anki.getDeckNames();
@@ -114,7 +107,7 @@ async function planImports(
     return;
   }
   for (const note of await notesWithoutVaultEntry(scope, known)) {
-    const report = importReportFor(operations, note.deckName ?? "");
+    const report = deckReportFor(operations, note.deckName ?? "");
     const pack = await scope.packFor(note.modelName ?? "Unknown");
     if (pack === undefined) {
       recordBlockedNote(operations.blocked, note);
@@ -280,6 +273,7 @@ export async function planSync(
     new Set(plannedNoteIds(scope, scope.settings)),
     operations,
   );
+  await planExports(scope, operations);
   operations.purgedFromMissing += missing.noteDeletions.length;
   const noteDeletions = [...missing.noteDeletions, ...operations.noteDeletions];
   const vaultDeletions = await planVaultDeletions(
@@ -291,6 +285,7 @@ export async function planSync(
     blockedModels: blockedModelsFor(operations.blocked),
     conflicts: operations.conflicts,
     enrollments: operations.enrollments,
+    exports: operations.exports,
     imports: operations.imports,
     noteDeletions,
     pushes: operations.pushes,

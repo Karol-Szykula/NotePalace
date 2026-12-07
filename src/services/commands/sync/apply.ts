@@ -1,6 +1,6 @@
 import type { ISettings } from "src/conf/settings";
 import type { ConflictDecisions } from "src/entities/conflict-choice";
-import type { PushedNote } from "src/services/commands/push";
+import type { ExportDraft, PushedNote } from "src/services/commands/push";
 import { pushedNoteTitle } from "src/services/commands/push-title";
 import {
   isStopRequested,
@@ -20,6 +20,7 @@ import {
   type PlannedVaultDeletion,
 } from "src/services/commands/sync/deletions";
 import { applyBlockIdFills } from "src/services/commands/sync/fill";
+import { applyExports } from "src/services/commands/sync/exports";
 import {
   applyImports,
   type PlannedImport,
@@ -39,6 +40,7 @@ export interface SyncApplyOptions {
 
 export interface SyncApplied {
   readonly enrollments: readonly PlannedEnrollment[];
+  readonly exports: readonly ExportDraft[];
   readonly imports: readonly PlannedImport[];
   readonly noteDeletions: readonly PlannedNoteDeletion[];
   readonly pulls: readonly PlannedConflict[];
@@ -55,6 +57,7 @@ export interface SyncApplyResult {
 
 interface MutableApplied {
   enrollments: PlannedEnrollment[];
+  exports: ExportDraft[];
   imports: PlannedImport[];
   noteDeletions: PlannedNoteDeletion[];
   pulls: PlannedConflict[];
@@ -106,6 +109,7 @@ function applyEnrollment(
 function emptyApplied(): MutableApplied {
   return {
     enrollments: [],
+    exports: [],
     imports: [],
     noteDeletions: [],
     pulls: [],
@@ -152,6 +156,18 @@ async function applyImportPhase(
   await applyImports(scope, plan.imports, state.control?.signal, (item) => {
     state.applied.imports.push(item);
     step(state, "import", item.fields.front);
+  });
+  return isStopRequested(state.control);
+}
+
+async function applyExportPhase(
+  scope: SyncApplyScope,
+  plan: SyncPlan,
+  state: RunState,
+): Promise<boolean> {
+  await applyExports(scope, plan.exports, state.control?.signal, (item) => {
+    state.applied.exports.push(item);
+    step(state, "export", item.front);
   });
   return isStopRequested(state.control);
 }
@@ -257,6 +273,9 @@ export async function applySyncRun(
     return resultFor(plan, state);
   }
   if (await applyImportPhase(scope, plan, state)) {
+    return resultFor(plan, state);
+  }
+  if (await applyExportPhase(scope, plan, state)) {
     return resultFor(plan, state);
   }
   if (applyEnrollmentPhase(scope.settings, plan.enrollments, state)) {

@@ -8,6 +8,7 @@ import "obsidian-test-mocks/jest-setup";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CustomMappedNote } from "src/entities/custom-mapped-note";
+import type { ExportDraft } from "src/services/commands/push";
 import type { SyncApplied } from "src/services/commands/sync/apply";
 import type { PlannedConflict } from "src/services/commands/sync/scan";
 import { syncedCleanRecord } from "src/services/notes/lifecycle-records";
@@ -29,6 +30,7 @@ function appliedFixture(): SyncApplied {
         }),
       },
     ],
+    exports: [],
     imports: [
       {
         deckName: "Languages",
@@ -102,6 +104,34 @@ test("given applied notes when the result renders then it groups them by outcome
   expect(screen.getByText("Languages/Gone.md")).toBeVisible();
   expect(screen.getByText("Note 402")).toBeVisible();
   expect(screen.getByText("Note 403")).toBeVisible();
+});
+
+function exportDraft(): ExportDraft {
+  return {
+    file: "manual/export/Q.md",
+    front: "Exported note",
+    hash: "hash",
+    mediaHash: "",
+    note: new CustomMappedNote({
+      deckName: "manual::export",
+      fields: { Front: "Q" },
+      modelName: "Basic",
+      noteId: 105,
+      reversed: false,
+    }),
+  };
+}
+
+test("given an export when the result renders then it lists under New in Anki", () => {
+  // given
+  const applied = { ...appliedFixture(), exports: [exportDraft()] };
+
+  // when
+  render(<SyncResult applied={8} data={applied} outcome="done" />);
+
+  // then
+  expect(screen.getByRole("heading", { name: "New in Anki 1" })).toBeVisible();
+  expect(screen.getByText("Exported note")).toBeVisible();
 });
 
 test("given an Anki note deletion when the result renders then it lists under deletions", () => {

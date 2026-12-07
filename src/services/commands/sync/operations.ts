@@ -1,5 +1,5 @@
 import type { DeckPlan } from "src/services/commands/sync/decks";
-import type { PushedNote } from "src/services/commands/push";
+import type { ExportDraft, PushedNote } from "src/services/commands/push";
 import type { PlannedNoteDeletion } from "src/services/commands/sync/deletions";
 import type { PlannedImport } from "src/services/commands/sync/import";
 import {
@@ -18,6 +18,7 @@ export interface PlannedOperations {
   conflicts: PlannedConflict[];
   deckReports: SyncDeckReport[];
   enrollments: PlannedEnrollment[];
+  exports: ExportDraft[];
   imports: PlannedImport[];
   noteDeletions: PlannedNoteDeletion[];
   purgedFromMissing: number;
@@ -31,6 +32,7 @@ export function emptyOperations(): PlannedOperations {
     conflicts: [],
     deckReports: [],
     enrollments: [],
+    exports: [],
     imports: [],
     noteDeletions: [],
     purgedFromMissing: 0,
@@ -53,7 +55,7 @@ export function addDeckPlan(
   operations.untrackedMedia.push(...plan.untrackedMedia);
 }
 
-export function importReportFor(
+export function deckReportFor(
   operations: PlannedOperations,
   deckName: string,
 ): SyncDeckReport {

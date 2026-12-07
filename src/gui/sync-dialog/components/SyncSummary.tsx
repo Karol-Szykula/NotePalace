@@ -23,14 +23,16 @@ export const emptySummary: SyncSummaryCounts = {
 export function summaryForReport(report: SyncReport): SyncSummaryCounts {
   let conflicts = 0;
   let created = 0;
+  let exported = 0;
   let pushed = 0;
   for (const deck of report.decks) {
     conflicts += deck.conflicts;
     created += deck.created;
+    exported += deck.exported;
     pushed += deck.pushed;
   }
   return {
-    changes: created + pushed,
+    changes: created + exported + pushed,
     conflicts,
     deletions: report.purgedRecords,
   };

@@ -37,6 +37,7 @@ function appliedResult(
   return {
     applied: {
       enrollments: [],
+      exports: [],
       imports: [],
       noteDeletions: [],
       pulls: [],
@@ -54,6 +55,7 @@ const emptyPlan: SyncPlan = {
   blockedModels: [],
   conflicts: [],
   enrollments: [],
+  exports: [],
   imports: [],
   noteDeletions: [],
   pushes: [],
@@ -70,6 +72,7 @@ const reportWithConflicts: SyncReport = {
       conflicts: 2,
       created: 0,
       deckName: "Default",
+      exported: 0,
       missing: 0,
       pushed: 0,
       skippedImport: 0,

@@ -3,7 +3,7 @@ import type {
   PlannedVaultDeletion,
 } from "src/services/commands/sync/deletions";
 import type { BlockIdFill } from "src/services/commands/sync/fill";
-import type { PushedNote } from "src/services/commands/push";
+import type { ExportDraft, PushedNote } from "src/services/commands/push";
 import type { PlannedImport } from "src/services/commands/sync/import";
 import type {
   PlannedEnrollment,
@@ -17,6 +17,7 @@ export interface SyncPlan {
   blockIdFills: BlockIdFill[];
   conflicts: PlannedConflict[];
   enrollments: PlannedEnrollment[];
+  exports: ExportDraft[];
   imports: PlannedImport[];
   noteDeletions: PlannedNoteDeletion[];
   pushes: PushedNote[];

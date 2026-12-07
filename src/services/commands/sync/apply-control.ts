@@ -1,5 +1,5 @@
 export type SyncApplyStepKind =
-  "delete" | "enroll" | "forget" | "import" | "pull" | "push";
+  "delete" | "enroll" | "export" | "forget" | "import" | "pull" | "push";
 
 export interface SyncApplyProgress {
   readonly applied: number;

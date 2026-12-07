@@ -1,4 +1,4 @@
-import type { AnkiNoteInfo } from "src/entities/anki-note";
+import type { AnkiNoteInfo, AnkiNotePayload } from "src/entities/anki-note";
 import type { ISettings } from "src/conf/settings";
 import { computeContentHash } from "src/services/notes/content-hash";
 import { syncedCleanRecord } from "src/services/notes/lifecycle";
@@ -23,6 +23,7 @@ interface SyncedNote {
 type SyncedNotes = Record<number, SyncedNote>;
 
 let requests: RecordedRequest[] = [];
+let nextNoteId = 900000;
 
 export function recordedRequests(): readonly RecordedRequest[] {
   return requests;
@@ -177,11 +178,39 @@ function modelFieldNamesResponse(
   };
 }
 
+function addNotesResponse(
+  decks: Record<string, AnkiNoteInfo[]>,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const payloads = params["notes"] as AnkiNotePayload[];
+  const ids = payloads.map((payload) => {
+    const noteId = nextNoteId;
+    nextNoteId += 1;
+    const fields: Record<string, { value: string }> = {};
+    for (const [field, value] of Object.entries(payload.fields)) {
+      fields[field] = { value };
+    }
+    const notes = decks[payload.deckName] ?? [];
+    notes.push({
+      deckName: payload.deckName,
+      fields,
+      modelName: payload.modelName,
+      noteId,
+      tags: payload.tags,
+    });
+    decks[payload.deckName] = notes;
+    return noteId;
+  });
+  return { result: ids, error: null };
+}
+
 function respondToRequest(
   decks: Record<string, AnkiNoteInfo[]>,
   request: AnkiConnectRequest,
 ): Record<string, unknown> {
   switch (request.action) {
+    case "addNotes":
+      return addNotesResponse(decks, request.params);
     case "findNotes":
       return findNotesResponse(decks, request.params);
     case "notesInfo":
@@ -204,6 +233,7 @@ export function respondWithDecks(
   media: Record<string, string> = {},
 ): void {
   requests = [];
+  nextNoteId = 900000;
   AnkiConnectMock.setResponder((request) => {
     requests.push({ action: request.action, params: request.params });
     if (request.action === "retrieveMediaFile") {

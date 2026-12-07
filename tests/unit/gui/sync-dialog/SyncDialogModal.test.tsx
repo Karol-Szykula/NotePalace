@@ -36,6 +36,7 @@ function importPlan(): SyncPlan {
     blockedModels: [],
     conflicts: [],
     enrollments: [],
+    exports: [],
     imports: [
       {
         deckName: "Languages",
@@ -61,6 +62,7 @@ function appliedResult(appliedCount: number): SyncApplyResult {
   return {
     applied: {
       enrollments: [],
+      exports: [],
       imports: [],
       noteDeletions: [],
       pulls: [],

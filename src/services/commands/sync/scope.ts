@@ -22,10 +22,7 @@ import {
   mediaNameAllocator,
   type MediaNameAllocator,
 } from "src/services/vault/media";
-import {
-  isDeckNameInScope,
-  type DeckScope,
-} from "src/services/commands/sync/deck-scope";
+import type { DeckScope } from "src/services/commands/sync/deck-scope";
 
 export interface SyncScope {
   anki: Anki;
@@ -97,12 +94,6 @@ export async function createSyncScope(
       ? Promise.resolve<number[] | null>(null)
       : deps.anki.findNotes(deckSearchQuery(selectedDeck)),
   ]);
-  if (
-    selectedDeck !== "" &&
-    !deckNames.some((deckName) => isDeckNameInScope(deckName, selectedDeck))
-  ) {
-    throw new Error(`The Anki deck "${selectedDeck}" does not exist.`);
-  }
   return {
     ...rest,
     deckIndex: deckNameIndex(deckNames),

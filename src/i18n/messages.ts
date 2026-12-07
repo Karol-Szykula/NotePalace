@@ -159,6 +159,7 @@ const en = {
       pulledFromAnki: "Pulled from Anki",
       forgottenRecords: "Forgotten records",
       newInVault: "New in vault",
+      onlyInAnki: "Only in Anki",
       outsideRoot: "Notes outside the root",
       skipped: "Skipped",
       upToDate: "Up to date",
@@ -176,6 +177,10 @@ const en = {
       enrollment: {
         label: "Enrolled",
         tooltip: "Both sides agree; the note joins the ledger without a write.",
+      },
+      export: {
+        label: "New",
+        tooltip: "The note is only in the vault; the sync creates it in Anki.",
       },
       import: {
         label: "New",
@@ -267,7 +272,7 @@ const en = {
   },
   sync: {
     deckLine:
-      "{deck}: {created} created, {pushed} pushed, {upToDate} up to date, {missing} missing, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
+      "{deck}: {created} created, {exported} exported, {pushed} pushed, {upToDate} up to date, {missing} missing, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} only in Anki",
     planFills: {
       one: "1 block id would be filled",
       other: "{count} block ids would be filled",
@@ -278,7 +283,7 @@ const en = {
       other: "{count} notes are outside the deck folder and were left alone",
     },
     summary:
-      "Sync: {created} created, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} awaiting import",
+      "Sync: {created} created, {exported} exported, {pushed} pushed, {upToDate} up to date, {missing} missing, {deleted} deleted, {purgedRecords} records forgotten, {enrolled} enrolled, {conflicts} in conflict, {skippedImport} skipped by the import setting, {skippedUnmapped} skipped without pack, {awaitingImport} only in Anki",
   },
   cli: {
     error: {

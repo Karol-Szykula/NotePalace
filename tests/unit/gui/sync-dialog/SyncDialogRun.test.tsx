@@ -30,6 +30,7 @@ const emptyPlan: SyncPlan = {
   blockedModels: [],
   conflicts: [],
   enrollments: [],
+  exports: [],
   imports: [],
   noteDeletions: [],
   pushes: [],
@@ -45,6 +46,7 @@ function applyResult(
   return {
     applied: {
       enrollments: [],
+      exports: [],
       imports: [],
       noteDeletions: [],
       pulls: [],

@@ -62,6 +62,7 @@ function mediaPlan(blockFront: string, note: AnkiNoteInfo): SyncPlan {
       },
     ],
     enrollments: [],
+    exports: [],
     imports: [],
     noteDeletions: [],
     pushes: [],
