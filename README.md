@@ -9,9 +9,19 @@ An Obsidian plugin that turns your vault into an Anki deck: import Anki notes as
 
 ## Install
 
-- **Beta (BRAT):** install [BRAT](https://github.com/TfTHacker/obsidian42-brat), add the beta plugin `Karol-Szykula/NotePalace`, then enable *NotePalace* in *Settings → Community plugins*.
+- **Beta (BRAT):** install [BRAT](https://github.com/TfTHacker/obsidian42-brat), then follow [Beta testing with BRAT](#beta-testing-with-brat).
 - **Community directory:** search for *NotePalace* in *Settings → Community plugins → Browse*.
 - **Manual:** download `main.js`, `manifest.json` and `styles.css` from the latest release into `<vault>/.obsidian/plugins/notepalace/`, then enable the plugin. The release also carries `NOTICE` and `LICENSE`; `main.js` includes the MIT notice.
+
+## Beta testing with BRAT
+
+1. Install and enable [BRAT](https://github.com/TfTHacker/obsidian42-brat) from *Settings → Community plugins → Browse*.
+2. Open the command palette and run `BRAT: Add a beta plugin for testing`.
+3. Enter `Karol-Szykula/NotePalace`, choose the latest beta or a frozen tag, and add it.
+4. In *Settings → Community plugins*, refresh the list and enable *NotePalace*.
+5. Update with `BRAT: Check for updates to all beta plugins and UPDATE`, or enable auto-update in BRAT settings. Use `BRAT: Add a beta plugin with frozen version based on a release tag` to pin a version.
+
+After a `0.8.0-beta.N` release, Obsidian's normal updater does not pick up stable `0.8.0`; BRAT users update through BRAT, and `0.8.1` resumes normal updates.
 
 ## Commands
 
