@@ -14,6 +14,8 @@ export function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function escapeRegExp(str: string) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // $& means the whole matched string
+const regexSpecialChars = /[.*+?^${}()|[\]\\]/g;
+
+export function escapeRegExp(value: string): string {
+  return value.replace(regexSpecialChars, "\\$&");
 }

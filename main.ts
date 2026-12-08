@@ -224,12 +224,16 @@ export default class NotePalace extends Plugin {
   }
 
   private startAnkiStatusPolling(anki: Anki, statusBar: HTMLElement): void {
+    const poll = async (): Promise<void> => {
+      const isAnkiAvailable = await anki.ping().then(
+        () => true,
+        () => false,
+      );
+      statusBar.setText(isAnkiAvailable ? t("status.anki") : "");
+    };
     this.registerInterval(
       window.setInterval(() => {
-        void anki
-          .ping()
-          .then(() => statusBar.setText(t("status.anki")))
-          .catch(() => statusBar.setText(""));
+        void poll();
       }, 15 * 1000),
     );
   }

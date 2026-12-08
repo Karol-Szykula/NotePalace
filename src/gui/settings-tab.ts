@@ -36,16 +36,24 @@ export class SettingsTab extends PluginSettingTab {
       .setDesc(description)
       .addButton((button) => {
         button.setButtonText(t("settings.grantPermission")).onClick(() => {
-          new Anki()
-            .requestPermission()
-            .then((result) => {
-              if (result.permission === "granted") {
-                plugin.settings.ankiConnectPermission = true;
+          const request = new Anki().requestPermission();
+          void request
+            .then(({ permission }) => {
+              const isGranted = permission === "granted";
+              if (isGranted) {
+                plugin.settings = {
+                  ...plugin.settings,
+                  ankiConnectPermission: true,
+                };
                 void plugin.saveData(plugin.settings);
-                new Notice(t("notice.permissionGranted"));
-              } else {
-                new Notice(t("notice.permissionNotGranted"));
               }
+              new Notice(
+                t(
+                  isGranted
+                    ? "notice.permissionGranted"
+                    : "notice.permissionNotGranted",
+                ),
+              );
             })
             .catch((error: unknown) => {
               new Notice(t("notice.ankiError"));

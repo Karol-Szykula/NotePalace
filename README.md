@@ -11,7 +11,7 @@ An Obsidian plugin that turns your vault into an Anki deck: import Anki notes as
 
 - **Beta (BRAT):** install [BRAT](https://github.com/TfTHacker/obsidian42-brat), add the beta plugin `Karol-Szykula/NotePalace`, then enable *NotePalace* in *Settings → Community plugins*.
 - **Community directory:** search for *NotePalace* in *Settings → Community plugins → Browse*.
-- **Manual:** download `main.js`, `manifest.json` and `styles.css` from the latest release into `<vault>/.obsidian/plugins/notepalace/`, then enable the plugin.
+- **Manual:** download `main.js`, `manifest.json` and `styles.css` from the latest release into `<vault>/.obsidian/plugins/notepalace/`, then enable the plugin. The release also carries `NOTICE` and `LICENSE`; `main.js` includes the MIT notice.
 
 ## Commands
 
@@ -58,6 +58,6 @@ NotePalace builds on two MIT-licensed projects, whose copyright notices are kept
 
 ## License
 
-[AGPL-3.0](./LICENSE) © 2026 Karol Szykuła.
+NotePalace is [AGPL-3.0-only](./LICENSE) except the MIT files listed in [NOTICE](./NOTICE); © 2026 Karol Szykuła for the AGPL portions.
 
-You may use, study, modify and share the plugin for free under the AGPL. If you want to use it without the AGPL's source-sharing obligations, a commercial license is available on request.
+The MIT portions remain under the MIT License with the copyright notices in NOTICE. You may use, study, modify and share the AGPL portions under the AGPL. If you want to use the AGPL portions without the AGPL's source-sharing obligations, a commercial license is available on request; the MIT portions remain under MIT.

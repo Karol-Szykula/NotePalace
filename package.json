@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "dev": "rollup --config rollup.config.js -w",
-    "build": "esbuild main.ts --bundle --external:obsidian --format=cjs --platform=browser --target=es2018 --outfile=main.js --sourcemap=inline",
+    "build": "node scripts/build.mjs",
     "test": "jest",
     "fixtures:capture": "esbuild tests/fixtures/capture.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/fixtures/capture.cjs --log-level=error && node node_modules/.cache/fixtures/capture.cjs",
     "test:e2e": "pnpm run build && playwright test --config playwright.e2e.config.ts",
@@ -40,7 +40,7 @@
     "anki"
   ],
   "author": "Karol Szyku\u0142a",
-  "license": "AGPL-3.0-only",
+  "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@mermaid-js/mermaid-cli": "^11.17.0",

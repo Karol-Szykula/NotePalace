@@ -1,6 +1,13 @@
 NotePalace
 Copyright (C) 2026 Karol Szykuła
 
+The files listed in NOTICE remain under the MIT License. The rest of this
+project is licensed under the GNU Affero General Public License, version 3
+only. The MIT text and copyright notices are kept in NOTICE.
+
+A separate commercial license for the AGPL portions is available on request;
+the MIT portions remain under the MIT License.
+
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU Affero General Public License as published by the Free
 Software Foundation, version 3 of the License.

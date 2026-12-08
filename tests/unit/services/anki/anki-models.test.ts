@@ -8,11 +8,11 @@ import { AnkiConnectMock } from "../../../mocks/anki-connect";
 import { ankiResponder } from "../../../helpers/anki-responder";
 import { required } from "../../../helpers/required";
 
-AnkiConnectMock.install();
-
 beforeEach(() => {
   AnkiConnectMock.reset();
 });
+
+AnkiConnectMock.install();
 
 const responder = ankiResponder();
 

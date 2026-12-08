@@ -1,14 +1,18 @@
 import { defaultAnkiConnectUrl } from "src/conf/constants";
-import { ISettings } from "src/conf/settings";
+import type { ISettings } from "src/conf/settings";
 
-export function createSettings(overrides: Partial<ISettings> = {}): ISettings {
-  return {
-    ankiConnectPermission: false,
-    ankiConnectUrl: defaultAnkiConnectUrl,
-    deckName: "",
-    isImportNewNotesEnabled: true,
-    fieldMappings: {},
-    noteLifecycle: {},
-    ...overrides,
-  };
-}
+const baseSettings: Omit<ISettings, "fieldMappings" | "noteLifecycle"> = {
+  ankiConnectPermission: false,
+  ankiConnectUrl: defaultAnkiConnectUrl,
+  deckName: "",
+  isImportNewNotesEnabled: true,
+};
+
+export const createSettings = (
+  overrides: Partial<ISettings> = {},
+): ISettings => ({
+  ...baseSettings,
+  fieldMappings: {},
+  noteLifecycle: {},
+  ...overrides,
+});

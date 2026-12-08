@@ -9,11 +9,11 @@ import {
   supportedAnkiActions,
 } from "../../mocks/anki-connect";
 
-AnkiConnectMock.install();
-
 beforeEach(() => {
   AnkiConnectMock.reset();
 });
+
+AnkiConnectMock.install();
 
 function respondFor(request: { action: string }): {
   error: unknown;

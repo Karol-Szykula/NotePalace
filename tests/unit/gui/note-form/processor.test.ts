@@ -50,11 +50,11 @@ function renderContext(children: NoteFormChild[]) {
 }
 
 async function readNote(vault: ObsidianVault): Promise<string> {
-  const file = vault.getAbstractFileByPath(notePath);
-  if (!(file instanceof TFile)) {
-    throw new Error(`${notePath} not found in mock vault`);
+  const note = vault.getAbstractFileByPath(notePath);
+  if (!(note instanceof TFile)) {
+    throw new Error(`could not read ${notePath}`);
   }
-  return vault.read(file);
+  return vault.read(note);
 }
 
 function mountChild(children: NoteFormChild[]): void {

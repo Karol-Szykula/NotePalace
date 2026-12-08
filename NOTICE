@@ -11,6 +11,14 @@ Copyright (c) 2026 Mihir Patel
 Copyright (c) 2026 Alex Colucci, Noah Rousell
 https://github.com/mihirpatel1112/better-flashcards
 
+The following files in this repository remain under the MIT License:
+
+- `src/services/anki/anki.ts`
+- `src/services/anki/transport.ts`
+- `src/entities/anki-note.ts`
+- `tests/mocks/anki-connect.ts`
+- `tests/unit/services/anki/anki.test.ts`
+
 MIT License
 
 Copyright (c) 2020 Alex Colucci
