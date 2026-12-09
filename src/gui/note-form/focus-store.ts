@@ -12,6 +12,7 @@ export interface NoteFormFieldRefs {
 interface PendingFocus {
   end: number;
   formKey: string;
+  height: number;
   key: NoteFormFieldKey;
   start: number;
 }
@@ -80,6 +81,16 @@ export function pendingFieldFor(formKey: string): NoteFormFieldKey | null {
   return pendingFocus?.formKey === formKey ? pendingFocus.key : null;
 }
 
+export function pendingHeightFor(
+  formKey: string,
+  key: NoteFormFieldKey,
+): number | undefined {
+  if (pendingFocus?.formKey !== formKey || pendingFocus.key !== key) {
+    return undefined;
+  }
+  return pendingFocus.height;
+}
+
 export function clearPendingFocus(formKey: string): void {
   if (pendingFocus?.formKey === formKey) {
     forgetPendingFocus();
@@ -101,6 +112,7 @@ export function rememberFocus(formKey: string, refs: NoteFormFieldRefs): void {
   pendingFocus = {
     end: active.selectionEnd ?? active.value.length,
     formKey,
+    height: active.getBoundingClientRect().height,
     key,
     start: active.selectionStart ?? active.value.length,
   };

@@ -9,6 +9,7 @@ import {
   type RenderMarkdown,
 } from "src/gui/note-form/NoteFormRow";
 import { fieldValue } from "src/gui/note-form/note-form-values";
+import type { NoteFormFieldHeights } from "src/gui/note-form/useNoteFormHeights";
 import { t } from "src/i18n";
 import type { NoteShape } from "src/entities/note-shapes";
 import type { NoteFormData } from "src/entities/note-form-data";
@@ -16,13 +17,14 @@ import type { NoteFormData } from "src/entities/note-form-data";
 interface NoteFormFieldsRowsProps {
   readonly draft: NoteFormData;
   readonly editingField: NoteFormFieldKey | null;
+  readonly fieldHeights: NoteFormFieldHeights;
   readonly onBlur: (event: FocusEvent<NoteFormElement>) => void;
   readonly onChange: (key: NoteFormFieldKey, value: string) => void;
   readonly onElement: (
     key: NoteFormFieldKey,
     element: NoteFormElement | null,
   ) => void;
-  readonly onReadClick: (key: NoteFormFieldKey) => void;
+  readonly onReadClick: (key: NoteFormFieldKey, height?: number) => void;
   readonly renderMarkdown: RenderMarkdown;
   readonly shape: NoteShape;
 }
@@ -30,6 +32,7 @@ interface NoteFormFieldsRowsProps {
 export function NoteFormFieldsRows({
   draft,
   editingField,
+  fieldHeights,
   onBlur,
   onChange,
   onElement,
@@ -63,10 +66,11 @@ export function NoteFormFieldsRows({
           isMultiline
           key={row.key}
           label={row.label}
+          minHeight={fieldHeights[row.key]}
           onBlur={onBlur}
           onChange={(value) => onChange(row.key, value)}
           onElement={(element) => onElement(row.key, element)}
-          onReadClick={() => onReadClick(row.key)}
+          onReadClick={(height) => onReadClick(row.key, height)}
           renderMarkdown={renderMarkdown}
           value={values[row.key]}
         />

@@ -8,6 +8,7 @@ import {
   clearPendingFocus,
   focusPending,
   pendingFieldFor,
+  pendingHeightFor,
   rememberFocus,
   type NoteFormFieldRefs,
 } from "src/gui/note-form/focus-store";
@@ -15,6 +16,21 @@ import {
 const formKey = "notes/example.md";
 const caretStart = 2;
 const caretEnd = 4;
+const fieldHeight = 240;
+
+function fieldRect(height: number): DOMRect {
+  return {
+    bottom: height,
+    height,
+    left: 0,
+    right: 0,
+    top: 0,
+    width: 0,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  };
+}
 
 function elementWithCaret(value: string): HTMLTextAreaElement {
   const textarea = document.createElement("textarea");
@@ -39,6 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   clearPendingFocus(formKey);
+  jest.restoreAllMocks();
   jest.clearAllTimers();
   jest.useRealTimers();
   document.body.innerHTML = "";
@@ -55,6 +72,21 @@ describe("focus-store", () => {
 
     // then
     expect(pendingFieldFor(formKey)).toBeNull();
+  });
+
+  test("given a remembered field when its height is read then returns the field height", () => {
+    // given
+    const field = elementWithCaret("typed");
+    jest
+      .spyOn(field, "getBoundingClientRect")
+      .mockReturnValue(fieldRect(fieldHeight));
+    rememberFocus(formKey, refsFor(field));
+
+    // when
+    const height = pendingHeightFor(formKey, "primary");
+
+    // then
+    expect(height).toBe(fieldHeight);
   });
 
   test("given a remembered field when focus is restored then focuses it at the saved selection", () => {

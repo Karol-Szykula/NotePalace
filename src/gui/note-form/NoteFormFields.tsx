@@ -10,6 +10,7 @@ import { NoteFormFieldsRows } from "src/gui/note-form/NoteFormFieldsRows";
 import { type RenderMarkdown } from "src/gui/note-form/NoteFormRow";
 import { useNoteFormAutosave } from "src/gui/note-form/useNoteFormAutosave";
 import { useNoteFormEditing } from "src/gui/note-form/useNoteFormEditing";
+import { useNoteFormHeights } from "src/gui/note-form/useNoteFormHeights";
 import type { NoteShape } from "src/entities/note-shapes";
 import type { NoteFormData } from "src/entities/note-form-data";
 
@@ -54,18 +55,16 @@ export function NoteFormFields({
     formKey,
     refs,
   });
+  const { fieldHeights, startEditingWithHeight } = useNoteFormHeights(
+    formKey,
+    startEditing,
+  );
 
   function setElement(
     key: NoteFormFieldKey,
     element: NoteFormElement | null,
   ): void {
-    if (key === "primary") {
-      primaryRef.current = element;
-    } else if (key === "secondary") {
-      secondaryRef.current = element;
-    } else {
-      tagsRef.current = element;
-    }
+    refs[key].current = element;
   }
 
   return (
@@ -76,10 +75,11 @@ export function NoteFormFields({
       <NoteFormFieldsRows
         draft={draft}
         editingField={editingField}
+        fieldHeights={fieldHeights}
         onBlur={stopEditing}
         onChange={changeField}
         onElement={setElement}
-        onReadClick={startEditing}
+        onReadClick={startEditingWithHeight}
         renderMarkdown={renderMarkdown}
         shape={shape}
       />

@@ -9,13 +9,17 @@ export type RenderMarkdown = (
   el: HTMLElement,
 ) => void | Promise<void>;
 
-interface NoteFormFieldProps {
-  readonly id: string;
-  readonly isMultiline: boolean;
+interface NoteFormFieldBinding {
   readonly label: string;
+  readonly minHeight?: number | undefined;
   readonly onBlur: (event: FocusEvent<NoteFormElement>) => void;
   readonly onChange: (value: string) => void;
   readonly onElement: (element: NoteFormElement | null) => void;
+}
+
+interface NoteFormFieldProps extends NoteFormFieldBinding {
+  readonly id: string;
+  readonly isMultiline: boolean;
   readonly value: string;
 }
 
@@ -23,6 +27,7 @@ function NoteFormField({
   id,
   isMultiline,
   label,
+  minHeight,
   onBlur,
   onChange,
   onElement,
@@ -41,6 +46,11 @@ function NoteFormField({
           onChange={(event) => onChange(event.target.value)}
           ref={(element) => onElement(element)}
           rows={3}
+          style={
+            minHeight === undefined
+              ? undefined
+              : { minHeight: `${minHeight}px` }
+          }
           value={value}
         />
       ) : (
@@ -112,7 +122,7 @@ function RenderedMarkdown({
 interface NoteFormReadFieldProps {
   readonly label: string;
   readonly markdown: string;
-  readonly onClick: () => void;
+  readonly onClick: (height: number) => void;
   readonly renderMarkdown: RenderMarkdown;
 }
 
@@ -125,22 +135,22 @@ function NoteFormReadField({
   return (
     <div className={noteFormClasses.field}>
       <label className={noteFormClasses.label}>{label}</label>
-      <div onClick={onClick}>
+      <div
+        onClick={(event) =>
+          onClick(event.currentTarget.getBoundingClientRect().height)
+        }
+      >
         <RenderedMarkdown markdown={markdown} renderMarkdown={renderMarkdown} />
       </div>
     </div>
   );
 }
 
-interface NoteFormRowProps {
+interface NoteFormRowProps extends NoteFormFieldBinding {
   readonly editing: boolean;
   readonly id: string;
   readonly isMultiline: boolean;
-  readonly label: string;
-  readonly onBlur: (event: FocusEvent<NoteFormElement>) => void;
-  readonly onChange: (value: string) => void;
-  readonly onElement: (element: NoteFormElement | null) => void;
-  readonly onReadClick: () => void;
+  readonly onReadClick: (height: number) => void;
   readonly renderMarkdown: RenderMarkdown;
   readonly value: string;
 }
@@ -150,6 +160,7 @@ export function NoteFormRow({
   id,
   isMultiline,
   label,
+  minHeight,
   onBlur,
   onChange,
   onElement,
@@ -172,6 +183,7 @@ export function NoteFormRow({
       id={id}
       isMultiline={isMultiline}
       label={label}
+      minHeight={minHeight}
       onBlur={onBlur}
       onChange={onChange}
       onElement={onElement}
