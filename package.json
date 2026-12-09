@@ -55,6 +55,7 @@
     "@types/node": "26.2.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
+    "@types/turndown": "5.0.6",
     "@typescript-eslint/eslint-plugin": "8.69.0",
     "@typescript-eslint/parser": "8.69.0",
     "dependency-cruiser": "^18.3.1",
@@ -76,11 +77,11 @@
     "typescript": "5.9.3"
   },
   "dependencies": {
-    "@types/showdown": "1.9.3",
     "@xstate/graph": "^3.0.4",
+    "markdown-it": "15.0.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "showdown": "1.9.1",
+    "turndown": "7.2.4",
     "xstate": "^5.33.1"
   }
 }

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  *
- * Field values convert HTML through showdown, which needs window.
+ * Field values convert HTML through Turndown, which needs window.
  */
 import type { AnkiNoteInfo } from "src/entities/anki-note";
 import { mappedFieldValue, markdownToHtml } from "src/services/notes/text";
@@ -203,10 +203,11 @@ describe("mappedFieldValue", () => {
   test("given the converter throws when mapped then the field falls back to text", async () => {
     // given
     jest.resetModules();
-    jest.doMock("showdown", () => ({
-      ...jest.requireActual("showdown"),
-      Converter: class BrokenConverter {
-        makeMarkdown(): string {
+    jest.doMock("turndown", () => ({
+      __esModule: true,
+      default: class BrokenTurndown {
+        addRule(): void {}
+        turndown(): string {
           throw new Error("converter failed");
         }
       },
