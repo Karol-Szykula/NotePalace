@@ -7,6 +7,11 @@ interface ObsidianWindow {
     readonly commands: {
       executeCommandById: (id: string) => boolean;
     };
+    readonly workspace: {
+      readonly getLeavesOfType: (viewType: string) => Array<{
+        detach: () => void;
+      }>;
+    };
   };
 }
 
@@ -40,6 +45,13 @@ export class ObsidianApp {
       .locator(".nav-file-title")
       .getByText(title, { exact: true })
       .click();
+  }
+
+  async closeNote(): Promise<void> {
+    await this.page.evaluate(() => {
+      const host = window as unknown as ObsidianWindow;
+      host.app.workspace.getLeavesOfType("markdown")[0]?.detach();
+    });
   }
 
   async runCommand(id: string): Promise<void> {

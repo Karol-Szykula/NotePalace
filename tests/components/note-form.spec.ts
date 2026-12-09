@@ -41,7 +41,7 @@ test("given a field with a list when mounted then renders the list items", async
   await expect(form.getByRole("listitem")).toHaveCount(3);
 });
 
-test("given the read view when editing then shows the editable fields", async ({
+test("given the read view when its front is clicked then shows only the front editor", async ({
   mount,
 }) => {
   // given
@@ -49,12 +49,12 @@ test("given the read view when editing then shows the editable fields", async ({
   const form = await mount(storyId);
 
   // when
-  await form.getByRole("button", { name: "Edit" }).click();
+  await form.getByText("What is 2 + 2?").click();
 
   // then
   await expect(form.getByLabel("Front")).toHaveValue("What is 2 + 2?");
-  await expect(form.getByLabel("Back")).toHaveValue("4");
-  await expect(form.getByLabel("Tags")).toHaveValue("math");
+  await expect(form.getByLabel("Back")).toHaveCount(0);
+  await expect(form.getByLabel("Tags")).toHaveCount(0);
 });
 
 test("given a failing renderer when mounted then shows the render error", async ({

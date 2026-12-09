@@ -40,7 +40,7 @@ function renderForm(
 
 async function editFront(value: string): Promise<void> {
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: t("noteForm.edit") }));
+  await user.click(screen.getByText("Q"));
   const front = await screen.findByLabelText(t("noteForm.front"));
   await user.clear(front);
   await user.type(front, value);

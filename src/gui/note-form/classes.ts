@@ -1,7 +1,5 @@
 export const noteFormClasses = {
   banner: "note-form__banner",
-  done: "note-form__done",
-  edit: "note-form__edit",
   error: "note-form__error",
   field: "note-form__field",
   form: "note-form",

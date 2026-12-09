@@ -6,9 +6,3 @@ export interface NoteFormData {
   model: string;
   tags: string;
 }
-
-export interface NoteFormEdit {
-  back: string;
-  front: string;
-  tags: string;
-}

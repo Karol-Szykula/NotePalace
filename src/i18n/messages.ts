@@ -126,8 +126,6 @@ const en = {
   noteForm: {
     back: "Back",
     backExtra: "Back Extra",
-    done: "Done",
-    edit: "Edit",
     front: "Front",
     invalidBlock: "Invalid note-form block",
     multipleBlocks:

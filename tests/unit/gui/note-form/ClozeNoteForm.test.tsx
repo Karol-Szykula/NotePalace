@@ -3,7 +3,7 @@
  *
  * Component rendering touches document, so this suite runs in jsdom.
  */
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ClozeNoteForm } from "src/gui/note-form/ClozeNoteForm";
 import type { NoteFormData } from "src/entities/note-form-data";
@@ -50,7 +50,7 @@ describe("ClozeNoteForm", () => {
     expect(saves).toEqual([]);
   });
 
-  test("given the edit button when clicked then shows text fields without an id row", async () => {
+  test("given the rendered text when clicked then shows only the text editor without an id row", async () => {
     // given
     const saves: NoteFormData[] = [];
     renderForm(formData(), (next) => {
@@ -60,13 +60,14 @@ describe("ClozeNoteForm", () => {
     const user = userEvent.setup();
 
     // when
-    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByText("Paris is {{c1::France}}"));
 
     // then
     expect(await screen.findByLabelText("Text")).toHaveValue(
       "Paris is {{c1::France}}",
     );
-    expect(screen.getByLabelText("Back Extra")).toHaveValue("Capital");
+    expect(screen.queryByLabelText("Back Extra")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Tags")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Front")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("ID")).not.toBeInTheDocument();
     expect(saves).toEqual([]);
@@ -80,9 +81,9 @@ describe("ClozeNoteForm", () => {
       return Promise.resolve(next);
     });
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Edit" }));
 
     // when
+    await user.click(screen.getByText("Paris is {{c1::France}}"));
     const text = await screen.findByLabelText("Text");
     await user.clear(text);
     await user.type(text, "Lyon is beautiful");
@@ -99,5 +100,41 @@ describe("ClozeNoteForm", () => {
         tags: "geo",
       },
     ]);
+  });
+
+  test("given edited text when the debounce fires then reports the merged note without a blur", async () => {
+    // given
+    jest.useFakeTimers();
+    try {
+      const saves: NoteFormData[] = [];
+      renderForm(formData(), (next) => {
+        saves.push(next);
+        return Promise.resolve(next);
+      });
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(screen.getByText("Paris is {{c1::France}}"));
+      const text = screen.getByLabelText("Text");
+
+      // when
+      await user.clear(text);
+      await user.type(text, "Lyon is beautiful");
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(500);
+      });
+
+      // then
+      expect(saves).toEqual([
+        {
+          back: "Capital",
+          extra: {},
+          front: "Lyon is beautiful",
+          id: 9,
+          model: "Cloze",
+          tags: "geo",
+        },
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

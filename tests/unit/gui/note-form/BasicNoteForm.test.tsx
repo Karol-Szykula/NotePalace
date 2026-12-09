@@ -3,7 +3,7 @@
  *
  * Component rendering touches document, so this suite runs in jsdom.
  */
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BasicNoteForm } from "src/gui/note-form/BasicNoteForm";
 import type { NoteFormData } from "src/entities/note-form-data";
@@ -104,7 +104,7 @@ describe("BasicNoteForm", () => {
     ).toBeGreaterThan(0);
   });
 
-  test("given the edit button when clicked then shows editable fields without an id row", async () => {
+  test("given the rendered front when clicked then shows only the front editor without an id row", async () => {
     // given
     const saves: NoteFormData[] = [];
     renderForm(formData(), (next) => {
@@ -114,12 +114,12 @@ describe("BasicNoteForm", () => {
     const user = userEvent.setup();
 
     // when
-    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByText("What is 2+2?"));
 
     // then
     expect(await screen.findByLabelText("Front")).toHaveValue("What is 2+2?");
-    expect(screen.getByLabelText("Back")).toHaveValue("4");
-    expect(screen.getByLabelText("Tags")).toHaveValue("math");
+    expect(screen.queryByLabelText("Back")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Tags")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("ID")).not.toBeInTheDocument();
     expect(saves).toEqual([]);
   });
@@ -132,9 +132,9 @@ describe("BasicNoteForm", () => {
       return Promise.resolve(next);
     });
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Edit" }));
 
     // when
+    await user.click(screen.getByText("What is 2+2?"));
     const front = await screen.findByLabelText("Front");
     await user.clear(front);
     await user.type(front, "What is 3+3?");
@@ -151,5 +151,41 @@ describe("BasicNoteForm", () => {
         tags: "math",
       },
     ]);
+  });
+
+  test("given an edited front when the debounce fires then reports the merged note without a blur", async () => {
+    // given
+    jest.useFakeTimers();
+    try {
+      const saves: NoteFormData[] = [];
+      renderForm(formData(), (next) => {
+        saves.push(next);
+        return Promise.resolve(next);
+      });
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(screen.getByText("What is 2+2?"));
+      const front = screen.getByLabelText("Front");
+
+      // when
+      await user.clear(front);
+      await user.type(front, "What is 3+3?");
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(500);
+      });
+
+      // then
+      expect(saves).toEqual([
+        {
+          back: "4",
+          extra: {},
+          front: "What is 3+3?",
+          id: 123,
+          model: "Basic",
+          tags: "math",
+        },
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -132,6 +132,7 @@ export function createNoteFormHandler(
       renderMarkdown(markdown, target, ctx.sourcePath);
     const formNode = createElement(form, {
       data: parsed,
+      formKey: ctx.sourcePath,
       onSave: handleSave,
       renderMarkdown: renderField,
     });

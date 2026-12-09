@@ -1,8 +1,9 @@
 /**
  * Runs the note form inside a real Obsidian: one vault, one note-form block,
- * opened from the file explorer in reading mode. Screenshots stop above the
- * status bar, where Obsidian's word count and `startAnkiStatusPolling` write on
- * their own schedule.
+ * opened from the file explorer in reading mode. Fields edit in place and
+ * autosave without blur. Screenshots stop above the status bar, where
+ * Obsidian's word count and `startAnkiStatusPolling` write on their own
+ * schedule.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -27,7 +28,7 @@ test("given a vault with a note-form block when the user opens the note then the
   });
 });
 
-test("given an edited back when saved then the block and the view hold it", async ({
+test("given an edited back when the autosave runs then the block and the view hold it", async ({
   obsidian,
 }) => {
   const { app, step, vault } = obsidian;
@@ -36,11 +37,14 @@ test("given an edited back when saved then the block and the view hold it", asyn
 
   await step("open the note", () => app.openNote(formNoteTitle));
   await step("edit the back", async () => {
-    await app.noteForm.edit().click();
+    await app.noteForm.shows("4").click();
     await app.noteForm.field("Back").fill(savedBack);
   });
-  await step("save the form", async () => {
-    await app.noteForm.done().click();
+  await step("wait for the autosave and leave the field", async () => {
+    await expect
+      .poll(async () => readFile(notePath, "utf8"), { timeout: 5_000 })
+      .toMatch(/back:\s*"?6"?/u);
+    await app.noteForm.field("Back").blur();
   });
   await step("the block holds the saved back", async () => {
     const source = await readFile(notePath, "utf8");
@@ -48,5 +52,65 @@ test("given an edited back when saved then the block and the view hold it", asyn
   });
   await step("the view shows the saved back", async () => {
     await expect(app.noteForm.shows(savedBack)).toBeVisible();
+  });
+});
+
+test("given a read note-form when the back field is edited without blur then the save keeps it focused", async ({
+  obsidian,
+}) => {
+  const { app, step, vault } = obsidian;
+  const notePath = path.join(vault.path, `${formNoteTitle}.md`);
+
+  await step("open the note", () => app.openNote(formNoteTitle));
+  await step("the form starts rendered", async () => {
+    await expect(app.noteForm.root.locator("textarea")).toHaveCount(0);
+    await expect(app.noteForm.shows("4")).toBeVisible();
+  });
+
+  await step("click the rendered back", () => app.noteForm.shows("4").click());
+  const back = app.noteForm.root.locator("#note-form-back");
+  await step("the back field becomes a textarea", async () => {
+    await expect(back).toBeVisible();
+    await expect(app.noteForm.root.locator("textarea")).toHaveCount(1);
+  });
+
+  await step("type without blurring the field", () => back.fill("spike"));
+  await step("the textarea has focus before the save", () =>
+    expect(back).toBeFocused(),
+  );
+  await step("wait for the debounce and the file write", async () => {
+    await expect
+      .poll(async () => readFile(notePath, "utf8"), { timeout: 5_000 })
+      .toContain("spike");
+  });
+  await step("the field is still the only editor and is focused", async () => {
+    await expect(app.noteForm.root.locator("textarea")).toHaveCount(1);
+    await expect(app.noteForm.root.locator("input")).toHaveCount(0);
+    await expect(back).toBeFocused();
+  });
+  await step("the next character still lands", async () => {
+    await back.press("End");
+    await back.type("!");
+    await expect(back).toHaveValue("spike!");
+  });
+});
+
+test("given an edited front when the note closes before the debounce then the block holds it", async ({
+  obsidian,
+}) => {
+  const { app, step, vault } = obsidian;
+  const notePath = path.join(vault.path, `${formNoteTitle}.md`);
+  const savedFront = "closed-edit";
+
+  await step("open the note", () => app.openNote(formNoteTitle));
+  await step("edit the front and close the note", async () => {
+    await app.noteForm.shows("What is 2 + 2?").click();
+    await app.noteForm.field("Front").fill(savedFront);
+    await app.closeNote();
+  });
+  await step("the block holds the saved front", async () => {
+    await expect
+      .poll(async () => readFile(notePath, "utf8"), { timeout: 5_000 })
+      .toContain(savedFront);
   });
 });

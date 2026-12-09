@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe("createNoteFormHandler", () => {
-  test("given a form block when processed then mounts an editable form", async () => {
+  test("given a form block when its front is clicked then mounts only the front editor", async () => {
     // given
     const vault = vaultWithNote();
     const children: NoteFormChild[] = [];
@@ -86,12 +86,12 @@ describe("createNoteFormHandler", () => {
     const user = userEvent.setup();
 
     // when
-    await user.click(screen.getByRole("button", { name: t("noteForm.edit") }));
+    await user.click(screen.getByText("Q"));
 
     // then
     expect(await screen.findByLabelText(t("noteForm.front"))).toHaveValue("Q");
-    expect(screen.getByLabelText(t("noteForm.back"))).toHaveValue("A");
-    expect(screen.getByLabelText(t("noteForm.tags"))).toHaveValue("math");
+    expect(screen.queryByLabelText(t("noteForm.back"))).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t("noteForm.tags"))).not.toBeInTheDocument();
     expect(screen.queryByLabelText("ID")).not.toBeInTheDocument();
   });
 
@@ -150,7 +150,7 @@ describe("createNoteFormHandler", () => {
     expect(children).toHaveLength(0);
   });
 
-  test("given a cloze block when processed then mounts the cloze form", async () => {
+  test("given a cloze block when its text is clicked then mounts only the text editor", async () => {
     // given
     const vault = vaultWithNote();
     const children: NoteFormChild[] = [];
@@ -170,7 +170,7 @@ describe("createNoteFormHandler", () => {
     const user = userEvent.setup();
 
     // when
-    await user.click(screen.getByRole("button", { name: t("noteForm.edit") }));
+    await user.click(screen.getByText("Paris is {{c1::France}}"));
 
     // then
     expect(await screen.findByLabelText(t("noteForm.text"))).toHaveValue(
@@ -197,9 +197,9 @@ describe("createNoteFormHandler", () => {
     await handle(blockSource, el, ctx);
     mountChild(children);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: t("noteForm.edit") }));
 
     // when
+    await user.click(screen.getByText("Q"));
     const front = await screen.findByLabelText(t("noteForm.front"));
     await user.clear(front);
     await user.type(front, "Q2");
@@ -268,9 +268,7 @@ describe("createNoteFormHandler", () => {
 
     // then
     expect(await screen.findByText(t("banners.diverged"))).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: t("noteForm.edit") }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Q")).toBeInTheDocument();
   });
 
   test("given a clean note when processed then shows no banner", async () => {
@@ -292,9 +290,7 @@ describe("createNoteFormHandler", () => {
     mountChild(children);
 
     // then
-    expect(
-      await screen.findByRole("button", { name: t("noteForm.edit") }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Q")).toBeInTheDocument();
     expect(screen.queryByText(t("banners.diverged"))).not.toBeInTheDocument();
   });
 });

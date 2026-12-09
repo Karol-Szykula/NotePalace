@@ -967,11 +967,6 @@ body {
   height:   auto;
 }
 
-.note-form__edit,
-.note-form__done {
-  align-self: flex-start;
-}
-
 .notepalace-dev-reset {
   display: flex;
   flex-direction: column;

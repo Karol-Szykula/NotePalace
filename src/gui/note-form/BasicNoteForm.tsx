@@ -12,6 +12,7 @@ const basicShape = noteShapeFor(basicModelName);
 export interface BasicNoteFormProps {
   readonly className?: string | undefined;
   readonly data: NoteFormData;
+  readonly formKey?: string | undefined;
   readonly onSave: (data: NoteFormData) => Promise<NoteFormData | null>;
   readonly renderMarkdown: RenderMarkdown;
 }
@@ -19,6 +20,7 @@ export interface BasicNoteFormProps {
 export function BasicNoteForm({
   className,
   data,
+  formKey,
   onSave,
   renderMarkdown,
 }: BasicNoteFormProps): JSX.Element {
@@ -26,6 +28,7 @@ export function BasicNoteForm({
     <NoteFormFields
       className={className}
       data={data}
+      formKey={formKey}
       onSave={onSave}
       renderMarkdown={renderMarkdown}
       shape={basicShape}
