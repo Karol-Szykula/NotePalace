@@ -131,12 +131,124 @@ test("given a saved back when Obsidian moves focus then the editor takes it back
   await step("the editor keeps the field", async () => {
     await expect(back).toBeVisible();
     await expect(back).toBeFocused();
-    await expect(app.noteForm.root.locator("textarea")).toHaveCount(0);
+    await expect(app.noteForm.preview.locator("textarea")).toHaveCount(0);
   });
   await step("the next character lands", async () => {
     await back.press("End");
     await back.type("!");
     await expect(back).toHaveValue("focus!");
+  });
+});
+
+test("given an edited back when the save runs then the rest of the form stays in the host", async ({
+  obsidian,
+}) => {
+  const { app, step, vault } = obsidian;
+  const notePath = path.join(vault.path, `${formNoteTitle}.md`);
+  const savedBack = "stable";
+
+  await step("open the note", () => app.openNote(formNoteTitle));
+  await step("edit the back", async () => {
+    await app.noteForm.shows("4").click();
+    await app.noteForm.field("Back").fill(savedBack);
+  });
+  await step("start sampling the host form", () =>
+    app.startPresenceSampling(".note-form-editor__form"),
+  );
+  await step("wait for the save", async () => {
+    await expect
+      .poll(async () => readFile(notePath, "utf8"), { timeout: 5_000 })
+      .toContain(savedBack);
+  });
+  const samples = await app.stopPresenceSampling();
+  await step("the host form stayed", async () => {
+    expect(samples.length).toBeGreaterThan(0);
+    expect(samples.filter((sample) => !sample.connected)).toEqual([]);
+    await expect(
+      app.noteForm.editorRoot.getByText("What is 2 + 2?"),
+    ).toBeVisible();
+    await expect(
+      app.noteForm.editorRoot.getByText("math", { exact: true }),
+    ).toBeVisible();
+  });
+  await step("close the editor", () =>
+    app.noteForm.field("Back").press("Escape"),
+  );
+});
+
+test("given a read note-form when a field is clicked then the form keeps its box", async ({
+  obsidian,
+}) => {
+  // given
+  const { app, step } = obsidian;
+  const layoutTolerance = 1;
+
+  await step("open the note", () => app.openNote(formNoteTitle));
+  await step("the form starts rendered", async () => {
+    await expect(app.noteForm.shows("4")).toBeVisible();
+  });
+  const before = await app.noteForm.root.boundingBox();
+
+  // when
+  await step("click the back field", () => app.noteForm.shows("4").click());
+
+  // then
+  await step("the form keeps its box", async () => {
+    await expect(app.noteForm.field("Back")).toBeVisible();
+    const after = await app.noteForm.root.boundingBox();
+    expect(before).not.toBeNull();
+    expect(after).not.toBeNull();
+    if (before === null || after === null) {
+      throw new Error("the form is not laid out");
+    }
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(layoutTolerance);
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(layoutTolerance);
+    expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(
+      layoutTolerance,
+    );
+    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(
+      layoutTolerance,
+    );
+  });
+  await step("close the editor", () =>
+    app.noteForm.field("Back").press("Escape"),
+  );
+});
+
+test("given the host editing the back when the front is clicked then the editor switches fields", async ({
+  obsidian,
+}) => {
+  const { app, step, vault } = obsidian;
+  const notePath = path.join(vault.path, `${formNoteTitle}.md`);
+  const savedBack = "draft back";
+  const savedFront = "draft front";
+
+  await step("open the note", () => app.openNote(formNoteTitle));
+  await step("edit the back", async () => {
+    await app.noteForm.shows("4").click();
+    await app.noteForm.field("Back").fill(savedBack);
+  });
+  await step("click the front in the host", async () => {
+    await app.noteForm.editorRoot.getByText("What is 2 + 2?").click();
+  });
+  await step("the front editor replaces the back editor", async () => {
+    await expect(app.noteForm.field("Front")).toBeVisible();
+    await expect(app.noteForm.field("Back")).toHaveCount(0);
+    await expect(
+      app.noteForm.editorRoot.getByText(savedBack, { exact: true }),
+    ).toBeVisible();
+  });
+  await step("edit the front and save", async () => {
+    await app.noteForm.field("Front").fill(savedFront);
+    await app.noteForm.field("Front").press("Escape");
+  });
+  await step("the block holds both fields", async () => {
+    await expect
+      .poll(async () => readFile(notePath, "utf8"), { timeout: 5_000 })
+      .toContain(savedFront);
+    const source = await readFile(notePath, "utf8");
+    expect(source).toContain(savedBack);
+    expect(source).toContain(savedFront);
   });
 });
 

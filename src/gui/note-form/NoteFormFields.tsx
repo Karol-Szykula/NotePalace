@@ -1,13 +1,10 @@
-import { useEffect, type JSX } from "react";
+import type { JSX } from "react";
 import { mergeClasses } from "src/gui/classes";
 import { noteFormClasses } from "src/gui/note-form/classes";
 import type { NoteFormEditorHost } from "src/gui/note-form/editor-host";
-import type { NoteFormFieldKey } from "src/gui/note-form/field-keys";
-import {
-  NoteFormFieldsRows,
-  type NoteFormReadClick,
-} from "src/gui/note-form/NoteFormFieldsRows";
+import { NoteFormFieldsRows } from "src/gui/note-form/NoteFormFieldsRows";
 import { type RenderMarkdown } from "src/gui/note-form/NoteFormRow";
+import { useNoteFormHosting } from "src/gui/note-form/useNoteFormHosting";
 import type { NoteShape } from "src/entities/note-shapes";
 import type { NoteFormData } from "src/entities/note-form-data";
 
@@ -32,45 +29,39 @@ export function NoteFormFields({
   renderMarkdown,
   shape,
 }: NoteFormFieldsProps): JSX.Element {
-  useEffect(() => {
-    if (editorHost === undefined) {
-      return;
-    }
-    editorHost.register(formKey, onSave);
-    editorHost.refreshAnchor(formKey);
-    return () => {
-      editorHost.unregister(formKey);
-    };
-  }, [editorHost, formKey, onSave]);
-
-  const openEditor: NoteFormReadClick = (
-    key: NoteFormFieldKey,
-    anchor: HTMLElement,
-    inputId: string,
-    label: string,
-    isMultiline: boolean,
-  ): void => {
-    editorHost?.open({
-      anchor,
+  const { isHosted, openEditor, placeholderHeight, rootRef } =
+    useNoteFormHosting({
       data,
-      fieldKey: key,
+      editorHost,
       formKey,
-      inputId,
-      isMultiline,
-      label,
       onSave,
+      renderMarkdown,
+      shape,
     });
-  };
+  const rootClassName = isHosted
+    ? mergeClasses(noteFormClasses.placeholder, className)
+    : mergeClasses(noteFormClasses.form, className);
+  const rootStyle =
+    isHosted && placeholderHeight !== undefined
+      ? { height: `${placeholderHeight}px` }
+      : undefined;
 
   return (
-    <div className={mergeClasses(noteFormClasses.form, className)}>
-      <NoteFormFieldsRows
-        data={data}
-        formKey={formKey}
-        onReadClick={openEditor}
-        renderMarkdown={renderMarkdown}
-        shape={shape}
-      />
+    <div
+      className={rootClassName}
+      data-note-form-form={formKey}
+      ref={rootRef}
+      style={rootStyle}
+    >
+      {isHosted ? null : (
+        <NoteFormFieldsRows
+          data={data}
+          formKey={formKey}
+          onReadClick={openEditor}
+          renderMarkdown={renderMarkdown}
+          shape={shape}
+        />
+      )}
     </div>
   );
 }

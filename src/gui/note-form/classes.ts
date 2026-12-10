@@ -1,7 +1,7 @@
 export const noteFormClasses = {
   banner: "note-form__banner",
   editor: "note-form-editor",
-  editorField: "note-form-editor__field",
+  editorForm: "note-form-editor__form",
   error: "note-form__error",
   field: "note-form__field",
   form: "note-form",
@@ -10,4 +10,5 @@ export const noteFormClasses = {
   markdownRendered: "markdown-rendered",
   readMultiline: "note-form__read-value--multiline",
   readValue: "note-form__read-value",
+  placeholder: "note-form-placeholder",
 } as const;

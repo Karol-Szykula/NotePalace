@@ -85,7 +85,10 @@ test("given a field with an image when its front is clicked then the fields belo
   ).toBeVisible();
 
   // then
-  const after = await back.boundingBox();
+  const after = await page
+    .locator(".note-form-editor")
+    .getByText("4", { exact: true })
+    .boundingBox();
   expect(before).not.toBeNull();
   expect(after).not.toBeNull();
   if (before === null || after === null) {

@@ -10,7 +10,10 @@ import { t } from "src/i18n";
 import type { NoteFormData } from "src/entities/note-form-data";
 
 interface EditorDraft {
-  readonly change: (value: string) => void;
+  readonly change: (
+    fieldKey: NoteFormEditorActive["fieldKey"],
+    value: string,
+  ) => void;
   readonly draft: NoteFormData;
   readonly flushSave: () => void;
   readonly saveError: string | null;
@@ -50,17 +53,27 @@ export function useEditorDraft(
   });
 
   useEffect(() => {
+    host.setFlush(active.formKey, flushSave);
+    return () => {
+      host.setFlush(active.formKey, null);
+    };
+  }, [active.formKey, flushSave, host]);
+
+  useEffect(() => {
     return () => {
       isMounted.current = false;
     };
   }, []);
 
-  function change(value: string): void {
-    const next = withField(draftRef.current, active.fieldKey, value);
+  function change(
+    fieldKey: NoteFormEditorActive["fieldKey"],
+    value: string,
+  ): void {
+    const next = withField(draftRef.current, fieldKey, value);
     draftRef.current = next;
     setDraft(next);
     setSaveError(null);
-    host.rememberDraft(active.formKey, next);
+    host.rememberDraft(active.formInstance, next);
     hasPendingChange.current = true;
     scheduleSave();
   }

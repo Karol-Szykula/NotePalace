@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 import { mergeClasses } from "src/gui/classes";
 import { noteFormClasses } from "src/gui/note-form/classes";
 import type { NoteFormFieldKey } from "src/gui/note-form/field-keys";
@@ -91,7 +91,25 @@ function NoteFormReadField({
   );
 }
 
+interface NoteFormActiveRowProps {
+  readonly children: ReactNode;
+  readonly label: string;
+}
+
+function NoteFormActiveRow({
+  children,
+  label,
+}: NoteFormActiveRowProps): JSX.Element {
+  return (
+    <div className={noteFormClasses.field}>
+      <span className={noteFormClasses.label}>{label}</span>
+      {children}
+    </div>
+  );
+}
+
 interface NoteFormRowProps {
+  readonly activeEditor?: ReactNode;
   readonly fieldKey: NoteFormFieldKey;
   readonly formKey: string;
   readonly label: string;
@@ -101,6 +119,7 @@ interface NoteFormRowProps {
 }
 
 export function NoteFormRow({
+  activeEditor,
   fieldKey,
   formKey,
   label,
@@ -108,6 +127,9 @@ export function NoteFormRow({
   renderMarkdown,
   value,
 }: NoteFormRowProps): JSX.Element {
+  if (activeEditor !== undefined) {
+    return <NoteFormActiveRow label={label}>{activeEditor}</NoteFormActiveRow>;
+  }
   return (
     <NoteFormReadField
       fieldKey={fieldKey}
@@ -121,16 +143,25 @@ export function NoteFormRow({
 }
 
 interface NoteFormTagsRowProps {
+  readonly activeEditor?: ReactNode;
   readonly formKey: string;
   readonly onReadClick: (anchor: HTMLElement) => void;
   readonly value: string;
 }
 
 export function NoteFormTagsRow({
+  activeEditor,
   formKey,
   onReadClick,
   value,
 }: NoteFormTagsRowProps): JSX.Element {
+  if (activeEditor !== undefined) {
+    return (
+      <NoteFormActiveRow label={t("noteForm.tags")}>
+        {activeEditor}
+      </NoteFormActiveRow>
+    );
+  }
   return (
     <div className={noteFormClasses.field}>
       <span className={noteFormClasses.label}>{t("noteForm.tags")}</span>

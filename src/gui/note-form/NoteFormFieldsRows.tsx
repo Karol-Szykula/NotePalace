@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import type { NoteFormFieldKey } from "src/gui/note-form/field-keys";
 import {
   NoteFormRow,
@@ -19,6 +19,8 @@ export type NoteFormReadClick = (
 ) => void;
 
 interface NoteFormFieldsRowsProps {
+  readonly activeEditor?: ReactNode;
+  readonly activeField?: NoteFormFieldKey;
   readonly data: NoteFormData;
   readonly formKey: string;
   readonly onReadClick: NoteFormReadClick;
@@ -27,6 +29,8 @@ interface NoteFormFieldsRowsProps {
 }
 
 export function NoteFormFieldsRows({
+  activeEditor,
+  activeField,
   data,
   formKey,
   onReadClick,
@@ -54,6 +58,7 @@ export function NoteFormFieldsRows({
     <>
       {rows.map((row) => (
         <NoteFormRow
+          activeEditor={activeField === row.key ? activeEditor : undefined}
           fieldKey={row.key}
           formKey={formKey}
           key={row.key}
@@ -66,6 +71,7 @@ export function NoteFormFieldsRows({
         />
       ))}
       <NoteFormTagsRow
+        activeEditor={activeField === "tags" ? activeEditor : undefined}
         formKey={formKey}
         onReadClick={(anchor) =>
           onReadClick(

@@ -8,6 +8,10 @@ interface ObsidianWindow {
       executeCommandById: (id: string) => boolean;
     };
     readonly workspace: {
+      readonly duplicateLeaf: (
+        leaf: unknown,
+        direction: "horizontal" | "vertical",
+      ) => Promise<unknown>;
       readonly getLeavesOfType: (viewType: string) => Array<{
         detach: () => void;
       }>;
@@ -23,6 +27,15 @@ interface FocusSample {
 interface SamplerWindow {
   __noteFormSamples?: FocusSample[];
   __stopNoteFormSamples?: () => void;
+}
+
+interface PresenceSample {
+  connected: boolean;
+}
+
+interface PresenceSamplerWindow {
+  __noteFormPresenceSamples?: PresenceSample[];
+  __stopNoteFormPresenceSampling?: () => void;
 }
 
 export class ObsidianApp {
@@ -62,6 +75,17 @@ export class ObsidianApp {
     await this.page.evaluate(() => {
       const host = window as unknown as ObsidianWindow;
       host.app.workspace.getLeavesOfType("markdown")[0]?.detach();
+    });
+  }
+
+  async splitNote(): Promise<void> {
+    await this.page.evaluate(async () => {
+      const host = window as unknown as ObsidianWindow;
+      const leaf = host.app.workspace.getLeavesOfType("markdown")[0];
+      if (leaf === undefined) {
+        throw new Error("no markdown pane to split");
+      }
+      await host.app.workspace.duplicateLeaf(leaf, "vertical");
     });
   }
 
@@ -111,6 +135,42 @@ export class ObsidianApp {
       const host = window as unknown as SamplerWindow;
       host.__stopNoteFormSamples?.();
       return host.__noteFormSamples ?? [];
+    });
+  }
+
+  async startPresenceSampling(selector: string): Promise<void> {
+    await this.page.evaluate((target) => {
+      const host = window as unknown as PresenceSamplerWindow;
+      const samples: PresenceSample[] = [];
+      let hasElement = false;
+      let isRunning = true;
+      const sample = (): void => {
+        const element = document.querySelector(target);
+        if (element === null && !hasElement) {
+          if (isRunning) {
+            requestAnimationFrame(sample);
+          }
+          return;
+        }
+        hasElement = true;
+        samples.push({ connected: element !== null });
+        if (isRunning) {
+          requestAnimationFrame(sample);
+        }
+      };
+      host.__noteFormPresenceSamples = samples;
+      host.__stopNoteFormPresenceSampling = () => {
+        isRunning = false;
+      };
+      requestAnimationFrame(sample);
+    }, selector);
+  }
+
+  async stopPresenceSampling(): Promise<PresenceSample[]> {
+    return await this.page.evaluate(() => {
+      const host = window as unknown as PresenceSamplerWindow;
+      host.__stopNoteFormPresenceSampling?.();
+      return host.__noteFormPresenceSamples ?? [];
     });
   }
 

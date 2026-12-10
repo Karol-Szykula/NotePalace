@@ -8,6 +8,20 @@
 import "@testing-library/jest-dom";
 import { webcrypto } from "crypto";
 
+class ResizeObserverStub implements ResizeObserver {
+  disconnect(): void {}
+  observe(): void {}
+  unobserve(): void {}
+}
+
+if (!("ResizeObserver" in globalThis)) {
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    value: ResizeObserverStub,
+    writable: true,
+  });
+}
+
 if (!globalThis.crypto?.subtle) {
   Object.defineProperty(globalThis, "crypto", {
     configurable: true,

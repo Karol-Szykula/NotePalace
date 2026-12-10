@@ -932,20 +932,16 @@ body {
   outline:      none;
 }
 
-.note-form-editor__field {
-  position: fixed;
-  box-sizing: border-box;
-  z-index:    var(--layer-popover);
+.note-form-editor__form {
+  position:      fixed;
+  box-sizing:    border-box;
+  z-index:       var(--layer-popover);
+  background:    var(--background-primary);
 }
 
-.note-form-editor__field .note-form__input {
-  height: 100%;
-}
-
-.note-form-editor__field .note-form__error {
-  position: absolute;
-  top:      100%;
-  left:     0;
+.note-form-placeholder {
+  display: block;
+  width:   100%;
 }
 
 .note-form__error {
