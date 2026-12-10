@@ -43,25 +43,34 @@ test("given a field with a list when mounted then renders the list items", async
 
 test("given the read view when its front is clicked then shows only the front editor", async ({
   mount,
+  page,
 }) => {
   // given
-  const storyId = "note-form/BasicNoteForm/Read";
+  const storyId = "note-form/BasicNoteForm/WithEditorHost";
   const form = await mount(storyId);
 
   // when
-  await form.getByText("What is 2 + 2?").click();
+  await form.getByText("Which device is this?").click();
 
   // then
-  await expect(form.getByLabel("Front")).toHaveValue("What is 2 + 2?");
-  await expect(form.getByLabel("Back")).toHaveCount(0);
-  await expect(form.getByLabel("Tags")).toHaveCount(0);
+  const editor = page
+    .locator(".note-form-editor")
+    .getByRole("textbox", { name: "Front", exact: true });
+  await expect(editor).toHaveCount(1);
+  await expect(editor).toHaveValue(
+    "Which device is this?\n\n![[placeholder.svg]]",
+  );
+  await expect(
+    page.locator(".note-form-editor").getByRole("textbox", { name: "Back" }),
+  ).toHaveCount(0);
 });
 
 test("given a field with an image when its front is clicked then the fields below keep their place", async ({
   mount,
+  page,
 }) => {
   // given
-  const storyId = "note-form/BasicNoteForm/ReadWithImage";
+  const storyId = "note-form/BasicNoteForm/WithEditorHost";
   const layoutTolerance = 1;
   const form = await mount(storyId);
   const back = form.getByText("4", { exact: true });
@@ -69,6 +78,11 @@ test("given a field with an image when its front is clicked then the fields belo
 
   // when
   await form.getByText("Which device is this?").click();
+  await expect(
+    page
+      .locator(".note-form-editor")
+      .getByRole("textbox", { name: "Front", exact: true }),
+  ).toBeVisible();
 
   // then
   const after = await back.boundingBox();

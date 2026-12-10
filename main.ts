@@ -1,4 +1,10 @@
-import { addIcon, MarkdownRenderer, Notice, Plugin } from "obsidian";
+import {
+  addIcon,
+  MarkdownRenderer,
+  MarkdownView,
+  Notice,
+  Plugin,
+} from "obsidian";
 import type { ISettings } from "src/conf/settings";
 import type { ConflictDecisions } from "src/entities/conflict-choice";
 import { normalizeSettings } from "src/conf/normalize-settings";
@@ -8,6 +14,8 @@ import { Anki } from "src/services/anki/anki";
 import { logger } from "src/services/logger";
 import { notepalaceIcon, noteFormLanguage } from "src/conf/constants";
 import { createNoteFormHandler } from "src/gui/note-form/processor";
+import { NoteFormEditorHost } from "src/gui/note-form/editor-host";
+import { mountNoteFormEditor } from "src/gui/note-form/mountNoteFormEditor";
 import { SyncDialogModal } from "src/gui/sync-dialog/SyncDialogModal";
 import { registerNoteFormAutoPreview } from "src/gui/note-form/auto-preview";
 import { registerCliCommands } from "src/services/commands/register";
@@ -60,7 +68,19 @@ export default class NotePalace extends Plugin {
       this.openSyncDialog();
     });
 
-    this.registerNoteFormRendering();
+    const editorHost = new NoteFormEditorHost();
+    mountNoteFormEditor(editorHost);
+    this.register(() => {
+      editorHost.destroy();
+    });
+    this.registerEvent(
+      this.app.workspace.on("active-leaf-change", () => {
+        const activePath =
+          this.app.workspace.getActiveViewOfType(MarkdownView)?.file?.path;
+        editorHost.closeUnlessForm(activePath);
+      }),
+    );
+    this.registerNoteFormRendering(editorHost);
     this.registerDeletionTracking();
     registerSyncCommands(this);
     registerCliCommands(this);
@@ -188,7 +208,7 @@ export default class NotePalace extends Plugin {
     }
   }
 
-  private registerNoteFormRendering(): void {
+  private registerNoteFormRendering(editorHost: NoteFormEditorHost): void {
     this.registerMarkdownCodeBlockProcessor(
       noteFormLanguage,
       createNoteFormHandler(
@@ -208,6 +228,7 @@ export default class NotePalace extends Plugin {
             logger.error("rendering a note-form field failed", error);
             throw error;
           }),
+        editorHost,
       ),
     );
     registerNoteFormAutoPreview(this);

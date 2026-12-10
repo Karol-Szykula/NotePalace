@@ -15,6 +15,16 @@ interface ObsidianWindow {
   };
 }
 
+interface FocusSample {
+  connected: boolean;
+  focused: boolean;
+}
+
+interface SamplerWindow {
+  __noteFormSamples?: FocusSample[];
+  __stopNoteFormSamples?: () => void;
+}
+
 export class ObsidianApp {
   readonly noteForm: NoteFormView;
   readonly syncDialog: SyncDialog;
@@ -23,6 +33,7 @@ export class ObsidianApp {
   constructor(page: Page) {
     this.page = page;
     this.noteForm = new NoteFormView(
+      page,
       page.locator(".note-form").filter({ visible: true }),
     );
     this.syncDialog = new SyncDialog(page);
@@ -62,6 +73,45 @@ export class ObsidianApp {
     if (!executed) {
       throw new Error(`no command with id ${id}`);
     }
+  }
+
+  async startFocusSampling(selector: string): Promise<void> {
+    await this.page.evaluate((target) => {
+      const host = window as unknown as SamplerWindow;
+      const samples: FocusSample[] = [];
+      let hasElement = false;
+      let isRunning = true;
+      const sample = (): void => {
+        const element = document.querySelector(target);
+        if (element === null && !hasElement) {
+          if (isRunning) {
+            requestAnimationFrame(sample);
+          }
+          return;
+        }
+        hasElement = true;
+        samples.push({
+          connected: element !== null,
+          focused: element !== null && document.activeElement === element,
+        });
+        if (isRunning) {
+          requestAnimationFrame(sample);
+        }
+      };
+      host.__noteFormSamples = samples;
+      host.__stopNoteFormSamples = () => {
+        isRunning = false;
+      };
+      requestAnimationFrame(sample);
+    }, selector);
+  }
+
+  async stopFocusSampling(): Promise<FocusSample[]> {
+    return await this.page.evaluate(() => {
+      const host = window as unknown as SamplerWindow;
+      host.__stopNoteFormSamples?.();
+      return host.__noteFormSamples ?? [];
+    });
   }
 
   async clickRibbon(label: string): Promise<void> {

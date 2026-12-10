@@ -1,72 +1,13 @@
-import { useEffect, useRef, useState, type FocusEvent, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { mergeClasses } from "src/gui/classes";
 import { noteFormClasses } from "src/gui/note-form/classes";
-import type { NoteFormElement } from "src/gui/note-form/focus-store";
+import type { NoteFormFieldKey } from "src/gui/note-form/field-keys";
 import { t } from "src/i18n";
 
 export type RenderMarkdown = (
   markdown: string,
   el: HTMLElement,
 ) => void | Promise<void>;
-
-interface NoteFormFieldBinding {
-  readonly label: string;
-  readonly minHeight?: number | undefined;
-  readonly onBlur: (event: FocusEvent<NoteFormElement>) => void;
-  readonly onChange: (value: string) => void;
-  readonly onElement: (element: NoteFormElement | null) => void;
-}
-
-interface NoteFormFieldProps extends NoteFormFieldBinding {
-  readonly id: string;
-  readonly isMultiline: boolean;
-  readonly value: string;
-}
-
-function NoteFormField({
-  id,
-  isMultiline,
-  label,
-  minHeight,
-  onBlur,
-  onChange,
-  onElement,
-  value,
-}: NoteFormFieldProps): JSX.Element {
-  return (
-    <div className={noteFormClasses.field}>
-      <label className={noteFormClasses.label} htmlFor={id}>
-        {label}
-      </label>
-      {isMultiline ? (
-        <textarea
-          className={noteFormClasses.input}
-          id={id}
-          onBlur={onBlur}
-          onChange={(event) => onChange(event.target.value)}
-          ref={(element) => onElement(element)}
-          rows={3}
-          style={
-            minHeight === undefined
-              ? undefined
-              : { minHeight: `${minHeight}px` }
-          }
-          value={value}
-        />
-      ) : (
-        <input
-          className={noteFormClasses.input}
-          id={id}
-          onBlur={onBlur}
-          onChange={(event) => onChange(event.target.value)}
-          ref={(element) => onElement(element)}
-          type="text"
-          value={value}
-        />
-      )}
-    </div>
-  );
-}
 
 function renderFieldInto(
   el: HTMLDivElement | null,
@@ -120,13 +61,17 @@ function RenderedMarkdown({
 }
 
 interface NoteFormReadFieldProps {
+  readonly fieldKey: NoteFormFieldKey;
+  readonly formKey: string;
   readonly label: string;
   readonly markdown: string;
-  readonly onClick: (height: number) => void;
+  readonly onClick: (anchor: HTMLElement) => void;
   readonly renderMarkdown: RenderMarkdown;
 }
 
 function NoteFormReadField({
+  fieldKey,
+  formKey,
   label,
   markdown,
   onClick,
@@ -134,11 +79,11 @@ function NoteFormReadField({
 }: NoteFormReadFieldProps): JSX.Element {
   return (
     <div className={noteFormClasses.field}>
-      <label className={noteFormClasses.label}>{label}</label>
+      <span className={noteFormClasses.label}>{label}</span>
       <div
-        onClick={(event) =>
-          onClick(event.currentTarget.getBoundingClientRect().height)
-        }
+        data-note-form-field={fieldKey}
+        data-note-form-key={formKey}
+        onClick={(event) => onClick(event.currentTarget)}
       >
         <RenderedMarkdown markdown={markdown} renderMarkdown={renderMarkdown} />
       </div>
@@ -146,88 +91,57 @@ function NoteFormReadField({
   );
 }
 
-interface NoteFormRowProps extends NoteFormFieldBinding {
-  readonly editing: boolean;
-  readonly id: string;
-  readonly isMultiline: boolean;
-  readonly onReadClick: (height: number) => void;
+interface NoteFormRowProps {
+  readonly fieldKey: NoteFormFieldKey;
+  readonly formKey: string;
+  readonly label: string;
+  readonly onReadClick: (anchor: HTMLElement) => void;
   readonly renderMarkdown: RenderMarkdown;
   readonly value: string;
 }
 
 export function NoteFormRow({
-  editing,
-  id,
-  isMultiline,
+  fieldKey,
+  formKey,
   label,
-  minHeight,
-  onBlur,
-  onChange,
-  onElement,
   onReadClick,
   renderMarkdown,
   value,
 }: NoteFormRowProps): JSX.Element {
-  if (!editing) {
-    return (
-      <NoteFormReadField
-        label={label}
-        markdown={value}
-        onClick={onReadClick}
-        renderMarkdown={renderMarkdown}
-      />
-    );
-  }
   return (
-    <NoteFormField
-      id={id}
-      isMultiline={isMultiline}
+    <NoteFormReadField
+      fieldKey={fieldKey}
+      formKey={formKey}
       label={label}
-      minHeight={minHeight}
-      onBlur={onBlur}
-      onChange={onChange}
-      onElement={onElement}
-      value={value}
+      markdown={value}
+      onClick={onReadClick}
+      renderMarkdown={renderMarkdown}
     />
   );
 }
 
 interface NoteFormTagsRowProps {
-  readonly editing: boolean;
-  readonly onBlur: (event: FocusEvent<NoteFormElement>) => void;
-  readonly onChange: (value: string) => void;
-  readonly onElement: (element: NoteFormElement | null) => void;
-  readonly onReadClick: () => void;
+  readonly formKey: string;
+  readonly onReadClick: (anchor: HTMLElement) => void;
   readonly value: string;
 }
 
 export function NoteFormTagsRow({
-  editing,
-  onBlur,
-  onChange,
-  onElement,
+  formKey,
   onReadClick,
   value,
 }: NoteFormTagsRowProps): JSX.Element {
-  if (!editing) {
-    return (
-      <div className={noteFormClasses.field}>
-        <label className={noteFormClasses.label}>{t("noteForm.tags")}</label>
-        <span className={noteFormClasses.readValue} onClick={onReadClick}>
-          {value}
-        </span>
-      </div>
-    );
-  }
   return (
-    <NoteFormField
-      id="note-form-tags"
-      isMultiline={false}
-      label={t("noteForm.tags")}
-      onBlur={onBlur}
-      onChange={onChange}
-      onElement={onElement}
-      value={value}
-    />
+    <div className={noteFormClasses.field}>
+      <span className={noteFormClasses.label}>{t("noteForm.tags")}</span>
+      <span
+        className={noteFormClasses.readValue}
+        data-note-form-field="tags"
+        data-note-form-key={formKey}
+        onClick={(event) => onReadClick(event.currentTarget)}
+      >
+        {value}
+      </span>
+    </div>
   );
 }

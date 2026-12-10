@@ -6,7 +6,24 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ClozeNoteForm } from "src/gui/note-form/ClozeNoteForm";
+import { NoteFormEditorHost } from "src/gui/note-form/editor-host";
+import { mountNoteFormEditor } from "src/gui/note-form/mountNoteFormEditor";
 import type { NoteFormData } from "src/entities/note-form-data";
+
+let editorHost: NoteFormEditorHost;
+
+beforeEach(() => {
+  editorHost = new NoteFormEditorHost();
+  act(() => {
+    mountNoteFormEditor(editorHost);
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    editorHost.destroy();
+  });
+});
 
 function formData(overrides: Partial<NoteFormData> = {}): NoteFormData {
   return {
@@ -29,7 +46,12 @@ function renderForm(
   onSave: (next: NoteFormData) => Promise<NoteFormData | null>,
 ): void {
   render(
-    <ClozeNoteForm data={data} onSave={onSave} renderMarkdown={renderText} />,
+    <ClozeNoteForm
+      data={data}
+      editorHost={editorHost}
+      onSave={onSave}
+      renderMarkdown={renderText}
+    />,
   );
 }
 

@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { clozeModelName } from "src/conf/constants";
+import type { NoteFormEditorHost } from "src/gui/note-form/editor-host";
 import {
   NoteFormFields,
   type RenderMarkdown,
@@ -12,6 +13,7 @@ const clozeShape = noteShapeFor(clozeModelName);
 export interface ClozeNoteFormProps {
   readonly className?: string | undefined;
   readonly data: NoteFormData;
+  readonly editorHost?: NoteFormEditorHost | undefined;
   readonly formKey?: string | undefined;
   readonly onSave: (data: NoteFormData) => Promise<NoteFormData | null>;
   readonly renderMarkdown: RenderMarkdown;
@@ -20,6 +22,7 @@ export interface ClozeNoteFormProps {
 export function ClozeNoteForm({
   className,
   data,
+  editorHost,
   formKey,
   onSave,
   renderMarkdown,
@@ -28,6 +31,7 @@ export function ClozeNoteForm({
     <NoteFormFields
       className={className}
       data={data}
+      editorHost={editorHost}
       formKey={formKey}
       onSave={onSave}
       renderMarkdown={renderMarkdown}

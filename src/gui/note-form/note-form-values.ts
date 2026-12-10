@@ -1,5 +1,5 @@
 import type { NoteFormData } from "src/entities/note-form-data";
-import type { NoteFormFieldKey } from "src/gui/note-form/focus-store";
+import type { NoteFormFieldKey } from "src/gui/note-form/field-keys";
 
 export function withField(
   data: NoteFormData,

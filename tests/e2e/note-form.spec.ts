@@ -44,7 +44,7 @@ test("given an edited back when the autosave runs then the block and the view ho
     await expect
       .poll(async () => readFile(notePath, "utf8"), { timeout: 5_000 })
       .toMatch(/back:\s*"?6"?/u);
-    await app.noteForm.field("Back").blur();
+    await app.noteForm.field("Back").press("Escape");
   });
   await step("the block holds the saved back", async () => {
     const source = await readFile(notePath, "utf8");
@@ -68,13 +68,16 @@ test("given a read note-form when the back field is edited without blur then the
   });
 
   await step("click the rendered back", () => app.noteForm.shows("4").click());
-  const back = app.noteForm.root.locator("#note-form-back");
+  const back = app.noteForm.field("Back");
   await step("the back field becomes a textarea", async () => {
     await expect(back).toBeVisible();
-    await expect(app.noteForm.root.locator("textarea")).toHaveCount(1);
+    await expect(app.noteForm.editorRoot.locator("textarea")).toHaveCount(1);
   });
 
   await step("type without blurring the field", () => back.fill("spike"));
+  await step("start sampling the field focus", () =>
+    app.startFocusSampling("#note-form-back"),
+  );
   await step("the textarea has focus before the save", () =>
     expect(back).toBeFocused(),
   );
@@ -84,14 +87,56 @@ test("given a read note-form when the back field is edited without blur then the
       .toContain("spike");
   });
   await step("the field is still the only editor and is focused", async () => {
-    await expect(app.noteForm.root.locator("textarea")).toHaveCount(1);
-    await expect(app.noteForm.root.locator("input")).toHaveCount(0);
+    await expect(app.noteForm.editorRoot.locator("textarea")).toHaveCount(1);
+    await expect(app.noteForm.editorRoot.locator("input")).toHaveCount(0);
     await expect(back).toBeFocused();
+  });
+  await step("the field never lost focus during the save", async () => {
+    const samples = await app.stopFocusSampling();
+    expect(samples.length).toBeGreaterThan(0);
+    expect(
+      samples.filter((sample) => !sample.connected || !sample.focused),
+    ).toEqual([]);
   });
   await step("the next character still lands", async () => {
     await back.press("End");
     await back.type("!");
     await expect(back).toHaveValue("spike!");
+  });
+});
+
+test("given a saved back when Obsidian moves focus then the editor takes it back", async ({
+  obsidian,
+}) => {
+  const { app, step, vault } = obsidian;
+  const notePath = path.join(vault.path, `${formNoteTitle}.md`);
+  const savedBack = "focus";
+
+  await step("open the note", () => app.openNote(formNoteTitle));
+  await step("edit the back", async () => {
+    await app.noteForm.shows("4").click();
+    await app.noteForm.field("Back").fill(savedBack);
+  });
+  const back = app.noteForm.field("Back");
+  await step("wait for the save", async () => {
+    await expect
+      .poll(async () => readFile(notePath, "utf8"), { timeout: 5_000 })
+      .toContain(savedBack);
+  });
+  await step("move focus away", () =>
+    back.evaluate((element) => {
+      element.blur();
+    }),
+  );
+  await step("the editor keeps the field", async () => {
+    await expect(back).toBeVisible();
+    await expect(back).toBeFocused();
+    await expect(app.noteForm.root.locator("textarea")).toHaveCount(0);
+  });
+  await step("the next character lands", async () => {
+    await back.press("End");
+    await back.type("!");
+    await expect(back).toHaveValue("focus!");
   });
 });
 

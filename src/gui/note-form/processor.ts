@@ -7,6 +7,7 @@ import { BasicNoteForm } from "src/gui/note-form/BasicNoteForm";
 import { ClozeNoteForm } from "src/gui/note-form/ClozeNoteForm";
 import { bannerForStatus } from "src/gui/note-form/banners";
 import { noteFormClasses } from "src/gui/note-form/classes";
+import type { NoteFormEditorHost } from "src/gui/note-form/editor-host";
 import type { RenderMarkdown } from "src/gui/note-form/NoteFormFields";
 import {
   countNoteFormBlocks,
@@ -91,6 +92,7 @@ export function createNoteFormHandler(
   vault: Vault,
   resolveStatus: NoteStatusResolver,
   renderMarkdown: NoteFormMarkdownRenderer,
+  editorHost: NoteFormEditorHost,
   yaml: YamlEngine = obsidianYamlEngine,
 ) {
   function handleNoteForm(
@@ -132,6 +134,7 @@ export function createNoteFormHandler(
       renderMarkdown(markdown, target, ctx.sourcePath);
     const formNode = createElement(form, {
       data: parsed,
+      editorHost,
       formKey: ctx.sourcePath,
       onSave: handleSave,
       renderMarkdown: renderField,

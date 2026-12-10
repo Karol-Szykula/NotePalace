@@ -6,7 +6,25 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BasicNoteForm } from "src/gui/note-form/BasicNoteForm";
+import { NoteFormEditorHost } from "src/gui/note-form/editor-host";
+import { mountNoteFormEditor } from "src/gui/note-form/mountNoteFormEditor";
 import type { NoteFormData } from "src/entities/note-form-data";
+
+let editorHost: NoteFormEditorHost;
+
+beforeEach(() => {
+  editorHost = new NoteFormEditorHost();
+  act(() => {
+    mountNoteFormEditor(editorHost);
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    editorHost.destroy();
+  });
+  jest.restoreAllMocks();
+});
 
 function formData(overrides: Partial<NoteFormData> = {}): NoteFormData {
   return {
@@ -31,7 +49,12 @@ function renderForm(
   onSave: (next: NoteFormData) => Promise<NoteFormData | null>,
 ): void {
   render(
-    <BasicNoteForm data={data} onSave={onSave} renderMarkdown={renderText} />,
+    <BasicNoteForm
+      data={data}
+      editorHost={editorHost}
+      onSave={onSave}
+      renderMarkdown={renderText}
+    />,
   );
 }
 
@@ -151,6 +174,106 @@ describe("BasicNoteForm", () => {
         tags: "math",
       },
     ]);
+  });
+
+  test("given the rendered tags when edited then reports the merged note", async () => {
+    // given
+    const saves: NoteFormData[] = [];
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
+    });
+    const user = userEvent.setup();
+
+    // when
+    await user.click(screen.getByText("math", { exact: true }));
+    const tags = await screen.findByLabelText("Tags");
+    await user.clear(tags);
+    await user.type(tags, "science");
+    await user.tab();
+
+    // then
+    expect(saves).toEqual([{ ...formData(), tags: "science" }]);
+  });
+
+  test("given an edited front when the back is edited next then the merged note keeps both fields", async () => {
+    // given
+    const saves: NoteFormData[] = [];
+    renderForm(formData(), (next) => {
+      saves.push(next);
+      return Promise.resolve(next);
+    });
+    const user = userEvent.setup();
+
+    // when
+    await user.click(screen.getByText("What is 2+2?"));
+    const front = await screen.findByLabelText("Front");
+    await user.clear(front);
+    await user.type(front, "What is 3+3?");
+    await user.click(screen.getByText("4", { exact: true }));
+    const back = await screen.findByLabelText("Back");
+    await user.clear(back);
+    await user.type(back, "6");
+    await user.tab();
+
+    // then
+    expect(saves[saves.length - 1]).toEqual({
+      ...formData(),
+      back: "6",
+      front: "What is 3+3?",
+    });
+  });
+
+  test("given a focused front when the blur is not a user exit then keeps the editor focused", async () => {
+    // given
+    jest.useFakeTimers();
+    try {
+      jest.spyOn(document, "hasFocus").mockReturnValue(true);
+      renderForm(formData(), (next) => Promise.resolve(next));
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(screen.getByText("What is 2+2?"));
+      const front = screen.getByLabelText("Front");
+
+      // when
+      act(() => {
+        front.blur();
+      });
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+
+      // then
+      expect(front).toHaveFocus();
+      expect(screen.getByLabelText("Front")).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("given a failing save when the debounce fires then shows the save error", async () => {
+    // given
+    jest.useFakeTimers();
+    try {
+      renderForm(formData(), () => Promise.resolve(null));
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(screen.getByText("What is 2+2?"));
+      const front = screen.getByLabelText("Front");
+      await user.clear(front);
+      await user.type(front, "What is 3+3?");
+
+      // when
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(500);
+      });
+      await act(async () => {});
+
+      // then
+      expect(
+        screen.getByText("Error: could not save the note-form block."),
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test("given an edited front when the debounce fires then reports the merged note without a blur", async () => {

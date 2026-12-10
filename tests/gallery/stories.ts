@@ -4,6 +4,7 @@ import {
   ReadWithError as BasicReadWithError,
   ReadWithImage as BasicReadWithImage,
   ReadWithList as BasicReadWithList,
+  WithEditorHost as BasicWithEditorHost,
 } from "./stories/note-form/BasicNoteForm.story";
 import {
   Read as ClozeRead,
@@ -70,6 +71,10 @@ export const stories: Record<string, GalleryStory> = {
   "note-form/BasicNoteForm/ReadWithList": {
     render: BasicReadWithList,
     title: "Basic note — read view with a list",
+  },
+  "note-form/BasicNoteForm/WithEditorHost": {
+    render: BasicWithEditorHost,
+    title: "Basic note — editor host",
   },
   "note-form/ClozeNoteForm/Read": {
     render: ClozeRead,

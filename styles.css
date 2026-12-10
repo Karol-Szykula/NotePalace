@@ -916,12 +916,36 @@ body {
   box-sizing:    border-box;
   width:         100%;
   padding:       var(--note-form-input-padding);
+  border:        var(--input-border-width) solid var(--background-modifier-border);
   border-radius: var(--note-form-input-radius);
+  background:    var(--background-modifier-form-field);
+  color:         var(--text-normal);
+  font-family:   inherit;
+  font-size:     var(--font-ui-small);
+  line-height:   var(--line-height-tight);
+  resize:        none;
 }
 
-.note-form__input--readonly {
-  color:      var(--text-muted);
-  background: var(--background-secondary);
+.note-form__input:focus {
+  border-color: var(--background-modifier-border-focus);
+  box-shadow:   none;
+  outline:      none;
+}
+
+.note-form-editor__field {
+  position: fixed;
+  box-sizing: border-box;
+  z-index:    var(--layer-popover);
+}
+
+.note-form-editor__field .note-form__input {
+  height: 100%;
+}
+
+.note-form-editor__field .note-form__error {
+  position: absolute;
+  top:      100%;
+  left:     0;
 }
 
 .note-form__error {

@@ -12,6 +12,8 @@ import type {
 import userEvent from "@testing-library/user-event";
 import { act, screen, waitFor } from "@testing-library/react";
 import { t } from "src/i18n";
+import { NoteFormEditorHost } from "src/gui/note-form/editor-host";
+import { mountNoteFormEditor } from "src/gui/note-form/mountNoteFormEditor";
 import { createNoteFormHandler } from "src/gui/note-form/processor";
 import type { NoteFormChild } from "src/gui/note-form/processor";
 import { required } from "../../../helpers/required";
@@ -68,6 +70,21 @@ afterEach(() => {
 });
 
 describe("createNoteFormHandler", () => {
+  let editorHost: NoteFormEditorHost;
+
+  beforeEach(() => {
+    editorHost = new NoteFormEditorHost();
+    act(() => {
+      mountNoteFormEditor(editorHost);
+    });
+  });
+
+  afterEach(() => {
+    act(() => {
+      editorHost.destroy();
+    });
+  });
+
   test("given a form block when its front is clicked then mounts only the front editor", async () => {
     // given
     const vault = vaultWithNote();
@@ -79,6 +96,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => undefined,
       renderText,
+      editorHost,
       jsonEngine,
     );
     await handle(blockSource, el, ctx);
@@ -116,6 +134,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => undefined,
       renderText,
+      editorHost,
       jsonEngine,
     );
 
@@ -139,6 +158,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => undefined,
       renderText,
+      editorHost,
       jsonEngine,
     );
 
@@ -161,6 +181,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => undefined,
       renderText,
+      editorHost,
       jsonEngine,
     );
     const clozeSource =
@@ -192,6 +213,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => undefined,
       renderText,
+      editorHost,
       jsonEngine,
     );
     await handle(blockSource, el, ctx);
@@ -233,6 +255,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => undefined,
       renderText,
+      editorHost,
       jsonEngine,
     );
 
@@ -259,6 +282,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => "synced.diverged",
       renderText,
+      editorHost,
       jsonEngine,
     );
 
@@ -282,6 +306,7 @@ describe("createNoteFormHandler", () => {
       vault,
       () => "synced.clean",
       renderText,
+      editorHost,
       jsonEngine,
     );
 

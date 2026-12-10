@@ -1,14 +1,16 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 export class NoteFormView {
+  readonly editorRoot: Locator;
   readonly root: Locator;
 
-  constructor(root: Locator) {
+  constructor(page: Page, root: Locator) {
+    this.editorRoot = page.locator(".note-form-editor");
     this.root = root;
   }
 
   field(label: string): Locator {
-    return this.root.getByRole("textbox", { name: label, exact: true });
+    return this.editorRoot.getByRole("textbox", { name: label, exact: true });
   }
 
   shows(text: string): Locator {

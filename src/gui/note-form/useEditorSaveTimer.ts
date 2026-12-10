@@ -1,55 +1,48 @@
 import { useEffect, useRef, type RefObject } from "react";
-import {
-  rememberFocus,
-  type NoteFormFieldRefs,
-} from "src/gui/note-form/focus-store";
 import { type SaveQueue } from "src/gui/note-form/save-queue";
 import type { NoteFormData } from "src/entities/note-form-data";
 
 const saveDebounceMs = 500;
 
-interface SaveTimerParams {
+interface EditorSaveTimerParams {
   readonly draft: RefObject<NoteFormData>;
-  readonly formKey: string;
   readonly hasPendingChange: RefObject<boolean>;
   readonly queue: SaveQueue;
-  readonly refs: NoteFormFieldRefs;
 }
 
-interface SaveTimer {
+interface EditorSaveTimer {
   readonly flushSave: () => void;
   readonly scheduleSave: () => void;
 }
 
-export function useSaveTimer({
+export function useEditorSaveTimer({
   draft,
-  formKey,
   hasPendingChange,
   queue,
-  refs,
-}: SaveTimerParams): SaveTimer {
+}: EditorSaveTimerParams): EditorSaveTimer {
   const timer = useRef<number | null>(null);
 
-  function scheduleSave(): void {
-    if (timer.current !== null) {
-      window.clearTimeout(timer.current);
+  function clearTimer(): void {
+    if (timer.current === null) {
+      return;
     }
+    window.clearTimeout(timer.current);
+    timer.current = null;
+  }
+
+  function scheduleSave(): void {
+    clearTimer();
     timer.current = window.setTimeout(() => {
       timer.current = null;
-      rememberFocus(formKey, refs);
       queue.queue(draft.current);
     }, saveDebounceMs);
   }
 
   function flushSave(): void {
-    if (timer.current !== null) {
-      window.clearTimeout(timer.current);
-      timer.current = null;
-    }
+    clearTimer();
     if (!hasPendingChange.current) {
       return;
     }
-    rememberFocus(formKey, refs);
     queue.queue(draft.current);
   }
 
@@ -58,8 +51,7 @@ export function useSaveTimer({
       if (timer.current === null) {
         return;
       }
-      window.clearTimeout(timer.current);
-      timer.current = null;
+      clearTimer();
       queue.queue(draft.current);
     };
   }, [draft, queue]);
