@@ -6,6 +6,7 @@ export const noteFormClasses = {
   field: "note-form__field",
   form: "note-form",
   input: "note-form__input",
+  inputMultiline: "note-form__input--multiline",
   label: "note-form__label",
   markdownRendered: "markdown-rendered",
   readMultiline: "note-form__read-value--multiline",

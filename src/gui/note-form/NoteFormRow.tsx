@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type JSX,
+  type ReactNode,
+} from "react";
 import { mergeClasses } from "src/gui/classes";
 import { noteFormClasses } from "src/gui/note-form/classes";
 import type { NoteFormFieldKey } from "src/gui/note-form/field-keys";
@@ -36,6 +43,9 @@ function RenderedMarkdown({
 }: RenderedMarkdownProps): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
   const [hasError, setHasError] = useState(false);
+  const lineStyle = {
+    "--note-form-read-lines": markdown.split("\n").length,
+  } as CSSProperties;
 
   useEffect(() => {
     renderFieldInto(ref.current, markdown, renderMarkdown, setHasError);
@@ -50,6 +60,7 @@ function RenderedMarkdown({
           noteFormClasses.readMultiline,
         )}
         ref={ref}
+        style={lineStyle}
       />
       {hasError ? (
         <span className={noteFormClasses.error}>

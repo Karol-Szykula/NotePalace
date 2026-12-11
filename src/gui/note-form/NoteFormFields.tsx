@@ -29,15 +29,20 @@ export function NoteFormFields({
   renderMarkdown,
   shape,
 }: NoteFormFieldsProps): JSX.Element {
-  const { isHosted, openEditor, placeholderHeight, rootRef } =
-    useNoteFormHosting({
-      data,
-      editorHost,
-      formKey,
-      onSave,
-      renderMarkdown,
-      shape,
-    });
+  const {
+    data: displayData,
+    isHosted,
+    openEditor,
+    placeholderHeight,
+    rootRef,
+  } = useNoteFormHosting({
+    data,
+    editorHost,
+    formKey,
+    onSave,
+    renderMarkdown,
+    shape,
+  });
   const rootClassName = isHosted
     ? mergeClasses(noteFormClasses.placeholder, className)
     : mergeClasses(noteFormClasses.form, className);
@@ -55,7 +60,7 @@ export function NoteFormFields({
     >
       {isHosted ? null : (
         <NoteFormFieldsRows
-          data={data}
+          data={displayData}
           formKey={formKey}
           onReadClick={openEditor}
           renderMarkdown={renderMarkdown}

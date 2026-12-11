@@ -926,6 +926,13 @@ body {
   resize:        none;
 }
 
+.note-form__input--multiline {
+  field-sizing: content;
+  min-height: calc(
+    3lh + 2 * var(--note-form-input-padding-block) + 2 * var(--input-border-width)
+  );
+}
+
 .note-form__input:focus {
   border-color: var(--background-modifier-border-focus);
   box-shadow:   none;
@@ -969,8 +976,15 @@ body {
 }
 
 .note-form__read-value--multiline {
-  min-height: calc(
-    3lh + 2 * var(--note-form-input-padding-block) + 2 * var(--input-border-width)
+  min-height: max(
+    calc(
+      3lh + 2 * var(--note-form-input-padding-block) + 2 * var(--input-border-width)
+    ),
+    calc(
+      var(--note-form-read-lines, 0) * 1lh +
+        2 * var(--note-form-input-padding-block) +
+        2 * var(--input-border-width)
+    )
   );
 }
 

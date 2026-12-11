@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { noteFormClasses } from "src/gui/note-form/classes";
 import type { NoteFormFieldKey } from "src/gui/note-form/field-keys";
+import { scheduleFocusRestore } from "./focus-restore";
 import { formTypographyOf, type NoteFormTypography } from "./form-typography";
+import { FormViewport } from "./form-viewport";
 import type { RenderMarkdown } from "src/gui/note-form/NoteFormRow";
 import type { NoteShape } from "src/entities/note-shapes";
 import type { NoteFormData } from "src/entities/note-form-data";
@@ -32,7 +34,6 @@ export interface NoteFormEditorSnapshot {
 }
 
 const closeGraceMs = 5_000;
-const focusRestoreMs = 50;
 
 export class NoteFormEditorHost {
   private active: NoteFormEditorActive | null = null;
@@ -47,8 +48,8 @@ export class NoteFormEditorHost {
   private formTypography: NoteFormTypography | null = null;
   private frame: number | null = null;
   private readonly listeners = new Set<() => void>();
-  private resizeObserver: ResizeObserver | null = null;
   private root: Root | null = null;
+  private viewport: FormViewport | null = null;
   private snapshot: NoteFormEditorSnapshot = {
     active: null,
     formHeight: 0,
@@ -86,7 +87,7 @@ export class NoteFormEditorHost {
     };
     this.setFormAnchor(request.formAnchor);
     this.formHeight = this.formRect?.height ?? 0;
-    this.attachListeners();
+    this.viewport?.resetReveal();
     this.notify();
   }
 
@@ -153,6 +154,7 @@ export class NoteFormEditorHost {
       isMultiline,
       label,
     };
+    this.viewport?.resetReveal();
     this.notify();
   }
 
@@ -186,28 +188,9 @@ export class NoteFormEditorHost {
     field: HTMLInputElement | HTMLTextAreaElement,
   ): void {
     this.cancelFocusRestore();
-    this.focusTimer = window.setTimeout(() => {
-      this.focusTimer = null;
-      if (
-        this.active?.formKey !== formKey ||
-        this.active.fieldKey !== fieldKey
-      ) {
-        return;
-      }
-      if (!document.hasFocus()) {
-        return;
-      }
-      const current = document.activeElement;
-      const isPreview =
-        current === null ||
-        current === document.body ||
-        (current instanceof Element &&
-          current.closest(".markdown-preview-view") !== null);
-      if (!isPreview) {
-        return;
-      }
-      field.focus();
-    }, focusRestoreMs);
+    this.focusTimer = scheduleFocusRestore(field, () =>
+      this.isActive(formKey, fieldKey),
+    );
   }
 
   close(clearDraft = false): void {
@@ -224,19 +207,20 @@ export class NoteFormEditorHost {
     this.drafts.set(formInstance, data);
   }
 
+  draftFor(formInstance: symbol): NoteFormData | null {
+    return this.drafts.get(formInstance) ?? null;
+  }
+
+  revealField(field: HTMLElement): void {
+    this.viewport?.reveal(field);
+  }
+
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
 
   readonly getSnapshot = (): NoteFormEditorSnapshot => this.snapshot;
-
-  private attachListeners(): void {
-    document.addEventListener("pointerdown", this.onPointerDown, true);
-    document.addEventListener("keydown", this.onKeyDown, true);
-    window.addEventListener("resize", this.scheduleRectUpdate);
-    window.addEventListener("scroll", this.scheduleRectUpdate, true);
-  }
 
   private cancelClose(): void {
     if (this.closeTimer === null) {
@@ -255,11 +239,8 @@ export class NoteFormEditorHost {
   }
 
   private detachListeners(): void {
-    document.removeEventListener("pointerdown", this.onPointerDown, true);
-    document.removeEventListener("keydown", this.onKeyDown, true);
-    window.removeEventListener("resize", this.scheduleRectUpdate);
-    window.removeEventListener("scroll", this.scheduleRectUpdate, true);
-    this.resizeObserver?.disconnect();
+    this.viewport?.dispose();
+    this.viewport = null;
     if (this.frame !== null) {
       window.cancelAnimationFrame(this.frame);
       this.frame = null;
@@ -323,8 +304,15 @@ export class NoteFormEditorHost {
     this.formAnchor = anchor;
     this.formRect = anchor.getBoundingClientRect();
     this.formTypography = formTypographyOf(anchor);
-    this.resizeObserver ??= new ResizeObserver(this.scheduleRectUpdate);
-    this.resizeObserver.disconnect();
-    this.resizeObserver.observe(anchor);
+    if (this.viewport === null) {
+      this.viewport = new FormViewport(anchor, {
+        container: this.container,
+        onKeyDown: this.onKeyDown,
+        onLayout: this.scheduleRectUpdate,
+        onPointerDown: this.onPointerDown,
+      });
+    } else {
+      this.viewport.observe(anchor);
+    }
   }
 }

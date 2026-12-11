@@ -27,6 +27,7 @@ interface NoteFormHostingParams {
 }
 
 interface NoteFormHosting {
+  readonly data: NoteFormData;
   readonly isHosted: boolean;
   readonly openEditor: NoteFormReadClick;
   readonly placeholderHeight: number | undefined;
@@ -75,6 +76,36 @@ function openEditorFor(params: OpenEditorParams, field: FieldRequest): void {
 const noopSubscribe = (): (() => void) => () => undefined;
 const noopSnapshot = (): null => null;
 
+function displayDataFor(
+  data: NoteFormData,
+  editorHost: NoteFormEditorHost | undefined,
+  instance: symbol | null,
+): NoteFormData {
+  if (editorHost === undefined || instance === null) {
+    return data;
+  }
+  return editorHost.draftFor(instance) ?? data;
+}
+
+function useFormRegistration(
+  editorHost: NoteFormEditorHost | undefined,
+  formKey: string,
+  onSave: (data: NoteFormData) => Promise<NoteFormData | null>,
+  rootRef: RefObject<HTMLDivElement | null>,
+): void {
+  useEffect(() => {
+    const formAnchor = rootRef.current;
+    if (editorHost === undefined || formAnchor === null) {
+      return;
+    }
+    const formInstance = formInstanceFor(formAnchor, formKey);
+    editorHost.register(formKey, onSave, formAnchor, formInstance);
+    return () => {
+      editorHost.unregister(formKey, formInstance);
+    };
+  }, [editorHost, formKey, onSave, rootRef]);
+}
+
 export function useNoteFormHosting({
   data,
   editorHost,
@@ -98,18 +129,11 @@ export function useNoteFormHosting({
     setInstance(formInstanceFor(formAnchor, formKey));
   }, [formKey]);
 
-  useEffect(() => {
-    const formAnchor = rootRef.current;
-    if (editorHost === undefined || formAnchor === null) {
-      return;
-    }
-    const formInstance = formInstanceFor(formAnchor, formKey);
-    editorHost.register(formKey, onSave, formAnchor, formInstance);
-    return () => {
-      editorHost.unregister(formKey, formInstance);
-    };
-  }, [editorHost, formKey, onSave]);
+  useFormRegistration(editorHost, formKey, onSave, rootRef);
 
+  const active = snapshot?.active ?? null;
+  const isHosted = instance !== null && active?.formInstance === instance;
+  const displayData = displayDataFor(data, editorHost, instance);
   const openEditor: NoteFormReadClick = (
     key,
     anchor,
@@ -119,7 +143,7 @@ export function useNoteFormHosting({
   ) =>
     openEditorFor(
       {
-        data,
+        data: displayData,
         editorHost,
         formKey,
         onSave,
@@ -130,9 +154,8 @@ export function useNoteFormHosting({
       { anchor, inputId, isMultiline, key, label },
     );
 
-  const active = snapshot?.active ?? null;
-  const isHosted = instance !== null && active?.formInstance === instance;
   return {
+    data: displayData,
     isHosted,
     openEditor,
     placeholderHeight: isHosted ? snapshot?.formHeight : undefined,

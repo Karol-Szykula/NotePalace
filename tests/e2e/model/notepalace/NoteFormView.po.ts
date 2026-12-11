@@ -23,6 +23,14 @@ export class NoteFormView {
     return this.editorRoot.getByRole("textbox", { name: label, exact: true });
   }
 
+  readField(field: "primary" | "secondary" | "tags"): Locator {
+    return this.editorRoot.locator(`[data-note-form-field="${field}"]`);
+  }
+
+  previewField(field: "primary" | "secondary" | "tags"): Locator {
+    return this.root.locator(`[data-note-form-field="${field}"]`);
+  }
+
   shows(text: string): Locator {
     return this.root.getByText(text, { exact: true });
   }

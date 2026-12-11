@@ -64,6 +64,23 @@ export class ObsidianApp {
     return this.page.locator(".markdown-preview-view");
   }
 
+  async readingScroll(): Promise<{
+    readonly clientHeight: number;
+    readonly scrollHeight: number;
+    readonly scrollTop: number;
+  }> {
+    return await this.readingView.evaluate((view) => ({
+      clientHeight: view.clientHeight,
+      scrollHeight: view.scrollHeight,
+      scrollTop: view.scrollTop,
+    }));
+  }
+
+  async wheelOver(target: Locator, deltaY: number): Promise<void> {
+    await target.hover();
+    await this.page.mouse.wheel(0, deltaY);
+  }
+
   async openNote(title: string): Promise<void> {
     await this.page
       .locator(".nav-file-title")

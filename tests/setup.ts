@@ -22,6 +22,22 @@ if (!("ResizeObserver" in globalThis)) {
   });
 }
 
+if (!("requestAnimationFrame" in globalThis)) {
+  Object.defineProperty(globalThis, "requestAnimationFrame", {
+    configurable: true,
+    value: (callback: FrameRequestCallback): number =>
+      window.setTimeout(() => callback(0), 0),
+    writable: true,
+  });
+  Object.defineProperty(globalThis, "cancelAnimationFrame", {
+    configurable: true,
+    value: (frame: number): void => {
+      window.clearTimeout(frame);
+    },
+    writable: true,
+  });
+}
+
 if (!globalThis.crypto?.subtle) {
   Object.defineProperty(globalThis, "crypto", {
     configurable: true,
